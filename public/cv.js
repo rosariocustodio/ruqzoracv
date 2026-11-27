@@ -73,6 +73,11 @@ function contactos(p) {
   ].filter(([, v]) => tem(v));
 }
 
+/** Escapa o valor e, nos e-mails e endereços, só deixa mudar de linha depois do "@" ou de "/". */
+function valorContacto(v) {
+  return esc(v).replace(/@/g, '@<wbr>').replace(/\//g, '/<wbr>');
+}
+
 function modeloModerno(cv, cor) {
   const p = cv.pessoal || {};
   const foto = fotoSegura(p.foto);
@@ -82,7 +87,7 @@ function modeloModerno(cv, cor) {
   <div class="cv cv-moderno" style="--cor:${esc(cor)}">
     <aside class="cv-lado cv-coluna">
       ${foto ? `<div class="cv-q"><img class="cv-foto" src="${foto}" alt=""></div>` : ''}
-      ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${esc(v)}</div>`).join('')}</div>` : ''}
+      ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${valorContacto(v)}</div>`).join('')}</div>` : ''}
       ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
       ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}
     </aside>
@@ -196,7 +201,7 @@ function procurar(lo, hi, cabe) {
     if (cabe(meio)) lo = meio;
     else hi = meio;
   }
-  return Math.round(lo * 1000) / 1000;
+  return Math.floor(lo * 1000) / 1000; // arredondar sempre para BAIXO (para cima podia não caber)
 }
 
 const LETRA_MIN = 0.8;   // pode encolher a letra até 80 %
@@ -229,7 +234,13 @@ export function paginar(el, maxPaginas) {
     escala = procurar(1, LETRA_MAX, (e) => medir(el, e, 1) <= cap);
     respiro = procurar(1, alvo === 1 ? RESPIRO_MAX_1 : RESPIRO_MAX_N, (r) => medir(el, escala, r) <= cap);
   }
-  const altura = medir(el, escala, respiro);
+  // Proteção final: se por qualquer razão não couber, reduz o espaço e depois a letra.
+  let altura = medir(el, escala, respiro);
+  for (let i = 0; i < 40 && altura > cap && (respiro > 1 || escala > LETRA_MIN); i++) {
+    if (respiro > 1) respiro = Math.max(1, Math.round((respiro - 0.05) * 1000) / 1000);
+    else escala = Math.max(LETRA_MIN, Math.round((escala - 0.01) * 1000) / 1000);
+    altura = medir(el, escala, respiro);
+  }
   const paginas = Math.max(1, Math.ceil((altura - 2) / A4_A));
   el.style.minHeight = `${paginas * A4_A}px`;
   el.style.height = `${paginas * A4_A}px`;

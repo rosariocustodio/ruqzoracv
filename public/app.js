@@ -488,8 +488,11 @@ const assistente = criarAssistente({
     agendarPrevia();
   },
   mostrarPrevia(alvo) {
-    desenharPrevia(alvo, htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true });
+    const r = desenharPrevia(alvo, htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true });
+    if (r) ultimaMedicao = r;
+    return r;
   },
+  avisoTamanho: (r) => (r && !r.cabe ? aviso('atencao', avisoTamanho(r.paginas, paginasPermitidas())) : ''),
   terminar(acao) {
     if (acao === 'ver') return abrirJanela('cv');
     E.assist.ativo = false;

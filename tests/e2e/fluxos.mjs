@@ -148,6 +148,36 @@ try {
   });
   await ctx.close();
 
+  // ---------------- Regressão: 2.ª página quase vazia (arredondamento para cima) ----------------
+  await passo('480 CVs de tamanhos diferentes: nunca há uma página extra quase vazia', async () => {
+    const c = await navegador.newContext({ viewport: { width: 1200, height: 900 } });
+    const pg = await c.newPage();
+    await pg.goto(BASE);
+    const maus = await pg.evaluate(async () => {
+      const { htmlCV, paginar } = await import('/cv.js');
+      const tarefa = 'Fiz entregas de mercadoria a clientes em várias zonas da cidade com cuidado';
+      const problemas = [];
+      for (const modelo of ['moderno', 'classico']) for (let nexp = 0; nexp <= 7; nexp++) for (let nt = 1; nt <= 5; nt++) for (const nform of [1, 2, 3]) for (const max of [1, 2]) {
+        const cv = { pessoal: { nome: 'Carlos Alberto Mondlane', titulo: 'Motorista', email: 'carlos.mondlane@gmail.com', telefone: '84 765 4321', localidade: 'Matola, Moçambique' },
+          perfil: 'Profissional com experiência como motorista e ajudante de armazém. Concluí o Curso Técnico Médio de Mecânica.',
+          experiencias: Array.from({ length: nexp }, (_, i) => ({ cargo: 'Motorista ' + i, empresa: 'Empresa ' + i, inicio: '2019', fim: 'Atual', tarefas: Array(nt).fill(tarefa) })),
+          formacao: Array.from({ length: nform }, () => ({ curso: 'Curso Técnico Médio de Mecânica', instituicao: 'Instituto Industrial', fim: '2016' })),
+          competencias: ['Condução defensiva', 'Gestão de armazém', 'Inventários'], idiomas: [{ idioma: 'Português', nivel: 'Nativo' }], extras: [{ titulo: 'Carta de condução (pesados)' }] };
+        const d = document.createElement('div'); d.className = 'palco-pdf'; d.innerHTML = htmlCV(cv, { modelo }); document.body.appendChild(d);
+        const el = d.firstElementChild;
+        const r = paginar(el, max);
+        let fim = 0; for (const col of el.querySelectorAll('.cv-coluna')) { const u = col.lastElementChild; if (u) fim = Math.max(fim, u.offsetTop + u.offsetHeight); }
+        const ultima = fim - (r.paginas - 1) * 1123;
+        if (fim > r.paginas * 1123) problemas.push({ modelo, nexp, nt, nform, max, erro: 'conteúdo maior do que as páginas declaradas' });
+        if (r.cabe && r.paginas > 1 && ultima < 250) problemas.push({ modelo, nexp, nt, nform, max, erro: 'página extra quase vazia', ultima });
+        d.remove();
+      }
+      return problemas;
+    });
+    assert.deepEqual(maus, []);
+    await c.close();
+  });
+
   // ---------------- Regressão: CV guardado numa versão antiga (sem assistente) ----------------
   await passo('quem tinha um CV guardado da versão antiga vê as perguntas em "Criar do zero"', async () => {
     const c = await navegador.newContext({ ...devices['Pixel 5'] });

@@ -409,13 +409,22 @@ export function criarAssistente(ctx) {
     if (def.tipo === 'fim') {
       caixa.innerHTML = htmlFinal() + `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button></div>`;
       const alvo = caixa.querySelector('#previa-final');
-      requestAnimationFrame(() => ctx.mostrarPrevia?.(alvo));
+      requestAnimationFrame(() => {
+        const r = ctx.mostrarPrevia?.(alvo);
+        const aviso = ctx.avisoTamanho?.(r);
+        if (aviso) alvo.closest('.previa-caixa').insertAdjacentHTML('afterend', aviso);
+      });
       return;
     }
     const corpo = def.tipo === 'opcoes' ? htmlOpcoes(def, passo, R) : def.tipo === 'multi' ? htmlMulti(def, passo, R) : def.tipo === 'foto' ? htmlFoto() : htmlTexto(def, passo, R);
-    const pct = Math.max(3, Math.round((A().pos / (total - 1)) * 100));
+    // Progresso por secções: avança sempre, mesmo quando aparecem perguntas novas (ex.: mais um trabalho).
+    const ordem = [...new Set(Object.values(SECCOES))];
+    const iSec = ordem.indexOf(SECCOES[passo.id]);
+    const dentro = lista().filter((q) => SECCOES[q.id] === SECCOES[passo.id]);
+    const posDentro = dentro.findIndex((q) => q.id === passo.id && q.i === passo.i);
+    const pct = Math.max(3, Math.round(((iSec + posDentro / Math.max(1, dentro.length)) / ordem.length) * 100));
     caixa.innerHTML = `
-      <div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>${A().pos + 1} de ${total - 1}</span></div>
+      <div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>Parte ${iSec + 1} de ${ordem.length}</span></div>
       <div class="assist-barra"><i style="width:${pct}%"></i></div>
       <h2 class="assist-pergunta">${esc(def.pergunta(R, passo.i))}</h2>
       ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
