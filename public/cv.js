@@ -178,23 +178,62 @@ function empurrarBlocos(el) {
 }
 
 /** Ajusta o elemento .cv para N páginas. Devolve { paginas, cabe }. */
-export function paginar(el, maxPaginas) {
-  el.style.setProperty('--escala', '1');
+function medir(el, escala, respiro) {
+  el.style.setProperty('--escala', String(escala));
+  el.style.setProperty('--respiro', String(respiro));
   el.style.minHeight = '';
+  el.style.height = '';
   el.querySelectorAll('[style*="margin-top"]').forEach((b) => { b.style.marginTop = ''; });
-
-  if (maxPaginas === 1) {
-    let escala = 1;
-    while (alturaConteudo(el) > A4_A && escala > 0.8) {
-      escala = Math.round((escala - 0.03) * 100) / 100;
-      el.style.setProperty('--escala', String(escala));
-    }
-  }
   empurrarBlocos(el);
-  const paginas = Math.max(1, Math.ceil((alturaConteudo(el) - 2) / A4_A));
+  return alturaConteudo(el);
+}
+
+/** Procura o maior valor em [lo, hi] para o qual cabe(valor) é verdade (cabe(lo) já é verdade). */
+function procurar(lo, hi, cabe) {
+  if (cabe(hi)) return hi;
+  for (let i = 0; i < 7; i++) {
+    const meio = (lo + hi) / 2;
+    if (cabe(meio)) lo = meio;
+    else hi = meio;
+  }
+  return Math.round(lo * 1000) / 1000;
+}
+
+const LETRA_MIN = 0.8;   // pode encolher a letra até 80 %
+const LETRA_MAX = 1.22;  // e aumentar até 122 %
+const RESPIRO_MAX_1 = 3.6; // espaço entre secções numa página
+const RESPIRO_MAX_N = 1.6; // em várias páginas (para não ficar esticado)
+
+/**
+ * Ajusta o CV à folha A4, de forma "inteligente":
+ *  - decide quantas páginas usar (se passar só um pouco de uma página, comprime para uma);
+ *  - se o conteúdo não cabe, encolhe a letra só o necessário;
+ *  - se sobra espaço, aumenta um pouco a letra e depois o espaço entre secções,
+ *    para a folha ficar bem preenchida em vez de metade em branco;
+ *  - nunca corta blocos ao meio e diz o número exato de páginas (sem página em branco).
+ * Devolve { paginas, cabe }.
+ */
+export function paginar(el, maxPaginas) {
+  const capacidade = (n) => n * A4_A;
+  const natural = medir(el, 1, 1);
+  let alvo = Math.max(1, Math.ceil((natural - 2) / A4_A));
+  if (alvo > 1 && medir(el, 0.88, 1) <= capacidade(alvo - 1)) alvo -= 1;
+  alvo = Math.min(alvo, maxPaginas);
+  const cap = capacidade(alvo);
+
+  let escala = 1;
+  let respiro = 1;
+  if (medir(el, 1, 1) > cap) {
+    escala = medir(el, LETRA_MIN, 1) > cap ? LETRA_MIN : procurar(LETRA_MIN, 1, (e) => medir(el, e, 1) <= cap);
+  } else {
+    escala = procurar(1, LETRA_MAX, (e) => medir(el, e, 1) <= cap);
+    respiro = procurar(1, alvo === 1 ? RESPIRO_MAX_1 : RESPIRO_MAX_N, (r) => medir(el, escala, r) <= cap);
+  }
+  const altura = medir(el, escala, respiro);
+  const paginas = Math.max(1, Math.ceil((altura - 2) / A4_A));
   el.style.minHeight = `${paginas * A4_A}px`;
   el.style.height = `${paginas * A4_A}px`;
-  return { paginas, cabe: paginas <= maxPaginas };
+  return { paginas, cabe: paginas <= maxPaginas, escala, respiro };
 }
 
 // ---------------- PDF ----------------

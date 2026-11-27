@@ -89,6 +89,18 @@ try {
     await p.waitForSelector('text=o teu CV está pronto');
     await p.waitForSelector('#previa-final .cv');
     assert.ok(await p.$('#previa-final .marca-agua'), 'pré-visualização no ecrã final, com marca de água');
+    // CV com MUITO pouca informação (1 trabalho, 2 tarefas): o código ajusta letra e espaços
+    // para a folha não ficar meio vazia. Num CV normal a ocupação passa dos 90 %.
+    const ocupacao = await p.evaluate(() => {
+      const cv = document.querySelector('#previa-final .cv');
+      let fim = 0;
+      for (const col of cv.querySelectorAll('.cv-coluna')) {
+        const u = col.lastElementChild;
+        if (u) fim = Math.max(fim, u.offsetTop + u.offsetHeight);
+      }
+      return fim / 1123;
+    });
+    assert.ok(ocupacao >= 0.72 && ocupacao <= 1, `a folha devia estar bem preenchida (ocupação ${Math.round(ocupacao * 100)} %)`);
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
     await p.click('[data-fim="ver"]');
     await p.waitForSelector('#previa-janela .cv');
