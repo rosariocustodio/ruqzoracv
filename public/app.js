@@ -1,6 +1,6 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
-import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, A4_L, A4_A, carregarScript } from './cv.js';
+import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas } from './assistente.js';
 import { ic } from './icones.js';
 
@@ -433,14 +433,24 @@ function htmlPasso() {
   }
 }
 
+/** Desenha o CV do cliente em miniatura em cada modelo da galeria (só a 1.ª página). */
+function desenharMiniaturas() {
+  for (const alvo of $$('[data-mini]')) {
+    desenharPrevia(alvo, htmlCV(E.cv, { modelo: alvo.dataset.mini, cor: E.cor }), paginasPermitidas(), { soPrimeira: true });
+  }
+}
+
 function htmlEscolhaModelo() {
   return `
-    <label class="campo">Modelo</label>
-    <div class="modelos">
-      <button class="opcao ${E.modelo === 'moderno' ? 'ativa' : ''}" data-acao="modelo" data-valor="moderno"><strong>Moderno</strong><small>Barra lateral colorida com foto e contactos</small></button>
-      <button class="opcao ${E.modelo === 'classico' ? 'ativa' : ''}" data-acao="modelo" data-valor="classico"><strong>Clássico</strong><small>Uma coluna, sóbrio</small></button>
+    <label class="campo">Modelo <small>· toca para escolher (vês o teu próprio CV)</small></label>
+    <div class="galeria">
+      ${MODELOS.map((m) => `
+        <button class="modelo-mini ${E.modelo === m.id ? 'ativa' : ''}" data-acao="modelo" data-valor="${m.id}" aria-pressed="${E.modelo === m.id}">
+          <div class="mini-papel"><div class="previa" data-mini="${m.id}"></div></div>
+          <strong>${esc(m.nome)}</strong><small>${esc(m.descricao)}</small>
+        </button>`).join('')}
     </div>
-    ${E.modelo === 'moderno' ? `<label class="campo">Cor</label><div class="cores">${CORES.map((c) => `<button class="cor ${E.cor === c ? 'ativa' : ''}" style="background:${c}" data-acao="cor" data-valor="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>` : ''}`;
+    ${E.modelo !== 'classico' ? `<label class="campo">Cor</label><div class="cores">${CORES.map((c) => `<button class="cor ${E.cor === c ? 'ativa' : ''}" style="background:${c}" data-acao="cor" data-valor="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>` : ''}`;
 }
 
 function htmlFinal() {
@@ -524,6 +534,7 @@ function desenharFormulario() {
       ${E.passo > 0 ? `<button class="btn btn-sec" data-acao="anterior">${ic('voltar')}Anterior</button>` : ''}
       ${E.passo < PASSOS.length - 1 ? `<button class="btn" data-acao="seguinte">Seguinte${ic('seta')}</button>` : ''}
     </div>`;
+  if (passo.id === 'final') requestAnimationFrame(desenharMiniaturas);
   agendarPrevia();
 }
 
@@ -573,7 +584,7 @@ async function aoClicarFormulario(ev) {
     guardar();
     desenharFormulario();
   } else if (acao === 'modelo') {
-    E.modelo = b.dataset.valor;
+    E.modelo = MODELOS.some((m) => m.id === b.dataset.valor) ? b.dataset.valor : 'moderno';
     guardar();
     desenharFormulario();
   } else if (acao === 'cor') {

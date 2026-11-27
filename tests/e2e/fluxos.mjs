@@ -149,7 +149,7 @@ try {
   await ctx.close();
 
   // ---------------- Regressão: 2.ª página quase vazia (arredondamento para cima) ----------------
-  await passo('480 CVs de tamanhos diferentes: nunca há uma página extra quase vazia', async () => {
+  await passo('1200 CVs de tamanhos diferentes nos 5 modelos: nunca há uma página extra quase vazia', async () => {
     const c = await navegador.newContext({ viewport: { width: 1200, height: 900 } });
     const pg = await c.newPage();
     await pg.goto(BASE);
@@ -157,7 +157,7 @@ try {
       const { htmlCV, paginar } = await import('/cv.js');
       const tarefa = 'Fiz entregas de mercadoria a clientes em várias zonas da cidade com cuidado';
       const problemas = [];
-      for (const modelo of ['moderno', 'classico']) for (let nexp = 0; nexp <= 7; nexp++) for (let nt = 1; nt <= 5; nt++) for (const nform of [1, 2, 3]) for (const max of [1, 2]) {
+      for (const modelo of ['moderno', 'classico', 'executivo', 'minimalista', 'elegante']) for (let nexp = 0; nexp <= 7; nexp++) for (let nt = 1; nt <= 5; nt++) for (const nform of [1, 2, 3]) for (const max of [1, 2]) {
         const cv = { pessoal: { nome: 'Carlos Alberto Mondlane', titulo: 'Motorista', email: 'carlos.mondlane@gmail.com', telefone: '84 765 4321', localidade: 'Matola, Moçambique' },
           perfil: 'Profissional com experiência como motorista e ajudante de armazém. Concluí o Curso Técnico Médio de Mecânica.',
           experiencias: Array.from({ length: nexp }, (_, i) => ({ cargo: 'Motorista ' + i, empresa: 'Empresa ' + i, inicio: '2019', fim: 'Atual', tarefas: Array(nt).fill(tarefa) })),

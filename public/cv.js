@@ -125,8 +125,118 @@ function modeloClassico(cv) {
   </div>`;
 }
 
+/** Cor clara (fundo suave) a partir da cor principal, sem depender de funções CSS recentes. */
+function corClara(hex, alfa = 0.08) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return 'rgba(30,58,95,.08)';
+  const n = parseInt(m[1], 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alfa})`;
+}
+
+function listasLaterais(cv) {
+  const comp = (cv.competencias || []).filter(tem);
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  return `
+    ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
+    ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}`;
+}
+
+// Executivo: faixa de topo colorida com nome e contactos; corpo em duas colunas.
+function modeloExecutivo(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  return `
+  <div class="cv cv-executivo" style="--cor:${esc(cor)};--cor-clara:${corClara(cor, 0.07)}">
+    <header class="ex-topo">
+      <div>
+        <h1>${esc(p.nome) || 'O teu nome'}</h1>
+        ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+        <div class="ex-contactos">${contactos(p).map(([, v]) => `<span>${valorContacto(v)}</span>`).join('')}</div>
+      </div>
+      ${foto ? `<img class="cv-foto" src="${foto}" alt="">` : ''}
+    </header>
+    <div class="ex-corpo">
+      <div class="cv-coluna ex-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}</div>
+      <aside class="cv-coluna ex-lado">${listasLaterais(cv)}${blocoExtras(cv)}</aside>
+    </div>
+  </div>`;
+}
+
+// Minimalista: uma coluna, muito espaço branco, datas numa coluna à esquerda.
+function modeloMinimalista(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const comp = (cv.competencias || []).filter(tem);
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  const item = (data, titulo, sub, corpo) => `
+    <div class="cv-q cv-item mi-item">
+      <div class="mi-data">${data}</div>
+      <div><strong>${titulo}</strong>${sub ? `<div class="cv-sub">${sub}</div>` : ''}${corpo}</div>
+    </div>`;
+  const exps = (cv.experiencias || []).filter((e) => tem(e.cargo) || tem(e.empresa));
+  const forms = (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao));
+  const extras = (cv.extras || []).filter((x) => tem(x.titulo));
+  return `
+  <div class="cv cv-minimalista" style="--cor:${esc(cor)}">
+    <div class="cv-coluna">
+      <header class="cv-q mi-topo">
+        <div>
+          <h1>${esc(p.nome) || 'O teu nome'}</h1>
+          ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+          <div class="cv-contactos">${contactos(p).map(([, v]) => valorContacto(v)).join('<span class="mi-sep">/</span>')}</div>
+        </div>
+        ${foto ? `<img class="cv-foto" src="${foto}" alt="">` : ''}
+      </header>
+      ${tem(cv.perfil) ? `<h2 class="cv-h">Perfil</h2><div class="cv-q"><p class="cv-perfil">${esc(cv.perfil)}</p></div>` : ''}
+      ${exps.length ? `<h2 class="cv-h">Experiência</h2>${exps.map((e) => item(periodo(e.inicio, e.fim), esc(e.cargo), [e.empresa, e.local].filter(tem).map(esc).join(' · '),
+        (e.tarefas || []).filter(tem).length ? `<ul>${e.tarefas.filter(tem).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '')).join('')}` : ''}
+      ${forms.length ? `<h2 class="cv-h">Formação</h2>${forms.map((f) => item(periodo(f.inicio, f.fim), esc(f.curso), [f.instituicao, f.local].filter(tem).map(esc).join(' · '), tem(f.detalhes) ? `<p>${esc(f.detalhes)}</p>` : '')).join('')}` : ''}
+      ${comp.length ? `<h2 class="cv-h">Competências</h2><div class="cv-q"><p>${comp.map(esc).join(' · ')}</p></div>` : ''}
+      ${idi.length ? `<h2 class="cv-h">Idiomas</h2><div class="cv-q"><p>${idi.map((i) => `${esc(i.idioma)}${tem(i.nivel) ? ` (${esc(i.nivel)})` : ''}`).join(' · ')}</p></div>` : ''}
+      ${extras.length ? `<h2 class="cv-h">Cursos e outras atividades</h2>${extras.map((x) => item(esc(x.ano), esc(x.titulo), esc(x.entidade), tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : '')).join('')}` : ''}
+    </div>
+  </div>`;
+}
+
+// Elegante: foto e nome no topo, barra lateral clara à direita, títulos com detalhe de cor.
+function modeloElegante(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  return `
+  <div class="cv cv-elegante" style="--cor:${esc(cor)};--cor-clara:${corClara(cor, 0.08)}">
+    <div class="cv-coluna el-principal">
+      <header class="cv-q el-topo">
+        ${foto ? `<img class="cv-foto" src="${foto}" alt="">` : ''}
+        <div>
+          <h1>${esc(p.nome) || 'O teu nome'}</h1>
+          ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+        </div>
+      </header>
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}
+    </div>
+    <aside class="cv-coluna el-lado">
+      ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${valorContacto(v)}</div>`).join('')}</div>` : ''}
+      ${listasLaterais(cv)}
+    </aside>
+  </div>`;
+}
+
+export const MODELOS = [
+  { id: 'moderno', nome: 'Moderno', descricao: 'Barra lateral colorida' },
+  { id: 'executivo', nome: 'Executivo', descricao: 'Faixa de topo, duas colunas' },
+  { id: 'elegante', nome: 'Elegante', descricao: 'Lateral clara à direita' },
+  { id: 'minimalista', nome: 'Minimalista', descricao: 'Limpo, com datas à esquerda' },
+  { id: 'classico', nome: 'Clássico', descricao: 'Uma coluna, tradicional' },
+];
+
 export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
-  return modelo === 'classico' ? modeloClassico(cv) : modeloModerno(cv, cor);
+  switch (modelo) {
+    case 'classico': return modeloClassico(cv);
+    case 'executivo': return modeloExecutivo(cv, cor);
+    case 'minimalista': return modeloMinimalista(cv, cor);
+    case 'elegante': return modeloElegante(cv, cor);
+    default: return modeloModerno(cv, cor);
+  }
 }
 
 export function htmlCarta(cv, carta, { cor = CORES[0], data = '' } = {}) {
