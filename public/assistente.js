@@ -3,6 +3,7 @@
 // convertidas num CV por compilarCV(). Nada é inventado: o CV só usa o que o
 // cliente escolheu ou escreveu.
 import { esc } from './cv.js';
+import { ic } from './icones.js';
 
 // ---------------------------------------------------------------- dados
 export const AREAS = {
@@ -317,19 +318,23 @@ export function criarAssistente(ctx) {
     desenhar();
   }
 
+  const curtas = (lista) => lista.length > 3 && lista.every((t) => String(t).length <= 16);
+
   function htmlOpcoes(def, passo, R) {
     const valor = def.get?.(R, passo.i);
     const ops = def.opcoes ? def.opcoes(R, passo.i).map((o) => (typeof o === 'string' ? { v: o, t: o } : o)) : [];
     const temOutro = typeof def.outro === 'function' ? def.outro(R) : def.outro;
     const valorEhOutro = valor && !ops.some((o) => o.v === valor);
+    const abrirOutro = temOutro && (mostrarOutro || valorEhOutro);
     return `
-      <div class="op-grelha">${ops.map((o) => `<button class="op ${o.v === valor ? 'ativa' : ''}" data-escolha="${esc(o.v)}">${esc(o.t)}</button>`).join('')}
-        ${temOutro ? `<button class="op op-outro ${mostrarOutro || valorEhOutro ? 'ativa' : ''}" data-outro>✏️ Outro</button>` : ''}
+      <div class="op-grelha ${curtas(ops.map((o) => o.t)) ? 'curtas' : ''}" role="radiogroup">
+        ${ops.map((o) => `<button class="op ${o.v === valor ? 'ativa' : ''}" role="radio" aria-checked="${o.v === valor}" data-escolha="${esc(o.v)}"><span>${esc(o.t)}</span><i class="op-marca"></i></button>`).join('')}
+        ${temOutro ? `<button class="op op-outro ${abrirOutro ? 'ativa' : ''}" data-outro><span>Outra resposta</span>${ic('lapis')}</button>` : ''}
       </div>
-      ${temOutro && (mostrarOutro || valorEhOutro) ? `
+      ${abrirOutro ? `
         <div class="op-texto">
-          <input type="text" id="assist-texto" maxlength="120" value="${esc(valorEhOutro ? valor : '')}" placeholder="Escreve aqui">
-          <button class="btn" data-continuar-texto>Continuar →</button>
+          <input type="text" id="assist-texto" maxlength="120" value="${esc(valorEhOutro ? valor : '')}" placeholder="Escreve a tua resposta">
+          <button class="btn" data-continuar-texto aria-label="Continuar">${ic('seta')}</button>
         </div>` : ''}`;
   }
 
@@ -337,19 +342,21 @@ export function criarAssistente(ctx) {
     const sel = def.get(R, passo.i) || [];
     const ops = [...new Set([...def.opcoes(R, passo.i), ...sel])];
     return `
-      <div class="op-grelha">${ops.map((o) => `<button class="op ${sel.includes(o) ? 'ativa' : ''}" data-alternar="${esc(o)}">${sel.includes(o) ? '✓ ' : ''}${esc(o)}</button>`).join('')}</div>
-      ${def.outro ? `<div class="op-texto"><input type="text" id="assist-texto" maxlength="140" placeholder="Outro: escreve e carrega em Adicionar"><button class="btn btn-sec" data-adicionar>Adicionar</button></div>` : ''}
-      <p class="nota">${sel.length} escolhido${sel.length === 1 ? '' : 's'}${def.max ? ` (máximo ${def.max})` : ''}</p>
-      <button class="btn btn-bloco" data-continuar-multi ${sel.length ? '' : 'disabled'}>Continuar →</button>`;
+      <div class="op-grelha op-multi ${curtas(ops) ? 'curtas' : ''}">
+        ${ops.map((o) => `<button class="op ${sel.includes(o) ? 'ativa' : ''}" role="checkbox" aria-checked="${sel.includes(o)}" data-alternar="${esc(o)}"><span>${esc(o)}</span><i class="op-marca"></i></button>`).join('')}
+      </div>
+      ${def.outro ? `<div class="op-texto"><input type="text" id="assist-texto" maxlength="140" placeholder="Acrescentar outra"><button class="btn btn-sec" data-adicionar>Adicionar</button></div>` : ''}
+      <p class="contagem">${sel.length ? `${sel.length} selecionado${sel.length === 1 ? '' : 's'}` : 'Nenhum selecionado'}${def.max ? ` · máximo ${def.max}` : ''}</p>
+      <button class="btn btn-bloco btn-grande" data-continuar-multi ${sel.length ? '' : 'disabled'}>Continuar${ic('seta')}</button>`;
   }
 
   function htmlTexto(def, passo, R) {
     const v = def.get(R, passo.i) || '';
     return `
-      ${def.atalhos ? `<div class="op-grelha">${def.atalhos.map((a) => `<button class="op ${a === v ? 'ativa' : ''}" data-escolha="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
+      ${def.atalhos ? `<div class="op-grelha">${def.atalhos.map((a) => `<button class="op ${a === v ? 'ativa' : ''}" data-escolha="${esc(a)}"><span>${esc(a)}</span><i class="op-marca"></i></button>`).join('')}</div>` : ''}
       <div class="op-texto">
         <input type="${def.input || 'text'}" id="assist-texto" maxlength="120" value="${esc(def.atalhos?.includes(v) ? '' : v)}" placeholder="${esc(def.ph || '')}" ${def.input === 'tel' ? 'inputmode="tel" autocomplete="tel"' : ''} ${def.input === 'email' ? 'autocomplete="email"' : ''}>
-        <button class="btn" data-continuar-texto>Continuar →</button>
+        <button class="btn" data-continuar-texto aria-label="Continuar">${ic('seta')}</button>
       </div>`;
   }
 
@@ -358,24 +365,40 @@ export function criarAssistente(ctx) {
     return `
       <div class="foto-campo">
         ${foto ? `<img src="${esc(foto)}" alt="A tua foto">` : ''}
-        <label class="btn">${foto ? 'Trocar foto' : '📷 Escolher foto'}<input type="file" accept="image/*" id="assist-foto" hidden></label>
+        <label class="btn btn-sec">${ic('camara')}${foto ? 'Trocar foto' : 'Escolher foto'}<input type="file" accept="image/*" id="assist-foto" hidden></label>
       </div>
-      ${foto ? '<button class="btn btn-bloco" style="margin-top:12px" data-continuar-foto>Continuar →</button>' : ''}`;
+      ${foto ? `<button class="btn btn-bloco btn-grande" style="margin-top:14px" data-continuar-foto>Continuar${ic('seta')}</button>` : ''}`;
   }
 
   function htmlFinal() {
     const nome = (A().R.nome || '').split(' ')[0];
     return `
       <div class="assist-fim">
-        <div class="assist-festa">🎉</div>
-        <h2>${nome ? esc(nome) + ', o' : 'O'} teu CV está pronto!</h2>
-        <p>Clica no botão abaixo para o visualizar.</p>
-        <button class="btn btn-bloco" data-fim="ver">👀 Ver o meu CV</button>
-        <button class="btn btn-sec btn-bloco" style="margin-top:10px" data-fim="pagar">Escolher o modelo e descarregar</button>
-        <p class="nota">Depois do pagamento, a IA melhora os textos (sem inventar nada) e descarregas o PDF sem marca de água.</p>
-        <button class="ligacao" data-fim="editar">Corrigir ou acrescentar detalhes à mão</button>
+        <div class="assist-fim-cabeca">
+          <div class="assist-fim-icone">${ic('check')}</div>
+          <div>
+            <h2>${nome ? `${esc(nome)}, o teu CV está pronto` : 'O teu CV está pronto'}</h2>
+            <p>Confirma como ficou. Depois do pagamento, a IA melhora a escrita e descarregas o PDF sem marca de água.</p>
+          </div>
+        </div>
+        <div class="previa-caixa">
+          <div class="previa-cabeca"><span>Pré-visualização</span><button class="ligacao" style="font-size:13px" data-fim="ver">Ver em ecrã inteiro</button></div>
+          <div class="previa" id="previa-final"></div>
+        </div>
+        <div class="acoes-fim">
+          <button class="btn btn-grande" data-fim="pagar">Escolher o modelo e continuar${ic('seta')}</button>
+          <button class="btn btn-sec" data-fim="editar">${ic('lapis')}Corrigir ou acrescentar detalhes</button>
+        </div>
       </div>`;
   }
+
+  const SECCOES = {
+    nome: 'Dados pessoais', genero: 'Dados pessoais', area: 'Objetivo', objetivo: 'Objetivo', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
+    nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
+    temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
+    competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas',
+    carta: 'Extras', cursos: 'Extras', foto: 'Foto',
+  };
 
   function desenhar(novaCaixa) {
     if (novaCaixa) caixa = novaCaixa;
@@ -384,20 +407,22 @@ export function criarAssistente(ctx) {
     const { passo, total } = atual();
     const def = P[passo.id];
     if (def.tipo === 'fim') {
-      caixa.innerHTML = htmlFinal() + `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>← Voltar</button></div>`;
+      caixa.innerHTML = htmlFinal() + `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button></div>`;
+      const alvo = caixa.querySelector('#previa-final');
+      requestAnimationFrame(() => ctx.mostrarPrevia?.(alvo));
       return;
     }
     const corpo = def.tipo === 'opcoes' ? htmlOpcoes(def, passo, R) : def.tipo === 'multi' ? htmlMulti(def, passo, R) : def.tipo === 'foto' ? htmlFoto() : htmlTexto(def, passo, R);
-    const pct = Math.round((A().pos / (total - 1)) * 100);
+    const pct = Math.max(3, Math.round((A().pos / (total - 1)) * 100));
     caixa.innerHTML = `
+      <div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>${A().pos + 1} de ${total - 1}</span></div>
       <div class="assist-barra"><i style="width:${pct}%"></i></div>
-      <div class="passo-titulo">${pct}% concluído</div>
       <h2 class="assist-pergunta">${esc(def.pergunta(R, passo.i))}</h2>
-      ${def.ajuda ? `<p class="nota">${esc(def.ajuda)}</p>` : ''}
+      ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
       ${corpo}
       <div class="assist-nav">
-        ${A().pos > 0 ? '<button class="btn btn-suave btn-peq" data-voltar>← Voltar</button>' : '<span></span>'}
-        ${def.saltar ? `<button class="btn btn-suave btn-peq" data-saltar>${esc(def.saltar)} →</button>` : ''}
+        ${A().pos > 0 ? `<button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar</button>` : '<span></span>'}
+        ${def.saltar ? `<button class="btn btn-suave btn-peq" data-saltar>${esc(def.saltar)}${ic('seta')}</button>` : ''}
       </div>
       <p class="assist-manual"><button class="ligacao" data-fim="editar">Prefiro preencher o formulário completo</button></p>`;
     const input = caixa.querySelector('#assist-texto');

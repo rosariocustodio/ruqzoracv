@@ -2,6 +2,7 @@
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas } from './assistente.js';
+import { ic } from './icones.js';
 
 // ======================================================================
 // Estado
@@ -57,6 +58,7 @@ function carregarEstado() {
       const base = estadoNovo();
       const r = { ...base, ...e, cv: { ...base.cv, ...e.cv, pessoal: { ...base.cv.pessoal, ...(e.cv?.pessoal || {}) } }, carta: { ...base.carta, ...(e.carta || {}) } };
       // Estado guardado antes de existir o assistente: quem ainda não pagou passa a ver as perguntas.
+      if (!CORES.includes(r.cor)) r.cor = CORES[0];
       if (!e.assist) r.assist = { R: respostasNovas(), pos: 0, ativo: !(e.token && e.planoPago) };
       return r;
     }
@@ -190,8 +192,17 @@ function desenharPrevia(alvo, html, maxPaginas, { marcaAgua = false, soPrimeira 
   for (let i = 1; i < paginasVisiveis; i++) {
     extra.insertAdjacentHTML('beforeend', `<div class="quebra" style="top:${i * A4_A}px"><span>Página ${i + 1}</span></div>`);
   }
-  if (marcaAgua) alvo.insertAdjacentHTML('beforeend', '<div class="marca-agua"></div>');
+  if (marcaAgua) alvo.insertAdjacentHTML('beforeend', marcaDeAgua());
   return r;
+}
+
+let idMarca = 0;
+/** Marca de água discreta: texto cinzento fino, em linhas diagonais, sem cortes. */
+function marcaDeAgua() {
+  const id = `ma${++idMarca}`;
+  return `<svg class="marca-agua" aria-hidden="true"><defs><pattern id="${id}" width="250" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+    <text x="12" y="34" fill="rgba(15,23,42,.11)" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.4">CVCERTO · PRÉ-VISUALIZAÇÃO</text>
+  </pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
 }
 
 function paginasPermitidas() {
@@ -224,7 +235,7 @@ function atualizarPrevias() {
     palco.remove();
   }
   ultimaMedicao = r;
-  const texto = `${r.paginas} ${r.paginas === 1 ? 'página' : 'páginas'}${r.cabe ? '' : ' ⚠️'}`;
+  const texto = `${r.paginas} ${r.paginas === 1 ? 'página' : 'páginas'}${r.cabe ? '' : ' · acima do limite do plano'}`;
   $$('[data-paginas]').forEach((s) => { s.textContent = texto; });
   const av = $('#aviso-tamanho');
   if (av) av.innerHTML = r.cabe ? '' : aviso('atencao', avisoTamanho(r.paginas, max));
@@ -276,10 +287,12 @@ function desenharExemplo() {
 function desenharPrecos() {
   $('#lista-precos').innerHTML = CONFIG.planos.map((p) => `
     <div class="preco ${p.id === 'cv2' ? 'destaque' : ''}">
+      ${p.id === 'cv2' ? '<span class="selo">Recomendado</span>' : ''}
       <h3>${esc(p.nome)}</h3>
-      <div class="valor">${esc(p.preco)} MT</div>
-      <ul>${(VANTAGENS[p.id] || []).map((v) => `<li>${esc(v)}</li>`).join('')}</ul>
-      <button class="btn btn-bloco ${p.id === 'cv2' ? '' : 'btn-sec'}" data-escolher-plano="${esc(p.id)}">Começar</button>
+      <div class="valor">${esc(p.preco)} <small>MT</small></div>
+      <div class="pagamento-unico">Pagamento único</div>
+      <ul>${(VANTAGENS[p.id] || []).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
+      <button class="btn btn-bloco ${p.id === 'cv2' ? '' : 'btn-sec'}" data-escolher-plano="${esc(p.id)}">Escolher este plano</button>
     </div>`).join('');
 }
 
@@ -364,8 +377,8 @@ function htmlLista(chave) {
     <div class="item-lista">
       <div class="cabeca"><span>${esc(def.nome(item))}</span>
         <div>
-          ${i > 0 ? `<button class="icone" title="Subir" data-acao="subir" data-lista="${chave}" data-i="${i}">↑</button>` : ''}
-          <button class="icone" title="Apagar" data-acao="apagar" data-lista="${chave}" data-i="${i}">🗑</button>
+          ${i > 0 ? `<button class="icone" title="Subir" aria-label="Subir" data-acao="subir" data-lista="${chave}" data-i="${i}">${ic('subir')}</button>` : ''}
+          <button class="icone" title="Apagar" aria-label="Apagar" data-acao="apagar" data-lista="${chave}" data-i="${i}">${ic('lixo')}</button>
         </div>
       </div>
       <div class="grelha-2">
@@ -436,15 +449,15 @@ function htmlFinal() {
       <div id="aviso-tamanho"></div>
       <p class="dica">Antes de descarregar, confirma nomes, datas e contactos. A IA não inventa, mas pode ter percebido mal alguma coisa.</p>
       <div class="navegacao" style="flex-direction:column">
-        <button class="btn" data-acao="pdf">⬇️ Descarregar PDF</button>
-        ${planoInfo(E.planoPago).carta ? '<a class="btn btn-sec" href="#carta">✉️ Carta de candidatura</a>' : ''}
+        <button class="btn btn-grande" data-acao="pdf">${ic('descarregar')}Descarregar PDF</button>
+        ${planoInfo(E.planoPago).carta ? `<a class="btn btn-sec" href="#carta">${ic('carta')}Carta de candidatura</a>` : ''}
       </div>`;
   }
   return `${htmlEscolhaModelo()}
     <div id="aviso-tamanho"></div>
     <div class="navegacao" style="flex-direction:column">
       <a class="btn" href="#pagar">Continuar para pagamento</a>
-      <a class="btn btn-whats" data-whatsapp target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>Prefiro que façam por mim</a>
+      <a class="btn btn-whats" data-whatsapp target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
     </div>
     <p class="nota">Depois de pagares, a IA melhora os textos, tu revês e descarregas o PDF sem marca de água.</p>`;
 }
@@ -453,12 +466,12 @@ function htmlFaixaPago() {
   if (!pago()) return '';
   const usos = E.usosRestantes == null ? '' : ` · Pedidos à IA restantes: <strong>${esc(E.usosRestantes)}</strong>`;
   return `<div class="cartao" style="border-left:4px solid var(--ok)">
-      <strong>✅ Pagamento confirmado</strong> — ${esc(planoInfo(E.planoPago).nome)}${usos}
+      <div class="pago-linha">${ic('check')}<strong>Pagamento confirmado</strong></div><div class="nota" style="margin:2px 0 0">${esc(planoInfo(E.planoPago).nome)}${usos}</div>
       ${!E.iaInicial ? aviso('atencao', 'A IA ainda não melhorou o teu CV. <button class="ligacao" data-acao="ia-inicial">Melhorar agora</button>') : ''}
       <div class="navegacao" style="flex-wrap:wrap">
-        <button class="btn btn-peq" data-acao="pdf">⬇️ Descarregar PDF</button>
-        <button class="btn btn-sec btn-peq" data-acao="melhorar-ia" ${E.usosRestantes === 0 ? 'disabled' : ''}>✨ Melhorar com IA</button>
-        ${E.cvAnterior ? '<button class="btn btn-suave btn-peq" data-acao="desfazer">↶ Desfazer IA</button>' : ''}
+        <button class="btn btn-peq" data-acao="pdf">${ic('descarregar')}Descarregar PDF</button>
+        <button class="btn btn-sec btn-peq" data-acao="melhorar-ia" ${E.usosRestantes === 0 ? 'disabled' : ''}>${ic('ia')}Melhorar com IA</button>
+        ${E.cvAnterior ? `<button class="btn btn-suave btn-peq" data-acao="desfazer">${ic('desfazer')}Desfazer IA</button>` : ''}
       </div>
     </div>`;
 }
@@ -474,6 +487,9 @@ const assistente = criarAssistente({
     E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
     agendarPrevia();
   },
+  mostrarPrevia(alvo) {
+    desenharPrevia(alvo, htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true });
+  },
   terminar(acao) {
     if (acao === 'ver') return abrirJanela('cv');
     E.assist.ativo = false;
@@ -485,6 +501,7 @@ const assistente = criarAssistente({
 });
 
 function desenharFormulario() {
+  $('#ecra-criar .barra-baixo').hidden = modoAssistente();
   if (modoAssistente()) {
     $('#faixa-pago').innerHTML = '';
     assistente.desenhar($('#formulario'));
@@ -501,8 +518,8 @@ function desenharFormulario() {
     <h2>${esc(titulo)}</h2>
     ${htmlPasso()}
     <div class="navegacao">
-      ${E.passo > 0 ? '<button class="btn btn-suave" data-acao="anterior">← Anterior</button>' : ''}
-      ${E.passo < PASSOS.length - 1 ? '<button class="btn" data-acao="seguinte">Seguinte →</button>' : ''}
+      ${E.passo > 0 ? `<button class="btn btn-sec" data-acao="anterior">${ic('voltar')}Anterior</button>` : ''}
+      ${E.passo < PASSOS.length - 1 ? `<button class="btn" data-acao="seguinte">Seguinte${ic('seta')}</button>` : ''}
     </div>`;
   agendarPrevia();
 }
@@ -658,19 +675,19 @@ function desenharDiagnostico(erro = '') {
   const caixa = $('#resultado-diagnostico');
   const d = E.diagnostico;
   if (!d && !erro) { caixa.hidden = true; return; }
-  const lista = (titulo, itens) => (itens?.length ? `<h3>${titulo}</h3><ul>${itens.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+  const lista = (titulo, itens, classe) => (itens?.length ? `<h3 class="${classe}">${titulo}</h3><ul>${itens.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
   caixa.hidden = false;
   caixa.innerHTML = `
     ${erro ? aviso('atencao', esc(erro)) : ''}
     ${d ? `<div class="diag"><h2>O teu diagnóstico grátis</h2>
       ${d.resumo ? `<p>${esc(d.resumo)}</p>` : ''}
-      ${lista('✅ O que encontrámos', d.encontrado)}
-      ${lista('❗ O que falta', d.falta)}
-      ${lista('✏️ O que melhorar', d.melhorar)}</div>` : ''}
+      ${lista('O que encontrámos', d.encontrado, 'bom')}
+      ${lista('O que falta', d.falta, 'falta')}
+      ${lista('O que melhorar', d.melhorar, 'melhorar')}</div>` : ''}
     <p class="dica">Ao continuar, a IA organiza o teu CV com tudo isto em conta, sem inventar nada. Depois revês e descarregas o PDF.</p>
     <div class="navegacao" style="flex-direction:column">
       <a class="btn" href="#pagar">Quero que a IA organize o meu CV</a>
-      <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>Prefiro que façam por mim</a>
+      <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
     </div>`;
 }
 
@@ -945,7 +962,7 @@ function desenharCarta() {
     <label class="campo">Empresa<input type="text" data-carta="empresa" value="${esc(c.empresa)}" maxlength="150" placeholder="ex.: Banco X"></label>
     <label class="campo">Algo a destacar? <small>(opcional)</small><textarea data-carta="notas" rows="3" maxlength="600" placeholder="ex.: vi o anúncio no jornal; tenho disponibilidade imediata">${esc(c.notas)}</textarea></label>
     <div class="navegacao" style="flex-direction:column">
-      <button class="btn" data-acao-carta="gerar" ${E.usosRestantes === 0 ? 'disabled' : ''}>✨ ${t ? 'Escrever de novo com IA' : 'Escrever a carta com IA'}</button>
+      <button class="btn" data-acao-carta="gerar" ${E.usosRestantes === 0 ? 'disabled' : ''}>${ic('ia')}${t ? 'Escrever de novo com IA' : 'Escrever a carta com IA'}</button>
     </div>
     ${t ? `
       <hr style="border:0;border-top:1px solid var(--linha);margin:20px 0 6px">
@@ -955,9 +972,9 @@ function desenharCarta() {
       <label class="campo">Texto <small>(deixa uma linha em branco entre parágrafos)</small><textarea data-texto="paragrafos" rows="14" maxlength="6000">${esc((t.paragrafos || []).join('\n\n'))}</textarea></label>
       <label class="campo">Despedida<input type="text" data-texto="despedida" value="${esc(t.despedida)}" maxlength="100"></label>
       <div class="navegacao" style="flex-direction:column">
-        <button class="btn" data-acao-carta="pdf">⬇️ Descarregar carta (PDF)</button>
+        <button class="btn" data-acao-carta="pdf">${ic('descarregar')}Descarregar carta (PDF)</button>
       </div>` : ''}
-    <div class="navegacao"><a class="btn btn-suave" href="#criar">← Voltar ao CV</a></div>`;
+    <div class="navegacao"><a class="btn btn-sec" href="#criar">${ic('voltar')}Voltar ao CV</a></div>`;
   atualizarPreviaCarta();
 }
 

@@ -8,18 +8,19 @@
   <meta property="og:title" content="CVCerto — O teu CV profissional, feito com IA">
   <meta property="og:description" content="Cria ou melhora o teu CV em minutos. Diagnóstico grátis do CV antigo. A partir de 149 MT.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#0f766e">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'%3ECV%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#0b2540">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b2540'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'%3ECV%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/estilo.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="topo">
     <div class="contentor">
-      <a class="logo" href="#inicio">CV<span>Certo</span></a>
+      <a class="logo" href="#inicio" aria-label="CVCerto, início">CV<span>Certo</span></a>
       <nav>
-        <a class="btn btn-suave btn-peq" href="#precos" data-ir-precos>Preços</a>
-        <button class="btn btn-suave btn-peq" id="btn-meu-cv" hidden>O meu CV</button>
+        <a class="nav-ligacao so-largo" href="#como-funciona">Como funciona</a>
+        <a class="nav-ligacao" href="#precos">Preços</a>
+        <button class="btn btn-sec btn-peq" id="btn-meu-cv" hidden>O meu CV</button>
       </nav>
     </div>
   </header>
@@ -29,59 +30,74 @@
     <section id="ecra-inicio" class="ecra-vendas">
       <div class="heroi">
         <div class="contentor heroi-grelha">
-          <div>
-            <h1>O teu CV profissional, pronto em minutos</h1>
-            <p class="sub">Responde a perguntas simples, com opções para escolher, e o teu CV fica pronto. Ou melhora o teu CV antigo com a ajuda da IA. Pagas por M-Pesa ou e-Mola e descarregas o PDF pronto a enviar.</p>
+          <div class="heroi-texto">
+            <p class="sobretitulo">Currículos profissionais · Moçambique</p>
+            <h1>O teu CV profissional, pronto em minutos.</h1>
+            <p class="sub">Respondes a perguntas simples e o teu CV fica organizado num modelo profissional. Também podes melhorar o teu CV antigo com a ajuda da IA.</p>
             <div class="acoes">
-              <a class="btn" href="#criar">Criar do zero</a>
-              <a class="btn btn-sec" href="#melhorar">Melhorar o meu CV antigo</a>
+              <a class="btn btn-grande" href="#criar">Criar o meu CV <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              <a class="btn btn-sec btn-grande" href="#melhorar">Melhorar o meu CV antigo</a>
             </div>
-            <p class="nota">Diagnóstico grátis do teu CV antigo. Só pagas quando quiseres que a IA organize tudo.</p>
+            <ul class="confianca">
+              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>Pagamento por M-Pesa ou e-Mola</li>
+              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg>PDF em A4, pronto a enviar</li>
+              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>O teu CV fica só no teu telemóvel</li>
+            </ul>
           </div>
-          <div class="exemplo">
-            <span class="etiqueta-exemplo">Exemplo</span>
-            <div class="previa" id="previa-exemplo" aria-label="CV de exemplo de uma pessoa fictícia"></div>
-          </div>
+          <figure class="exemplo">
+            <div class="papel"><div class="previa" id="previa-exemplo" aria-label="CV de exemplo de uma pessoa fictícia"></div></div>
+            <figcaption>Exemplo de CV no modelo Moderno (pessoa fictícia)</figcaption>
+          </figure>
         </div>
       </div>
 
       <div class="contentor">
-        <section class="seccao">
-          <h2>Como funciona</h2>
+        <section class="seccao" id="como-funciona">
+          <p class="sobretitulo">Como funciona</p>
+          <h2>Três passos, sem complicações</h2>
           <ol class="passos">
-            <li><strong>Respondes a perguntas simples.</strong><br>Escolhes as respostas com um toque (ou escreves a tua). Também podes carregar o teu CV antigo (PDF, Word ou texto) e receber um diagnóstico grátis.</li>
-            <li><strong>Pagas por M-Pesa ou e-Mola.</strong><br>Escolhes o plano e pagas numa página segura. O site confirma o pagamento sozinho.</li>
-            <li><strong>A IA melhora e tu descarregas.</strong><br>A IA organiza e melhora os textos, tu revês e descarregas o PDF em A4.</li>
+            <li><span class="passo-num">01</span><div><strong>Respondes a perguntas simples</strong><p>Escolhes as respostas com um toque, ou escreves a tua. Se já tens um CV, carrega-o e recebe um diagnóstico grátis.</p></div></li>
+            <li><span class="passo-num">02</span><div><strong>Pagas por M-Pesa ou e-Mola</strong><p>Escolhes o plano e pagas numa página segura. O pagamento é confirmado automaticamente.</p></div></li>
+            <li><span class="passo-num">03</span><div><strong>Revês e descarregas</strong><p>A IA melhora a escrita dos textos. Tu revês, ajustas o que quiseres e descarregas o PDF.</p></div></li>
           </ol>
         </section>
 
         <section class="seccao">
+          <p class="sobretitulo">A escrita faz a diferença</p>
           <h2>O que a IA faz ao teu texto</h2>
           <div class="antes-depois">
-            <div class="frase antes"><b>Antes</b>“trabalhei na loja, fazia atendimento dos clientes e tratava das vendas e do caixa”</div>
-            <div class="frase depois"><b>Depois</b>“Atendi clientes em loja, desde o aconselhamento até à finalização da venda, e fui responsável pelo caixa.”</div>
+            <div class="frase antes"><span class="rotulo">Antes</span><p>“trabalhei na loja, fazia atendimento dos clientes e tratava das vendas e do caixa”</p></div>
+            <div class="frase depois"><span class="rotulo">Depois</span><p>“Atendi clientes em loja, desde o aconselhamento até à finalização da venda, e fui responsável pelo caixa.”</p></div>
           </div>
           <p class="nota">A IA reescreve o que tu dizes, de forma profissional. Não inventa empresas, cargos, datas, números nem diplomas.</p>
         </section>
 
         <section class="seccao" id="precos">
-          <h2>Preços</h2>
+          <p class="sobretitulo">Preços</p>
+          <h2>Pagas uma vez, sem mensalidades</h2>
           <div class="precos" id="lista-precos"></div>
-          <div class="garantia"><strong>Garantia honesta:</strong> se não gostares, ajustamos sem custo pelo WhatsApp.</div>
-          <div class="acoes" style="margin-top:14px">
-            <a class="btn btn-whats" data-whatsapp hidden target="_blank" rel="noopener">Prefiro que façam por mim</a>
+          <div class="garantia"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><p><strong>Garantia:</strong> se não gostares, ajustamos sem custo pelo WhatsApp.</p></div>
+          <div class="manual" data-whatsapp-nota hidden>
+            <div><strong>Preferes que façamos por ti?</strong><p>Uma pessoa da nossa equipa faz o teu CV à mão. O preço é combinado pelo WhatsApp.</p></div>
+            <a class="btn btn-sec" data-whatsapp hidden target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>Falar no WhatsApp</a>
           </div>
-          <p class="nota" data-whatsapp-nota hidden>Serviço feito à mão por uma pessoa da nossa equipa, com preço próprio. Combinamos tudo pelo WhatsApp.</p>
         </section>
 
         <section class="seccao faq">
+          <p class="sobretitulo">Dúvidas</p>
           <h2>Perguntas frequentes</h2>
           <details><summary>Como pago?</summary><p>Por M-Pesa ou e-Mola, na página de pagamento segura da EscalePay. Antes de pagar, indicas o número com que vais pagar: é assim que o site reconhece o teu pagamento, normalmente em poucos segundos.</p></details>
-          <details><summary>Como recebo o CV?</summary><p>Logo a seguir ao pagamento, a IA organiza o teu CV, tu revês e carregas em “Descarregar PDF”. O ficheiro fica no teu telemóvel, pronto a enviar por e-mail ou WhatsApp.</p></details>
+          <details><summary>Como recebo o CV?</summary><p>Logo a seguir ao pagamento, a IA melhora o teu CV, tu revês e carregas em “Descarregar PDF”. O ficheiro fica no teu telemóvel, pronto a enviar por e-mail ou WhatsApp.</p></details>
           <details><summary>E se eu não gostar?</summary><p>Antes de descarregar podes editar tudo. Se mesmo assim não gostares, fala connosco pelo WhatsApp e ajustamos sem custo.</p></details>
           <details><summary>Os meus dados ficam guardados?</summary><p>O teu CV fica guardado só no teu telemóvel (no navegador). Não guardamos o teu CV nos nossos servidores. Quando usas a IA, o texto é enviado ao serviço de IA da Google só para ser processado. Do pagamento guardamos apenas o número de telefone, o plano e a referência.</p></details>
           <details><summary>A IA inventa experiência?</summary><p>Não. A IA só organiza e reescreve o que tu escreveste. Não inventa empresas, cargos, datas, números, diplomas nem resultados. Revê sempre o CV antes de o enviar.</p></details>
           <details><summary>Paguei, mas o site não reconheceu. E agora?</summary><p>Carrega em “Já paguei, verificar” e confirma que escreveste o mesmo número com que pagaste. Se continuar, fala connosco pelo WhatsApp com esse número e a referência do pagamento.</p></details>
+        </section>
+
+        <section class="seccao chamada">
+          <h2>Pronto para ter um CV à altura?</h2>
+          <p>Começa agora. Só pagas quando o teu CV estiver pronto.</p>
+          <a class="btn btn-grande" href="#criar">Criar o meu CV <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </section>
       </div>
     </section>
@@ -113,7 +129,7 @@
           <p>Carrega o teu CV (PDF, Word .docx ou .txt) ou cola o texto. Primeiro recebes um diagnóstico <strong>grátis</strong>.</p>
           <label class="ficheiro" id="zona-ficheiro">
             <input type="file" id="ficheiro-cv" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
-            <strong>📄 Escolher ficheiro</strong><br><span class="nota">PDF, .docx ou .txt (até 8 MB)</span>
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg><strong>Escolher ficheiro</strong><span class="nota">PDF, Word (.docx) ou texto (.txt), até 8 MB</span>
           </label>
           <label class="campo" for="texto-cv">Ou cola aqui o texto do teu CV</label>
           <textarea id="texto-cv" rows="10" placeholder="Nome, contactos, experiência, formação…"></textarea>
@@ -145,9 +161,9 @@
           </div>
           <div id="estado-pagamento"></div>
         </div>
-        <div class="cartao">
-          <p style="margin:0 0 10px">Preferes que uma pessoa da nossa equipa faça o teu CV?</p>
-          <a class="btn btn-whats btn-bloco" data-whatsapp target="_blank" rel="noopener">Prefiro que façam por mim</a>
+        <div class="manual" data-whatsapp-nota hidden>
+          <div><strong>Preferes que façamos por ti?</strong><p>Uma pessoa da nossa equipa faz o teu CV à mão.</p></div>
+          <a class="btn btn-sec" data-whatsapp hidden target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>WhatsApp</a>
         </div>
       </div>
     </section>
@@ -171,23 +187,24 @@
 
   <footer class="rodape">
     <div class="contentor">
-      <p><strong>CVCerto</strong> (antes <em>Curriculum Certo</em>) é um serviço da <strong>Ruqzora</strong> · Moçambique</p>
+      <p class="rodape-marca"><span class="logo">CV<span>Certo</span></span></p>
+      <p>CVCerto (antes <em>Curriculum Certo</em>) é um serviço da <strong>Ruqzora</strong> · Moçambique</p>
       <p>O teu CV fica guardado só neste telemóvel. <button class="ligacao" id="btn-novo-cv">Começar um CV novo</button></p>
       <p><a data-whatsapp target="_blank" rel="noopener" hidden>Falar connosco no WhatsApp</a></p>
     </div>
   </footer>
 
   <div class="janela" id="janela-previa" hidden>
-    <button class="btn btn-suave janela-fechar" style="background:#fff" id="btn-fechar-previa">✕ Fechar</button>
+    <button class="btn btn-claro janela-fechar" id="btn-fechar-previa"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Fechar</button>
     <div class="previa-caixa">
       <div class="previa-cabeca"><span>Pré-visualização</span><span data-paginas></span></div>
       <div class="previa" id="previa-janela"></div>
     </div>
-    <button class="btn" style="margin-top:10px" id="btn-janela-continuar" hidden>Gostei, continuar →</button>
+    <button class="btn btn-grande" style="margin-top:10px" id="btn-janela-continuar" hidden>Continuar <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div>
 
   <div class="carregar" id="carregar" hidden>
-    <div><div class="roda"></div><strong id="carregar-texto">A trabalhar…</strong><p class="nota" id="carregar-sub"></p></div>
+    <div class="carregar-caixa"><div class="roda"></div><strong id="carregar-texto">A trabalhar…</strong><p class="nota" id="carregar-sub"></p></div>
   </div>
 </body>
 </html>

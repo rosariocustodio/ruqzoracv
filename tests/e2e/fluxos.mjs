@@ -51,7 +51,7 @@ try {
   });
 
   await passo('criar do zero: perguntas com opções até "O teu CV está pronto"', async () => {
-    await p.click('text=Criar do zero');
+    await p.click('.heroi >> text=Criar o meu CV');
     const responder = async (texto) => { await p.fill('#assist-texto', texto); await p.click('[data-continuar-texto]'); };
     const escolher = (op) => p.click(`[data-escolha="${op}"]`);
     await responder('Ana <b>Teste</b>');
@@ -86,7 +86,9 @@ try {
     await p.click('[data-saltar]'); // cursos
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
     await p.click('[data-saltar]'); // foto
-    await p.waitForSelector('text=o teu CV está pronto!');
+    await p.waitForSelector('text=o teu CV está pronto');
+    await p.waitForSelector('#previa-final .cv');
+    assert.ok(await p.$('#previa-final .marca-agua'), 'pré-visualização no ecrã final, com marca de água');
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
     await p.click('[data-fim="ver"]');
     await p.waitForSelector('#previa-janela .cv');
@@ -115,7 +117,7 @@ try {
     await p.waitForSelector('#faixa-pago >> text=Pagamento confirmado', { timeout: 20000 });
     await p.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
     assert.equal(await p.inputValue('[data-c="pessoal.nome"]'), 'Ana <b>Teste</b>', 'a IA não mudou os contactos');
-    await p.click('text=Seguinte →');
+    await p.click('[data-acao="seguinte"]');
     assert.match(await p.inputValue('[data-c="perfil"]'), /melhorado pela IA/);
     await p.screenshot({ path: `${PASTA}/4-pago.png`, fullPage: true });
   });

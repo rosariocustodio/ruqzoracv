@@ -13,7 +13,7 @@ const tem = (v) => String(v ?? '').trim() !== '';
 const periodo = (a, b) => [a, b].filter(tem).map(esc).join(' – ');
 const fotoSegura = (f) => (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : '');
 
-export const CORES = ['#1f4e79', '#0f766e', '#7c2d12', '#374151', '#6d28d9'];
+export const CORES = ['#1e3a5f', '#0f4c45', '#334155', '#5b2333', '#3730a3'];
 
 export function cvVazio() {
   return {
@@ -83,8 +83,8 @@ function modeloModerno(cv, cor) {
     <aside class="cv-lado cv-coluna">
       ${foto ? `<div class="cv-q"><img class="cv-foto" src="${foto}" alt=""></div>` : ''}
       ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${esc(v)}</div>`).join('')}</div>` : ''}
-      ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-chip">${esc(c)}</div>`).join('')}` : ''}
-      ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><strong>${esc(i.idioma)}</strong>${tem(i.nivel) ? ` — ${esc(i.nivel)}` : ''}</div>`).join('')}` : ''}
+      ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
+      ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}
     </aside>
     <div class="cv-principal cv-coluna">
       <header class="cv-q cv-topo">
