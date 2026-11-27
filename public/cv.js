@@ -1,4 +1,4 @@
-// Ruqzora CV — desenho do CV (modelos Moderno e Clássico), paginação A4 e PDF.
+// CVCerto — desenho do CV (modelos Moderno e Clássico), paginação A4 e PDF.
 // A4 a 96 dpi = 794 × 1123 px. Todo o texto passa por esc() antes de ir para o HTML.
 
 export const A4_L = 794;

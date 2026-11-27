@@ -1,4 +1,4 @@
-// Ruqzora CV — aplicação no navegador.
+// CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas } from './assistente.js';
@@ -131,7 +131,7 @@ function aviso(tipo, html) {
   return `<div class="aviso ${tipo}">${html}</div>`;
 }
 
-function linkWhatsApp(texto = 'Olá! Vim do site Ruqzora CV. Prefiro que façam o meu CV por mim.') {
+function linkWhatsApp(texto = 'Olá! Vim do site CVCerto. Prefiro que façam o meu CV por mim.') {
   return CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(texto)}` : '';
 }
 
@@ -744,7 +744,7 @@ function mostrarEstadoPagamento(tipo, msg = '') {
   if (tipo === 'espera') {
     c.innerHTML = `<div class="aviso info estado-pagamento"><div class="roda"></div><div>À espera da confirmação do pagamento… Depois de pagares, volta a esta página. A verificação é automática.</div></div>`;
   } else if (tipo === 'erro') {
-    const wa = linkWhatsApp(`Olá! Paguei no Ruqzora CV com o número ${E.telefone} mas o site não reconheceu o pagamento.`);
+    const wa = linkWhatsApp(`Olá! Paguei no CVCerto com o número ${E.telefone} mas o site não reconheceu o pagamento.`);
     c.innerHTML = aviso('atencao', `${esc(msg)}${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Pedir ajuda no WhatsApp</a>` : ''}`);
   } else {
     c.innerHTML = '';
@@ -905,7 +905,7 @@ async function atualizarUsos() {
 // ======================================================================
 // PDF
 // ======================================================================
-const nomeFicheiro = (prefixo) => `${prefixo}-${(E.cv.pessoal.nome || 'Ruqzora').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Ruqzora'}.pdf`;
+const nomeFicheiro = (prefixo) => `${prefixo}-${(E.cv.pessoal.nome || 'CVCerto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'CVCerto'}.pdf`;
 
 async function descarregarCV() {
   if (!pago()) return (location.hash = '#pagar');

@@ -1,4 +1,6 @@
-# Ruqzora CV — notas para próximas sessões
+# CVCerto (empresa-mãe: Ruqzora) — notas para próximas sessões
+
+Marca visível ao cliente: **CVCerto** (antes "Curriculum Certo", a página do dono no Facebook/TikTok). Ruqzora só aparece no rodapé como empresa-mãe. O repositório continua `ruqzoracv` e a chave do localStorage continua `ruqzora-cv:v1` (interno, não mudar para não perder CVs guardados).
 
 Site para criar/melhorar CVs com IA, vendido em Moçambique (depois Angola). O dono não é programador:
 explicar decisões em português simples (norma europeia/Moçambique, nunca português do Brasil).

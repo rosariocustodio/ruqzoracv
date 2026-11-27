@@ -1,4 +1,4 @@
-// Ruqzora CV — assistente "Criar do zero": uma pergunta por ecrã, com opções.
+// CVCerto — assistente "Criar do zero": uma pergunta por ecrã, com opções.
 // Tudo é feito pelo código (sem IA, custo zero). As respostas ficam em R e são
 // convertidas num CV por compilarCV(). Nada é inventado: o CV só usa o que o
 // cliente escolheu ou escreveu.

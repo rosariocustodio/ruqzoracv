@@ -72,4 +72,4 @@ http.createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Não encontrado');
   }
-}).listen(porta, () => console.log(`Ruqzora CV local em http://localhost:${porta}`));
+}).listen(porta, () => console.log(`CVCerto local em http://localhost:${porta}`));

@@ -24,7 +24,7 @@ Anotadas durante a construção da v1. Nenhuma está implementada. Escolhe as qu
 ## Vendas e marketing
 - Imagem de partilha (og:image) para os anúncios do Facebook/WhatsApp.
 - Pixel do Facebook/TikTok e eventos de conversão (com aviso de privacidade).
-- Domínio próprio (ex.: ruqzora.co.mz).
+- Domínio próprio (ex.: cvcerto.co.mz).
 - Versão para Angola: preços em Kz, produtos próprios na EscalePay, textos com ligeiras adaptações.
 - Cupões de desconto.
 

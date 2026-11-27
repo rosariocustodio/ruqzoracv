@@ -1,4 +1,6 @@
-# Ruqzora CV — como publicar (passo a passo)
+# CVCerto — como publicar (passo a passo)
+
+CVCerto (antes "Curriculum Certo") é um serviço da Ruqzora. O repositório chama-se `ruqzoracv`, mas o cliente só vê o nome CVCerto.
 
 Este guia leva-te do código no GitHub até ao primeiro pagamento real.
 Segue os passos **pela ordem**. Nunca coles chaves ou segredos em chats, e-mails ou no GitHub:
@@ -26,14 +28,14 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
    - Se o repositório não aparecer: carrega em **"Adjust GitHub App Permissions"**, escolhe `ruqzoracv` (ou "All repositories"), guarda e volta.
 
 2.3. No ecrã de configuração:
-   - **Project Name:** `ruqzora-cv` (o site fica em `https://ruqzora-cv.vercel.app`; se o nome estiver ocupado, a Vercel sugere outro).
+   - **Project Name:** `cvcerto` (o site fica em `https://cvcerto.vercel.app`; se o nome estiver ocupado, a Vercel sugere outro).
    - **Framework Preset:** `Other`.
    - **Não alteres** "Build and Output Settings": o ficheiro `vercel.json` já diz tudo (comando `npm run build`, pasta `public`).
    - Não precisas de pôr variáveis agora (passo 5).
 
 2.4. Carrega em **Deploy**. Espera 1 a 2 minutos. O build corre também os testes automáticos: se algum falhar, o site não é publicado (é uma proteção).
 
-2.5. Quando aparecer "Congratulations", carrega em **Continue to Dashboard**. O endereço do site aparece em "Domains". Daqui em diante, chamamos-lhe **O_TEU_SITE** (ex.: `https://ruqzora-cv.vercel.app`).
+2.5. Quando aparecer "Congratulations", carrega em **Continue to Dashboard**. O endereço do site aparece em "Domains". Daqui em diante, chamamos-lhe **O_TEU_SITE** (ex.: `https://cvcerto.vercel.app`).
 
 2.6. Abre O_TEU_SITE no telemóvel. A página de vendas e as perguntas do "Criar do zero" já funcionam. (Os pagamentos e a IA ainda não: faltam os passos 3 a 6.)
 
@@ -43,9 +45,9 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 2B.2. Escolhe **Upstash → Upstash for Redis** (Marketplace) e carrega em **Continue**/**Install**.
 
-2B.3. Plano: **Free**. Região: **us-east-1** (Washington/Virgínia), que fica perto do sítio onde a Vercel corre as funções. Nome: `ruqzora`.
+2B.3. Plano: **Free**. Região: **us-east-1** (Washington/Virgínia), que fica perto do sítio onde a Vercel corre as funções. Nome: `cvcerto`.
 
-2B.4. Quando perguntar a que projeto ligar, escolhe `ruqzora-cv`, com todos os ambientes (Production, Preview, Development), e confirma.
+2B.4. Quando perguntar a que projeto ligar, escolhe `cvcerto`, com todos os ambientes (Production, Preview, Development), e confirma.
 
 2B.5. Isto cria sozinho as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN` (ou `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`). **Não lhes mexas.** Ficam visíveis em Settings → Environment Variables.
 
@@ -107,7 +109,7 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 6.1. Na EscalePay, abre a área de **Webhooks** e cria um webhook novo.
 
-6.2. URL: `O_TEU_SITE/api/webhook` (exemplo: `https://ruqzora-cv.vercel.app/api/webhook`).
+6.2. URL: `O_TEU_SITE/api/webhook` (exemplo: `https://cvcerto.vercel.app/api/webhook`).
 
 6.3. Seleciona pelo menos o evento **payment_confirmed** (podes deixar os outros: o site ignora-os). Copia o **Secret Token** do webhook.
 
@@ -162,7 +164,7 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 Pede-lhe o número com que pagou e a referência (order_id). Vê na EscalePay se o pagamento está confirmado e se o webhook teve sucesso. Causa mais comum: o cliente escreveu no site um número diferente daquele com que pagou. Nesse caso, pede-lhe para mudar o número no site e carregar em "Já paguei, verificar" (funciona até 6 horas depois do pagamento).
 
 **Onde vejo os pagamentos registados?**
-Vercel → o teu projeto → **Storage** → a base `ruqzora` → **Open in Upstash** → **Data Browser**. Cada pagamento aparece em `pag:pedido:<order_id>`.
+Vercel → o teu projeto → **Storage** → a base `cvcerto` → **Open in Upstash** → **Data Browser**. Cada pagamento aparece em `pag:pedido:<order_id>`.
 
 **Quanto custa a IA?**
 Vês o consumo no Google AI Studio / Google Cloud Billing. Cada CV pago pode usar no máximo 6 pedidos à IA. O diagnóstico grátis está limitado a 2 por pessoa (IP) por dia.
