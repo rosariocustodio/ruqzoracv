@@ -134,6 +134,21 @@ try {
   });
   await ctx.close();
 
+  // ---------------- Regressão: CV guardado numa versão antiga (sem assistente) ----------------
+  await passo('quem tinha um CV guardado da versão antiga vê as perguntas em "Criar do zero"', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'] });
+    const pg = await c.newPage();
+    await pg.goto(BASE);
+    await pg.evaluate(() => localStorage.setItem('ruqzora-cv:v1', JSON.stringify({
+      sessao: 'sessaoAntigaAAAAAAAAAAAAA', origem: 'criar', passo: 2,
+      cv: { pessoal: { nome: 'Antigo' }, perfil: 'texto antigo', experiencias: [], formacao: [], competencias: [], idiomas: [], extras: [] },
+    })));
+    await pg.goto(BASE + '/#criar');
+    await pg.reload();
+    await pg.waitForSelector('.assist-pergunta >> text=Qual é o teu nome completo?');
+    await c.close();
+  });
+
   // ---------------- Caminho B: melhorar CV antigo (PDF) + carta ----------------
   const ctx2 = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });
   const q = await ctx2.newPage();

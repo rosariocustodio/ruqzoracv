@@ -20,12 +20,14 @@
 [[headers]]
   for = "/*.js"
   [headers.values]
-    Cache-Control = "public, max-age=300"
+    # o navegador confirma sempre se há versão nova (evita misturar versões depois de uma atualização)
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
   for = "/*.css"
   [headers.values]
-    Cache-Control = "public, max-age=300"
+    # o navegador confirma sempre se há versão nova (evita misturar versões depois de uma atualização)
+    Cache-Control = "public, max-age=0, must-revalidate"
 
 [[headers]]
   for = "/vendor/*.mjs"

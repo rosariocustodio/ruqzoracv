@@ -56,8 +56,8 @@ function carregarEstado() {
     if (e && e.sessao) {
       const base = estadoNovo();
       const r = { ...base, ...e, cv: { ...base.cv, ...e.cv, pessoal: { ...base.cv.pessoal, ...(e.cv?.pessoal || {}) } }, carta: { ...base.carta, ...(e.carta || {}) } };
-      // CVs começados antes do assistente existir continuam no formulário
-      if (!e.assist) r.assist = { R: respostasNovas(), pos: 0, ativo: !cvTemConteudo(r.cv) };
+      // Estado guardado antes de existir o assistente: quem ainda não pagou passa a ver as perguntas.
+      if (!e.assist) r.assist = { R: respostasNovas(), pos: 0, ativo: !(e.token && e.planoPago) };
       return r;
     }
   } catch { /* estado estragado: começa de novo */ }
