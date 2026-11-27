@@ -44,7 +44,7 @@ if (!process.env.GEMINI_API_KEY) {
 }
 
 const rotas = {};
-for (const nome of ['config', 'webhook', 'verificar', 'diagnostico', 'ia']) {
+for (const nome of ['config', 'webhook', 'verificar', 'diagnostico', 'ia', 'evento']) {
   const m = await import(`../servidor/rotas/${nome}.mjs`);
   rotas[`/api/${nome}`] = m.default;
 }

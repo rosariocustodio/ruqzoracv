@@ -93,6 +93,28 @@ function areaDoCargo(cargo, R) {
   return R.area in AREAS ? R.area : null;
 }
 
+/** Modelo de CV que combina com a área profissional escolhida. */
+export function modeloRecomendado(R) {
+  const mapa = { administracao: 'executivo', financas: 'executivo', vendas: 'moderno', logistica: 'moderno', tecnico: 'moderno', hotelaria: 'moderno', educacao_saude: 'classico', informatica: 'minimalista' };
+  return mapa[R?.area] || 'elegante';
+}
+
+/** Resumo do que foi montado (para o ecrã de conclusão). */
+export function resumoCV(R) {
+  const exps = experiencias(R).filter((e) => e.cargo).length;
+  const linhas = ['Dados pessoais e contactos'];
+  if (R.objetivo) linhas.push(`Objetivo: ${R.objetivo}`);
+  linhas.push(exps ? `${exps} ${exps === 1 ? 'experiência profissional' : 'experiências profissionais'}` : 'Perfil para primeiro emprego');
+  if (R.nivel) linhas.push('Formação académica');
+  const comp = (R.competencias || []).length;
+  if (comp) linhas.push(`${comp} ${comp === 1 ? 'competência' : 'competências'}`);
+  const idi = (R.portugues ? 1 : 0) + (R.ingles && R.ingles !== 'Não falo' ? 1 : 0) + (R.linguas || []).length;
+  if (idi) linhas.push(`${idi} ${idi === 1 ? 'idioma' : 'idiomas'}`);
+  const extras = (R.cursos || []).length + (R.carta && R.carta !== 'Não tenho' ? 1 : 0);
+  if (extras) linhas.push(`${extras} ${extras === 1 ? 'curso ou extra' : 'cursos e extras'}`);
+  return linhas;
+}
+
 export function respostasNovas() {
   return { exps: [], competencias: [], fortes: [], linguas: [], cursos: [] };
 }
@@ -306,12 +328,18 @@ export function criarAssistente(ctx) {
     const idx = s.findIndex((p) => p.id === passo.id && p.i === passo.i);
     A().pos = Math.min(idx + 1, s.length - 1);
     mostrarOutro = false;
+    if (passo.id === 'nome') ctx.evento?.('inicio_perguntas');
+    if (s[A().pos].id === 'final' && passo.id !== 'final') {
+      A().fase = 'montar';
+      ctx.evento?.('fim_perguntas');
+    }
     ctx.guardar();
     desenhar();
     caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function voltar() {
+    A().fase = null;
     A().pos = Math.max(0, A().pos - 1);
     mostrarOutro = false;
     ctx.guardar();
@@ -370,25 +398,78 @@ export function criarAssistente(ctx) {
       ${foto ? `<button class="btn btn-bloco btn-grande" style="margin-top:14px" data-continuar-foto>Continuar${ic('seta')}</button>` : ''}`;
   }
 
-  function htmlFinal() {
-    const nome = (A().R.nome || '').split(' ')[0];
+  const primeiroNome = () => esc((A().R.nome || '').trim().split(/\s+/)[0] || '');
+
+  // 1) "A montar o teu CV…": passos reais (o ajuste à folha acontece aqui).
+  const PASSOS_MONTAGEM = ['A organizar as tuas experiências', 'A escolher o modelo ideal para a tua área', 'A ajustar tudo à folha A4', 'A afinar o tamanho da letra e os espaços'];
+  let temporizadores = [];
+  function htmlMontar() {
     return `
-      <div class="assist-fim">
-        <div class="assist-fim-cabeca">
-          <div class="assist-fim-icone">${ic('check')}</div>
-          <div>
-            <h2>${nome ? `${esc(nome)}, o teu CV está pronto` : 'O teu CV está pronto'}</h2>
-            <p>Confirma como ficou. Depois do pagamento, a IA melhora a escrita e descarregas o PDF sem marca de água.</p>
-          </div>
+      <div class="montar">
+        <div class="roda montar-roda"></div>
+        <h2>A montar o teu CV…</h2>
+        <ul class="montar-passos">${PASSOS_MONTAGEM.map((t, i) => `<li data-m="${i}">${ic('check')}<span>${t}</span></li>`).join('')}</ul>
+      </div>`;
+  }
+  function animarMontagem() {
+    temporizadores.forEach(clearTimeout);
+    temporizadores = PASSOS_MONTAGEM.map((_, i) => setTimeout(() => caixa?.querySelector(`[data-m="${i}"]`)?.classList.add('feito'), 450 + i * 550));
+    temporizadores.push(setTimeout(() => {
+      if (A().fase !== 'montar') return;
+      ctx.prepararCV?.();
+      A().fase = 'pronto';
+      ctx.guardar();
+      desenhar();
+    }, 450 + PASSOS_MONTAGEM.length * 550 + 300));
+  }
+
+  // 2) Conclusão: resumo do que foi montado + botão para ver.
+  function htmlPronto() {
+    const nome = primeiroNome();
+    return `
+      <div class="assist-fim pronto">
+        <div class="assist-fim-icone grande">${ic('check')}</div>
+        <h2>${nome ? `${nome}, o teu CV está pronto!` : 'O teu CV está pronto!'}</h2>
+        <p>Montámos o teu CV com tudo o que respondeste:</p>
+        <ul class="resumo">${resumoCV(A().R).map((l) => `<li>${ic('check')}<span>${esc(l)}</span></li>`).join('')}</ul>
+        <p class="pronto-convite">Podes carregar no botão abaixo para o ver.</p>
+        <button class="btn btn-grande btn-bloco btn-revelar" data-fim="revelar">${ic('olho')}Ver o meu CV</button>
+      </div>`;
+  }
+
+  // 3) Revelação: o CV no modelo recomendado, o plano certo e outros estilos.
+  function htmlRevelado() {
+    const plano = ctx.sugerirPlano?.() || { nome: '', preco: '', paginas: 1 };
+    return `
+      <div class="assist-fim revelado">
+        <div class="revelado-topo">
+          <p class="sobretitulo">O teu CV · modelo ${esc(ctx.nomeModelo?.() || '')}</p>
+          <h2>Aqui está o teu CV</h2>
         </div>
         <div class="previa-caixa">
           <div class="previa-cabeca"><span>Pré-visualização</span><button class="ligacao" style="font-size:13px" data-fim="ver">Ver em ecrã inteiro</button></div>
           <div class="previa" id="previa-final"></div>
         </div>
-        <div class="acoes-fim">
-          <button class="btn btn-grande" data-fim="pagar">Escolher o modelo e continuar${ic('seta')}</button>
-          <button class="btn btn-sec" data-fim="editar">${ic('lapis')}Corrigir ou acrescentar detalhes</button>
+        <div id="aviso-revelado"></div>
+        <div class="desbloquear">
+          <div class="desbloquear-cabeca">
+            <div><strong>${esc(plano.nome)}</strong><span>O teu CV ocupa ${plano.paginas} ${plano.paginas === 1 ? 'página' : 'páginas'}</span></div>
+            <div class="desbloquear-preco">${esc(plano.preco)} <small>MT</small></div>
+          </div>
+          <ul class="resumo">
+            <li>${ic('check')}<span>PDF em A4, sem marca de água</span></li>
+            <li>${ic('check')}<span>A IA melhora a escrita das tuas frases (sem inventar nada)</span></li>
+            <li>${ic('check')}<span>Podes rever e editar antes de descarregar</span></li>
+            <li>${ic('check')}<span>Se não gostares, ajustamos sem custo pelo WhatsApp</span></li>
+          </ul>
+          <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear o meu CV · ${esc(plano.preco)} MT</button>
+          <p class="nota" style="text-align:center;margin:10px 0 0">Pagamento único por M-Pesa ou e-Mola</p>
         </div>
+        <div class="outros-estilos">
+          <h3>Experimenta outros estilos</h3>
+          ${ctx.htmlGaleria?.() || ''}
+        </div>
+        <button class="btn btn-sec btn-bloco" style="margin-top:16px" data-fim="editar">${ic('lapis')}Corrigir ou acrescentar detalhes</button>
       </div>`;
   }
 
@@ -407,12 +488,24 @@ export function criarAssistente(ctx) {
     const { passo, total } = atual();
     const def = P[passo.id];
     if (def.tipo === 'fim') {
-      caixa.innerHTML = htmlFinal() + `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button></div>`;
+      const fase = A().fase === 'revelado' ? 'revelado' : A().fase === 'montar' ? 'montar' : 'pronto';
+      const voltarBtn = `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button></div>`;
+      if (fase === 'montar') {
+        caixa.innerHTML = htmlMontar();
+        animarMontagem();
+        return;
+      }
+      if (fase === 'pronto') {
+        caixa.innerHTML = htmlPronto() + voltarBtn;
+        return;
+      }
+      caixa.innerHTML = htmlRevelado() + voltarBtn;
       const alvo = caixa.querySelector('#previa-final');
       requestAnimationFrame(() => {
         const r = ctx.mostrarPrevia?.(alvo);
         const aviso = ctx.avisoTamanho?.(r);
-        if (aviso) alvo.closest('.previa-caixa').insertAdjacentHTML('afterend', aviso);
+        if (aviso) caixa.querySelector('#aviso-revelado').innerHTML = aviso;
+        ctx.desenharMiniaturas?.();
       });
       return;
     }
@@ -422,10 +515,23 @@ export function criarAssistente(ctx) {
     const iSec = ordem.indexOf(SECCOES[passo.id]);
     const dentro = lista().filter((q) => SECCOES[q.id] === SECCOES[passo.id]);
     const posDentro = dentro.findIndex((q) => q.id === passo.id && q.i === passo.i);
-    const pct = Math.max(3, Math.round(((iSec + posDentro / Math.max(1, dentro.length)) / ordem.length) * 100));
+    const pct = Math.max(8, Math.round((0.08 + 0.92 * ((iSec + posDentro / Math.max(1, dentro.length)) / ordem.length)) * 100));
+    const nome = primeiroNome();
+    const INCENTIVO = {
+      Objetivo: nome ? `Prazer, ${nome}! Agora, o trabalho que procuras.` : 'Agora, o trabalho que procuras.',
+      Contactos: 'Boa escolha. Agora os teus contactos.',
+      Formação: 'Contactos guardados. Vamos à tua formação.',
+      Experiência: 'Formação feita. Agora a parte mais importante: a tua experiência.',
+      Competências: 'A parte mais difícil já está feita!',
+      Idiomas: 'Estás quase lá.',
+      Extras: 'Só mais uns detalhes.',
+      Foto: 'Última pergunta!',
+    };
+    const incentivo = posDentro === 0 && iSec > 0 ? INCENTIVO[SECCOES[passo.id]] : '';
     caixa.innerHTML = `
       <div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>Parte ${iSec + 1} de ${ordem.length}</span></div>
       <div class="assist-barra"><i style="width:${pct}%"></i></div>
+      ${incentivo ? `<p class="incentivo">${ic('check')}<span>${incentivo}</span></p>` : ''}
       <h2 class="assist-pergunta">${esc(def.pergunta(R, passo.i))}</h2>
       ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
       ${corpo}
@@ -489,6 +595,13 @@ export function criarAssistente(ctx) {
       return desenhar();
     }
     if (b.hasAttribute('data-continuar-multi') || b.hasAttribute('data-continuar-foto')) return avancar(passo);
+    if (b.dataset.fim === 'revelar') {
+      A().fase = 'revelado';
+      ctx.evento?.('ver_cv');
+      ctx.guardar();
+      desenhar();
+      return caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     if (b.dataset.fim) return ctx.terminar(b.dataset.fim);
   }
 
@@ -517,7 +630,7 @@ export function criarAssistente(ctx) {
     el.addEventListener('change', (ev) => { if (ativo()) aoMudar(ev); });
     el.addEventListener('keydown', (ev) => { if (ativo()) aoTeclar(ev); });
   }
-  const ativo = () => Boolean(A()?.ativo) && caixa?.isConnected && caixa.querySelector('.assist-barra, .assist-fim');
+  const ativo = () => Boolean(A()?.ativo) && caixa?.isConnected && caixa.querySelector('.assist-barra, .assist-fim, .montar');
 
   return { desenhar, ligar };
 }

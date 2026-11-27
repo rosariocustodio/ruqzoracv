@@ -206,3 +206,14 @@ test('config: devolve preços e links sem segredos', async () => {
   const texto = JSON.stringify(r);
   for (const s of ['segredo', 'chave-falsa']) assert.ok(!texto.includes(s));
 });
+
+// ---------- contador do percurso ----------
+test('evento: conta etapas conhecidas por dia e recusa as desconhecidas', async () => {
+  const { default: evento } = await import('../servidor/rotas/evento.mjs');
+  const { obterLoja } = await import('../servidor/loja.mjs');
+  assert.equal((await evento(post('/api/evento', { etapa: 'ver_cv' }))).status, 200);
+  assert.equal((await evento(post('/api/evento', { etapa: 'ver_cv' }))).status, 200);
+  assert.equal((await evento(post('/api/evento', { etapa: 'hack' }))).status, 400);
+  const dia = new Date().toISOString().slice(0, 10);
+  assert.equal(await obterLoja().lerNumero(`funil:${dia}:ver_cv`), 2);
+});

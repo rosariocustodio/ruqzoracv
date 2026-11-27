@@ -1,0 +1,21 @@
+// POST /api/evento { etapa } → contador anónimo do percurso dos clientes.
+// Serve para o dono ver onde as pessoas desistem (sem nenhum dado pessoal).
+// Fica no Redis como funil:<dia>:<etapa> (guardado 180 dias).
+import { obterLoja } from '../loja.mjs';
+import { json, lerJSON, exigirPOST, respostaErro, ErroHttp } from '../http.mjs';
+
+export const ETAPAS = ['inicio_perguntas', 'fim_perguntas', 'ver_cv', 'ir_pagamento', 'clicou_pagar', 'pagou'];
+const TTL = 180 * 24 * 3600;
+
+export default async (req) => {
+  try {
+    exigirPOST(req);
+    const { etapa } = await lerJSON(req, 512);
+    if (!ETAPAS.includes(etapa)) throw new ErroHttp(400, 'Etapa desconhecida.', 'etapa');
+    const dia = new Date().toISOString().slice(0, 10);
+    await obterLoja().incrementar(`funil:${dia}:${etapa}`, Number.MAX_SAFE_INTEGER, TTL);
+    return json(200, { ok: true });
+  } catch (e) {
+    return respostaErro(e);
+  }
+};

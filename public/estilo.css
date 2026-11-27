@@ -409,3 +409,49 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .modelo-mini strong { display: block; margin-top: 8px; font-size: 14px; color: var(--tinta); }
 .modelo-mini small { color: var(--suave); font-size: 12.5px; line-height: 1.3; display: block; }
 @media (min-width: 720px) { .galeria { grid-template-columns: repeat(3, 1fr); } }
+
+/* ---------- perguntas: sem CV à vista, cartão centrado ---------- */
+#ecra-criar.modo-perguntas .previa-lateral { display: none; }
+#ecra-criar.modo-perguntas .editor { grid-template-columns: minmax(0, 680px); justify-content: center; }
+.incentivo { display: flex; align-items: center; gap: 8px; margin: -8px 0 16px; padding: 10px 12px; border-radius: 8px; background: var(--acento-claro); color: var(--acento); font-size: 14px; font-weight: 600; animation: surgir .35s ease-out; }
+.incentivo .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+@keyframes surgir { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ---------- a montar o CV ---------- */
+.montar { text-align: center; padding: 24px 4px 12px; }
+.montar-roda { width: 40px; height: 40px; border-width: 3px; margin: 0 auto 18px; }
+.montar h2 { font-size: 22px; margin: 0 0 18px; }
+.montar-passos { list-style: none; padding: 0; margin: 0 auto; max-width: 340px; text-align: left; display: grid; gap: 12px; }
+.montar-passos li { display: flex; align-items: center; gap: 10px; color: var(--suave); transition: color .3s; }
+.montar-passos .ic { width: 20px; height: 20px; padding: 3px; border-radius: 50%; border: 1.5px solid var(--linha-forte); color: transparent; stroke-width: 3; transition: all .3s; flex-shrink: 0; }
+.montar-passos li.feito { color: var(--tinta); }
+.montar-passos li.feito .ic { background: var(--acento); border-color: var(--acento); color: #fff; }
+
+/* ---------- CV pronto ---------- */
+.assist-fim.pronto { text-align: center; padding: 8px 0; }
+.assist-fim-icone.grande { width: 64px; height: 64px; margin: 0 auto 14px; animation: aparecer .45s cubic-bezier(.2, .9, .3, 1.3); }
+.assist-fim-icone.grande .ic { width: 32px; height: 32px; }
+@keyframes aparecer { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.pronto h2 { font-size: 26px; margin: 0 0 6px; }
+.resumo { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 8px; text-align: left; }
+.resumo li { display: flex; gap: 10px; align-items: flex-start; color: var(--texto); }
+.resumo .ic { color: var(--acento); width: 18px; height: 18px; margin-top: 2px; stroke-width: 2.4; }
+.pronto .resumo { max-width: 360px; margin: 16px auto 18px; background: var(--fundo); border: 1px solid var(--linha); border-radius: 10px; padding: 14px 16px; }
+.pronto-convite { color: var(--tinta) !important; font-weight: 600; margin: 0 0 12px !important; }
+.btn-revelar { animation: chamar 2.2s ease-in-out infinite; }
+@keyframes chamar { 0%, 100% { box-shadow: 0 0 0 0 rgba(11, 37, 64, .35); } 50% { box-shadow: 0 0 0 8px rgba(11, 37, 64, 0); } }
+@media (prefers-reduced-motion: reduce) { .btn-revelar, .incentivo, .assist-fim-icone.grande { animation: none; } }
+
+/* ---------- revelação ---------- */
+.revelado-topo { margin-bottom: 14px; }
+.revelado-topo h2 { font-size: 24px; margin: 0; }
+.desbloquear { margin-top: 16px; border: 2px solid var(--marca); border-radius: 12px; padding: 18px; background: #fff; }
+.desbloquear-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--linha); }
+.desbloquear-cabeca strong { display: block; color: var(--tinta); font-size: 17px; }
+.desbloquear-cabeca span { color: var(--suave); font-size: 14px; }
+.desbloquear-preco { font-size: 30px; font-weight: 800; color: var(--tinta); white-space: nowrap; letter-spacing: -.02em; }
+.desbloquear-preco small { font-size: 15px; color: var(--suave); font-weight: 600; }
+.desbloquear .resumo { margin: 14px 0 16px; }
+.outros-estilos { margin-top: 26px; }
+.outros-estilos h3 { font-size: 17px; margin: 0; }
+.outros-estilos label.campo:first-child { display: none; }

@@ -86,9 +86,19 @@ try {
     await p.click('[data-saltar]'); // cursos
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
     await p.click('[data-saltar]'); // foto
-    await p.waitForSelector('text=o teu CV está pronto');
+    // Durante as perguntas o CV não aparece (nem no computador)
+    // A montar o CV → pronto (com resumo) → botão para ver
+    await p.waitForSelector('text=A montar o teu CV');
+    await p.waitForSelector('text=o teu CV está pronto!', { timeout: 10000 });
+    assert.ok(await p.isVisible('.resumo >> text=1 experiência profissional'));
+    assert.equal(await p.$('#previa-final .cv'), null, 'o CV ainda não deve estar visível');
+    await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
+    await p.click('[data-fim="revelar"]');
     await p.waitForSelector('#previa-final .cv');
-    assert.ok(await p.$('#previa-final .marca-agua'), 'pré-visualização no ecrã final, com marca de água');
+    assert.ok(await p.$('#previa-final .marca-agua'), 'pré-visualização com marca de água');
+    assert.match(await p.textContent('.revelado-topo'), /Moderno/, 'modelo recomendado para vendas');
+    assert.match(await p.textContent('.desbloquear'), /149/, 'plano de 1 página sugerido');
+    await p.waitForSelector('[data-mini="executivo"] .cv');
     // CV com MUITO pouca informação (1 trabalho, 2 tarefas): o código ajusta letra e espaços
     // para a folha não ficar meio vazia. Num CV normal a ocupação passa dos 90 %.
     const ocupacao = await p.evaluate(() => {
@@ -101,21 +111,18 @@ try {
       return fim / 1123;
     });
     assert.ok(ocupacao >= 0.72 && ocupacao <= 1, `a folha devia estar bem preenchida (ocupação ${Math.round(ocupacao * 100)} %)`);
-    await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
+    await p.screenshot({ path: `${PASTA}/2c-revelado.png`, fullPage: true });
     await p.click('[data-fim="ver"]');
     await p.waitForSelector('#previa-janela .cv');
-    assert.ok(await p.$('#previa-janela .marca-agua'), 'tem marca de água');
     const html = await p.innerHTML('#previa-janela .cv');
     assert.ok(html.includes('Ana &lt;b&gt;Teste&lt;/b&gt;'), 'o nome foi escapado');
     assert.ok(html.includes('Abria e fechava a loja'));
     assert.ok(html.includes('Operadora de caixa'));
-    await p.screenshot({ path: `${PASTA}/2-previa.png` });
     await p.click('#btn-fechar-previa');
-    await p.click('[data-fim="pagar"]');
+    await p.click('.desbloquear [data-fim="pagar"]');
   });
 
   await passo('pagar: link de checkout com utm_content e confirmação automática pelo webhook', async () => {
-    await p.click('text=Continuar para pagamento');
     await p.waitForSelector('#planos-escolha .plano-op');
     await p.fill('#telefone-pagamento', '84 000 0001');
     const href = await p.getAttribute('#btn-pagar', 'href');

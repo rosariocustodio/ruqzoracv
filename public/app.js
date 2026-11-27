@@ -1,7 +1,7 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
-import { criarAssistente, compilarCV, respostasNovas } from './assistente.js';
+import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado } from './assistente.js';
 import { ic } from './icones.js';
 
 // ======================================================================
@@ -47,6 +47,8 @@ function estadoNovo() {
     carta: { vaga: '', empresa: '', notas: '', texto: null },
     passo: 0,
     aguardar: null,
+    modeloEscolhido: false,
+    funil: {},
     assist: { R: respostasNovas(), pos: 0, ativo: true },
   };
 }
@@ -494,9 +496,19 @@ const assistente = criarAssistente({
   toast,
   reduzirFoto,
   mudouCV() {
+    // Durante as perguntas o CV não é mostrado nem ajustado à folha: só no fim.
     E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
-    agendarPrevia();
   },
+  evento: registarEvento,
+  prepararCV() {
+    E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
+    if (!E.modeloEscolhido) E.modelo = modeloRecomendado(E.assist.R);
+    sugerirPlano();
+  },
+  sugerirPlano,
+  nomeModelo: () => (MODELOS.find((m) => m.id === E.modelo) || MODELOS[0]).nome,
+  htmlGaleria: () => htmlEscolhaModelo(),
+  desenharMiniaturas,
   mostrarPrevia(alvo) {
     const r = desenharPrevia(alvo, htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true });
     if (r) ultimaMedicao = r;
@@ -505,20 +517,57 @@ const assistente = criarAssistente({
   avisoTamanho: (r) => (r && !r.cabe ? aviso('atencao', avisoTamanho(r.paginas, paginasPermitidas())) : ''),
   terminar(acao) {
     if (acao === 'ver') return abrirJanela('cv');
+    if (acao === 'pagar') {
+      sugerirPlano();
+      registarEvento('ir_pagamento');
+      guardar();
+      location.hash = '#pagar';
+      return;
+    }
     E.assist.ativo = false;
-    E.passo = acao === 'pagar' ? PASSOS.length - 1 : 0;
+    E.passo = 0;
     guardar();
     desenharFormulario();
     $('#formulario').scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
 });
 
+/**
+ * Plano sugerido pelo tamanho real do CV no modelo escolhido: 1 página → 149 MT, mais → 199 MT.
+ * Não mexe num plano com carta que o cliente tenha escolhido.
+ */
+function sugerirPlano() {
+  if (!pago() && E.plano !== 'carta') {
+    const palco = document.createElement('div');
+    palco.className = 'palco-pdf';
+    palco.innerHTML = htmlCV(E.cv, { modelo: E.modelo, cor: E.cor });
+    document.body.appendChild(palco);
+    const r = paginar(palco.firstElementChild, 2);
+    palco.remove();
+    E.plano = r.paginas <= 1 ? 'cv1' : 'cv2';
+  }
+  const info = planoInfo(pago() ? E.planoPago : E.plano);
+  return { plano: info.id, nome: info.nome, preco: info.preco, paginas: info.paginas };
+}
+
+/** Contador anónimo do percurso (sem dados pessoais): cada etapa conta uma vez por CV. */
+function registarEvento(etapa) {
+  E.funil = E.funil || {};
+  if (E.funil[etapa]) return;
+  E.funil[etapa] = 1;
+  guardar();
+  try {
+    fetch('/api/evento', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ etapa }), keepalive: true }).catch(() => {});
+  } catch { /* sem rede: não faz mal */ }
+}
+
 function desenharFormulario() {
-  $('#ecra-criar .barra-baixo').hidden = modoAssistente();
-  if (modoAssistente()) {
+  const perguntas = modoAssistente();
+  $('#ecra-criar .barra-baixo').hidden = perguntas;
+  $('#ecra-criar').classList.toggle('modo-perguntas', perguntas);
+  if (perguntas) {
     $('#faixa-pago').innerHTML = '';
     assistente.desenhar($('#formulario'));
-    agendarPrevia();
     return;
   }
   E.passo = Math.min(Math.max(0, E.passo | 0), PASSOS.length - 1);
@@ -585,6 +634,7 @@ async function aoClicarFormulario(ev) {
     desenharFormulario();
   } else if (acao === 'modelo') {
     E.modelo = MODELOS.some((m) => m.id === b.dataset.valor) ? b.dataset.valor : 'moderno';
+    E.modeloEscolhido = true;
     guardar();
     desenharFormulario();
   } else if (acao === 'cor') {
@@ -795,6 +845,7 @@ function telefoneDoFormulario() {
 }
 
 function aoClicarPagar(ev) {
+  registarEvento('clicou_pagar');
   const info = planoInfo(E.plano);
   if (!info.checkout || !telefoneDoFormulario()) {
     ev.preventDefault();
@@ -839,6 +890,7 @@ async function verificarPagamento(manual) {
       clearInterval(intervaloPagamento);
       mostrarEstadoPagamento('');
       toast('Pagamento confirmado! Obrigado.', 'ok');
+      registarEvento('pagou');
       await depoisDoPagamento();
     } else if (r.motivo === 'usado' || r.motivo === 'plano_inferior') {
       mostrarEstadoPagamento('erro', r.mensagem);
