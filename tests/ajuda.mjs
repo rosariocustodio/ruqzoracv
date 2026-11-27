@@ -1,7 +1,7 @@
 // Preparação comum dos testes: variáveis falsas, loja em memória e Gemini falso.
 import { createHmac } from 'node:crypto';
-import { usarLojaDeTeste, criarLojaMemoria } from '../netlify/lib/loja.mjs';
-import { usarGeminiDeTeste } from '../netlify/lib/gemini.mjs';
+import { usarLojaDeTeste, criarLojaMemoria } from '../servidor/loja.mjs';
+import { usarGeminiDeTeste } from '../servidor/gemini.mjs';
 
 export const SEGREDO = 'segredo-de-teste-webhook';
 

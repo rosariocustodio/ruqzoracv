@@ -1,11 +1,11 @@
-// Servidor local SÓ para testes (simula o Netlify): serve public/ e as funções /api/*.
+// Servidor local SÓ para testes (simula a Vercel): serve public/ e as funções /api/*.
 // Usa armazenamento em memória e, sem GEMINI_API_KEY, uma IA falsa.
 // Uso: node scripts/servidor-local.mjs [porta]
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { usarLojaDeTeste, criarLojaMemoria } from '../netlify/lib/loja.mjs';
-import { usarGeminiDeTeste } from '../netlify/lib/gemini.mjs';
+import { usarLojaDeTeste, criarLojaMemoria } from '../servidor/loja.mjs';
+import { usarGeminiDeTeste } from '../servidor/gemini.mjs';
 
 const porta = Number(process.argv[2] || 8888);
 Object.assign(process.env, {
@@ -45,8 +45,8 @@ if (!process.env.GEMINI_API_KEY) {
 
 const rotas = {};
 for (const nome of ['config', 'webhook', 'verificar', 'diagnostico', 'ia']) {
-  const m = await import(`../netlify/functions/${nome}.mjs`);
-  rotas[m.config.path] = m.default;
+  const m = await import(`../servidor/rotas/${nome}.mjs`);
+  rotas[`/api/${nome}`] = m.default;
 }
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 

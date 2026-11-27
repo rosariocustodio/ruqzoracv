@@ -24,7 +24,7 @@ function configuracaoRaciocinio(modelo) {
  */
 export async function pedirJSON({ sistema, utilizador, maxTokens, temperatura = 0.4 }) {
   const chave = process.env.GEMINI_API_KEY;
-  if (!chave) throw new Error('GEMINI_API_KEY não está configurada no Netlify.');
+  if (!chave) throw new Error('GEMINI_API_KEY não está configurada na Vercel.');
   const modelo = modeloGemini();
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent`;
   const corpo = {

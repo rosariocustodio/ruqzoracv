@@ -1,13 +1,13 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { preparar, evento, pedidoWebhook, post, lerResposta, SEGREDO } from './ajuda.mjs';
-import webhook from '../netlify/functions/webhook.mjs';
-import verificar from '../netlify/functions/verificar.mjs';
-import ia from '../netlify/functions/ia.mjs';
-import diagnostico from '../netlify/functions/diagnostico.mjs';
-import config from '../netlify/functions/config.mjs';
-import { normalizarTelefone } from '../netlify/lib/telefone.mjs';
-import { criarToken, lerToken } from '../netlify/lib/seguranca.mjs';
+import webhook from '../servidor/rotas/webhook.mjs';
+import verificar from '../servidor/rotas/verificar.mjs';
+import ia from '../servidor/rotas/ia.mjs';
+import diagnostico from '../servidor/rotas/diagnostico.mjs';
+import config from '../servidor/rotas/config.mjs';
+import { normalizarTelefone } from '../servidor/telefone.mjs';
+import { criarToken, lerToken } from '../servidor/seguranca.mjs';
 
 const SESSAO_A = 'sessaoAAAAAAAAAAAAAAAA';
 const SESSAO_B = 'sessaoBBBBBBBBBBBBBBBB';
@@ -169,7 +169,7 @@ test('IA: carta só no plano com carta', async () => {
 });
 
 test('IA: se o Gemini falhar, o uso não é gasto', async () => {
-  const { usarGeminiDeTeste } = await import('../netlify/lib/gemini.mjs');
+  const { usarGeminiDeTeste } = await import('../servidor/gemini.mjs');
   usarGeminiDeTeste(async () => new Response('erro', { status: 500 }));
   const token = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P9' });
   const r = await lerResposta(await ia(post('/api/ia', { token, acao: 'melhorar', cv: { perfil: 'x' } })));

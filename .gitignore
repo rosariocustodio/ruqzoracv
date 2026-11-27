@@ -1,7 +1,7 @@
 node_modules/
 .env
 .env.*
-.netlify/
+.vercel/
 .DS_Store
 public/vendor/
 tests/e2e/saida/

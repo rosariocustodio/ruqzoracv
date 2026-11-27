@@ -1,5 +1,5 @@
 // Copia as bibliotecas do navegador (PDF, Word, criação de PDF) para public/vendor.
-// Corre automaticamente no Netlify antes de publicar (ver netlify.toml).
+// Corre automaticamente na Vercel antes de publicar (ver vercel.json).
 import { cpSync, mkdirSync } from 'node:fs';
 
 const destino = 'public/vendor';

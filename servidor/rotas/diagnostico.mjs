@@ -1,10 +1,10 @@
 // POST /api/diagnostico { texto } → diagnóstico grátis e curto.
 // Limite: 2 por IP por dia. Texto cortado aos 12 000 caracteres.
-import { obterLoja, lerContador, incrementar } from '../lib/loja.mjs';
-import { hashIP } from '../lib/seguranca.mjs';
-import { pedirJSON } from '../lib/gemini.mjs';
-import { promptDiagnostico, normalizarDiagnostico } from '../lib/cv.mjs';
-import { json, lerJSON, exigirPOST, respostaErro, ipDoPedido, respostaLonga, ErroHttp } from '../lib/http.mjs';
+import { obterLoja, TTL } from '../loja.mjs';
+import { hashIP } from '../seguranca.mjs';
+import { pedirJSON } from '../gemini.mjs';
+import { promptDiagnostico, normalizarDiagnostico } from '../cv.mjs';
+import { json, lerJSON, exigirPOST, respostaErro, ipDoPedido, respostaLonga, ErroHttp } from '../http.mjs';
 
 const LIMITE_DIA = 2;
 const MAX_CARACTERES = 12000;
@@ -17,20 +17,18 @@ export default async (req, context) => {
     if (limpo.length < 80) throw new ErroHttp(400, 'O texto do CV é demasiado curto para analisar.', 'curto');
 
     const dia = new Date().toISOString().slice(0, 10);
-    const chave = `diag/${dia}/${hashIP(ipDoPedido(req, context))}`;
-    const loja = obterLoja('limites');
-    if ((await lerContador(loja, chave)) >= LIMITE_DIA) {
+    const chave = `lim:diag:${dia}:${hashIP(ipDoPedido(req, context))}`;
+    const loja = obterLoja();
+    if ((await loja.lerNumero(chave)) >= LIMITE_DIA) {
       throw new ErroHttp(429, 'Já usaste os 2 diagnósticos grátis de hoje. Podes continuar e pagar para a IA organizar o teu CV.', 'limite');
     }
 
     return respostaLonga(async () => {
       const r = await pedirJSON(promptDiagnostico(limpo));
-      const n = await incrementar(loja, chave, LIMITE_DIA);
+      const n = await loja.incrementar(chave, LIMITE_DIA, TTL.diagnostico);
       return { ok: true, diagnostico: normalizarDiagnostico(r), restantes: Math.max(0, LIMITE_DIA - (n ?? LIMITE_DIA)) };
     });
   } catch (e) {
     return respostaErro(e);
   }
 };
-
-export const config = { path: '/api/diagnostico' };

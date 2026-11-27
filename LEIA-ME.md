@@ -2,9 +2,11 @@
 
 Este guia leva-te do código no GitHub até ao primeiro pagamento real.
 Segue os passos **pela ordem**. Nunca coles chaves ou segredos em chats, e-mails ou no GitHub:
-ficam **só** nas variáveis de ambiente do Netlify (passo 5).
+ficam **só** nas variáveis de ambiente da Vercel (passo 5).
 
-Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, conta Google (para o Gemini) e um cartão para pagar o Gemini.
+Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google (para o Gemini) e um cartão para pagar o Gemini.
+
+> **Nota sobre o plano da Vercel:** o plano grátis (Hobby) é, segundo as regras da Vercel, para uso pessoal e não comercial. Para vender, a Vercel pede o plano **Pro** (cerca de 20 USD por mês). Podes fazer os testes no Hobby e mudar para Pro antes de pôr os anúncios a correr (Settings → Billing).
 
 ---
 
@@ -12,23 +14,42 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 
 1.1. O código está no repositório `rosariocustodio/ruqzoracv`, no ramo `main`.
 
-1.2. Confirma no GitHub que vês as pastas `public/`, `netlify/` e os ficheiros `netlify.toml` e `LEIA-ME.md`.
+1.2. Confirma no GitHub que vês as pastas `public/`, `api/`, `servidor/` e os ficheiros `vercel.json` e `LEIA-ME.md`.
 
 1.3. Nunca adiciones ao repositório um ficheiro `.env` nem chaves. O `.gitignore` já bloqueia o `.env`.
 
-## 2. Netlify (alojamento)
+## 2. Vercel (alojamento)
 
-2.1. Entra em https://app.netlify.com e cria conta com o teu GitHub ("Sign up with GitHub").
+2.1. Entra em https://vercel.com com **"Continue with GitHub"** (conta `rosariocustodio`).
 
-2.2. Carrega em **Add new project → Import an existing project → GitHub** e autoriza o Netlify a ver o repositório `ruqzoracv`.
+2.2. Carrega em **Add New… → Project**. Na lista "Import Git Repository", carrega em **Import** ao lado de `ruqzoracv`.
+   - Se o repositório não aparecer: carrega em **"Adjust GitHub App Permissions"**, escolhe `ruqzoracv` (ou "All repositories"), guarda e volta.
 
-2.3. Escolhe o repositório `ruqzoracv` e o ramo `main`. **Não alteres nada** nas definições de build: o ficheiro `netlify.toml` já diz tudo (pasta `public`, funções em `netlify/functions`, comando `npm run build`).
+2.3. No ecrã de configuração:
+   - **Project Name:** `ruqzora-cv` (o site fica em `https://ruqzora-cv.vercel.app`; se o nome estiver ocupado, a Vercel sugere outro).
+   - **Framework Preset:** `Other`.
+   - **Não alteres** "Build and Output Settings": o ficheiro `vercel.json` já diz tudo (comando `npm run build`, pasta `public`).
+   - Não precisas de pôr variáveis agora (passo 5).
 
-2.4. Carrega em **Deploy**. Espera 1 a 2 minutos. O comando de build corre também os testes automáticos: se algum falhar, o site não é publicado (é uma proteção).
+2.4. Carrega em **Deploy**. Espera 1 a 2 minutos. O build corre também os testes automáticos: se algum falhar, o site não é publicado (é uma proteção).
 
-2.5. Em **Project configuration → Change project name**, escolhe um nome, por exemplo `ruqzora-cv`. O teu site fica em `https://ruqzora-cv.netlify.app`. Daqui em diante, chamamos-lhe **O_TEU_SITE**.
+2.5. Quando aparecer "Congratulations", carrega em **Continue to Dashboard**. O endereço do site aparece em "Domains". Daqui em diante, chamamos-lhe **O_TEU_SITE** (ex.: `https://ruqzora-cv.vercel.app`).
 
-2.6. Abre O_TEU_SITE no telemóvel. A página de vendas deve aparecer. (Os pagamentos e a IA ainda não funcionam: faltam os passos 3 a 6.)
+2.6. Abre O_TEU_SITE no telemóvel. A página de vendas e as perguntas do "Criar do zero" já funcionam. (Os pagamentos e a IA ainda não: faltam os passos 3 a 6.)
+
+## 2B. Base de dados (Upstash Redis) — onde registamos pagamentos e limites
+
+2B.1. No projeto da Vercel, abre o separador **Storage** e carrega em **Create Database** (ou "Connect Database").
+
+2B.2. Escolhe **Upstash → Upstash for Redis** (Marketplace) e carrega em **Continue**/**Install**.
+
+2B.3. Plano: **Free**. Região: **us-east-1** (Washington/Virgínia), que fica perto do sítio onde a Vercel corre as funções. Nome: `ruqzora`.
+
+2B.4. Quando perguntar a que projeto ligar, escolhe `ruqzora-cv`, com todos os ambientes (Production, Preview, Development), e confirma.
+
+2B.5. Isto cria sozinho as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN` (ou `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`). **Não lhes mexas.** Ficam visíveis em Settings → Environment Variables.
+
+2B.6. Aqui não guardamos nenhum CV: só o registo dos pagamentos (número, plano, referência) e contadores de limites. Os registos apagam-se sozinhos ao fim de 90 dias.
 
 ## 3. EscalePay — criar os 3 produtos
 
@@ -44,13 +65,13 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 
 3.3. Anota os 3 IDs num papel ou bloco de notas (não são segredos, mas vais precisar deles no passo 5).
 
-3.4. Se um dia mudares um preço na EscalePay, avisa o programador para mudar também no ficheiro `netlify/lib/planos.mjs`.
+3.4. Se um dia mudares um preço na EscalePay, avisa o programador para mudar também no ficheiro `servidor/planos.mjs`.
 
 ## 4. Google Gemini (a IA)
 
 4.1. Entra em https://aistudio.google.com com a tua conta Google.
 
-4.2. Carrega em **Get API key → Create API key**. Copia a chave **só para colar no Netlify** (passo 5). Não a envies a ninguém.
+4.2. Carrega em **Get API key → Create API key**. Copia a chave **só para colar na Vercel** (passo 5). Não a envies a ninguém.
 
 4.3. Ativa a faturação ("billing") nesse projeto Google: é a API paga. No uso normal, cada CV custa bem menos de 10 MT de IA.
 
@@ -58,11 +79,11 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 
 4.5. Recomendado: no Google Cloud, define um **alerta de orçamento** (Billing → Budgets & alerts), por exemplo 10 USD por mês.
 
-## 5. Variáveis de ambiente no Netlify (segredos e configuração)
+## 5. Variáveis de ambiente na Vercel (segredos e configuração)
 
-5.1. No Netlify, abre o teu projeto e vai a **Project configuration → Environment variables → Add a variable → Add a single variable**.
+5.1. No projeto da Vercel, vai a **Settings → Environment Variables**.
 
-5.2. Cria estas variáveis, uma a uma (o nome tem de ser **exatamente** igual):
+5.2. Cria estas variáveis, uma a uma (Key = nome, Value = valor; o nome tem de ser **exatamente** igual). Em "Environments" deixa marcado **Production** e **Preview**:
 
 | Nome | O que pôr |
 |---|---|
@@ -76,9 +97,9 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 | `SUPPORT_WHATSAPP` | o teu número de WhatsApp com indicativo, só números, ex.: `258841234567` |
 | `ALLOW_TEST` | `1` (só durante os testes, ver passo 9) |
 
-5.3. Ao criar cada variável, marca **"Contains secret values"** nas variáveis `GEMINI_API_KEY`, `APP_SECRET` e `WEBHOOK_SECRET`.
+5.3. Nas variáveis `GEMINI_API_KEY`, `APP_SECRET` e `WEBHOOK_SECRET`, liga a opção **Sensitive** (assim ninguém as consegue voltar a ler, nem tu; se perderes uma, crias outra).
 
-5.4. Importante: depois de criar ou mudar variáveis, vai a **Deploys → Trigger deploy → Deploy project** para o site passar a usá-las.
+5.4. Importante: depois de criar ou mudar variáveis, vai a **Deployments**, carrega nos **três pontos (⋯)** do deploy mais recente e escolhe **Redeploy**. Só assim o site passa a usá-las.
 
 5.5. Confirma: abre `O_TEU_SITE/api/config`. Deves ver os 3 preços e 3 links `https://checkout.escalepay.com/...` com os teus IDs. (Esta página não mostra segredos: é normal ser pública.)
 
@@ -86,11 +107,11 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 
 6.1. Na EscalePay, abre a área de **Webhooks** e cria um webhook novo.
 
-6.2. URL: `O_TEU_SITE/api/webhook` (exemplo: `https://ruqzora-cv.netlify.app/api/webhook`).
+6.2. URL: `O_TEU_SITE/api/webhook` (exemplo: `https://ruqzora-cv.vercel.app/api/webhook`).
 
 6.3. Seleciona pelo menos o evento **payment_confirmed** (podes deixar os outros: o site ignora-os). Copia o **Secret Token** do webhook.
 
-6.4. Cola o Secret Token na variável `WEBHOOK_SECRET` do Netlify (passo 5.2) e faz de novo o passo 5.4 (Trigger deploy).
+6.4. Cola o Secret Token na variável `WEBHOOK_SECRET` da Vercel (passo 5.2) e faz de novo o passo 5.4 (Redeploy).
 
 ## 7. Teste com pagamento de teste (número 258840000001)
 
@@ -106,12 +127,12 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 
 7.6. Revê o CV e carrega em **Descarregar PDF**. Confirma que o PDF tem 1 página e não tem marca de água.
 
-7.7. Se não funcionar, vai ao Netlify → **Logs → Functions → webhook** e vê a mensagem. Os erros mais comuns são:
+7.7. Se não funcionar, vai à Vercel → o teu projeto → **Logs** e escreve `/api/webhook` na pesquisa para veres as mensagens. Os erros mais comuns são:
 - `assinatura inválida` → o `WEBHOOK_SECRET` não é igual ao Secret Token (ou faltou o passo 5.4).
 - `produto desconhecido` → os IDs em `PRODUCT_CV1/2/CARTA` não estão certos.
 - `ignorado: teste` → falta `ALLOW_TEST=1` (ou faltou o passo 5.4).
 
-7.8. Testa também o caminho **Melhorar o meu CV antigo**: carrega um PDF ou .docx teu e vê o diagnóstico grátis. Se der erro de IA, vê Netlify → Logs → Functions → `diagnostico` (normalmente a chave ou o nome do modelo Gemini estão errados).
+7.8. Testa também o caminho **Melhorar o meu CV antigo**: carrega um PDF ou .docx teu e vê o diagnóstico grátis. Se der erro de IA, vê Vercel → Logs → `/api/diagnostico` (normalmente a chave ou o nome do modelo Gemini estão errados).
 
 7.9. Opcional: testa os números 258840000002 (pendente) e 258840000003 (recusado). Nesses casos o site **não** deve desbloquear o CV.
 
@@ -127,9 +148,9 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 
 ## 9. Desligar os pagamentos de teste
 
-9.1. No Netlify, apaga a variável `ALLOW_TEST` (ou muda-a para `0`).
+9.1. Na Vercel, em Settings → Environment Variables, apaga a variável `ALLOW_TEST` (ou muda-a para `0`).
 
-9.2. Faz **Deploys → Trigger deploy → Deploy project**.
+9.2. Faz **Redeploy** (passo 5.4).
 
 9.3. A partir de agora, pagamentos de teste são ignorados e só pagamentos reais desbloqueiam CVs. **Estás pronto para pôr os anúncios a correr.**
 
@@ -141,13 +162,13 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 Pede-lhe o número com que pagou e a referência (order_id). Vê na EscalePay se o pagamento está confirmado e se o webhook teve sucesso. Causa mais comum: o cliente escreveu no site um número diferente daquele com que pagou. Nesse caso, pede-lhe para mudar o número no site e carregar em "Já paguei, verificar" (funciona até 6 horas depois do pagamento).
 
 **Onde vejo os pagamentos registados?**
-Netlify → o teu projeto → **Blobs** → loja `pagamentos`. Cada pagamento aparece em `pedido/<order_id>`.
+Vercel → o teu projeto → **Storage** → a base `ruqzora` → **Open in Upstash** → **Data Browser**. Cada pagamento aparece em `pag:pedido:<order_id>`.
 
 **Quanto custa a IA?**
 Vês o consumo no Google AI Studio / Google Cloud Billing. Cada CV pago pode usar no máximo 6 pedidos à IA. O diagnóstico grátis está limitado a 2 por pessoa (IP) por dia.
 
 **Mudei alguma coisa e o site deixou de atualizar.**
-Vê Netlify → **Deploys**: se o último deploy falhou, abre-o e lê o erro (muitas vezes é um teste automático que falhou de propósito para proteger o site).
+Vê Vercel → **Deployments**: se o último deploy falhou (aparece a vermelho, "Error"), abre-o e lê o erro (muitas vezes é um teste automático que falhou de propósito para proteger o site).
 
 ---
 
@@ -155,5 +176,5 @@ Vê Netlify → **Deploys**: se o último deploy falhou, abre-o e lê o erro (mu
 
 - `npm test` — testes das funções (sem Internet)
 - `npm run test:e2e` — teste no navegador (Playwright + Chromium), com IA falsa
-- `npm run local` — site local em http://localhost:8888 com IA falsa e pagamentos simulados
+- `npm run local` — site local em http://localhost:8888 com IA falsa, pagamentos simulados e base de dados em memória
 - Arquitetura e regras: ver `CLAUDE.md`. Ideias para depois: `MELHORIAS.md`.

@@ -1,11 +1,11 @@
 // POST /api/webhook → a EscalePay avisa-nos de pagamentos.
 // 1) valida a assinatura  2) ignora o que não interessa  3) regista o pagamento
 // por número de telefone, sem duplicar (chave = order_id).
-import { assinaturaWebhookValida } from '../lib/seguranca.mjs';
-import { planoPorProduto } from '../lib/planos.mjs';
-import { normalizarTelefone } from '../lib/telefone.mjs';
-import { obterLoja } from '../lib/loja.mjs';
-import { json, lerTexto, exigirPOST, respostaErro } from '../lib/http.mjs';
+import { assinaturaWebhookValida } from '../seguranca.mjs';
+import { planoPorProduto } from '../planos.mjs';
+import { normalizarTelefone } from '../telefone.mjs';
+import { obterLoja, TTL } from '../loja.mjs';
+import { json, lerTexto, exigirPOST, respostaErro } from '../http.mjs';
 
 export default async (req) => {
   try {
@@ -57,20 +57,18 @@ export default async (req) => {
       recebido_em: Date.now(),
     };
 
-    const loja = obterLoja('pagamentos');
-    const r = await loja.setJSON(`pedido/${pedido}`, registo, { onlyIfNew: true });
+    const loja = obterLoja();
+    const novo = await loja.guardarSeNovo(`pag:pedido:${pedido}`, registo, TTL.pagamento);
     // Mesmo num duplicado voltamos a escrever o índice por telefone, caso a
     // primeira tentativa tenha falhado a meio. Usamos o registo original.
-    const original = r.modified ? registo : (await loja.get(`pedido/${pedido}`, { type: 'json' })) || registo;
+    const original = novo ? registo : (await loja.obter(`pag:pedido:${pedido}`)) || registo;
     for (const tel of original.telefones || []) {
-      await loja.setJSON(`tel/${tel}/${pedido}`, original);
+      await loja.juntarAoConjunto(`pag:tel:${tel}`, pedido, TTL.pagamento);
     }
     if (!telefones.length) console.warn('[webhook] pagamento sem telefone', pedido);
 
-    return json(200, { ok: true, duplicado: !r.modified });
+    return json(200, { ok: true, duplicado: !novo });
   } catch (e) {
     return respostaErro(e);
   }
 };
-
-export const config = { path: '/api/webhook' };

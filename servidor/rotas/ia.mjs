@@ -1,12 +1,12 @@
 // POST /api/ia { token, acao, ... } → IA completa (só depois de pagar).
 // acao: "estado" | "organizar" (texto) | "melhorar" (cv) | "carta" (cv, vaga, empresa, notas)
 // Limite: 6 usos por pagamento. Um uso só conta quando a IA responde bem.
-import { PLANOS } from '../lib/planos.mjs';
-import { lerToken } from '../lib/seguranca.mjs';
-import { obterLoja, lerContador, incrementar } from '../lib/loja.mjs';
-import { pedirJSON } from '../lib/gemini.mjs';
-import { normalizarCV, normalizarCarta, promptOrganizar, promptMelhorar, promptCarta } from '../lib/cv.mjs';
-import { json, lerJSON, exigirPOST, respostaErro, respostaLonga, ErroHttp } from '../lib/http.mjs';
+import { PLANOS } from '../planos.mjs';
+import { lerToken } from '../seguranca.mjs';
+import { obterLoja, TTL } from '../loja.mjs';
+import { pedirJSON } from '../gemini.mjs';
+import { normalizarCV, normalizarCarta, promptOrganizar, promptMelhorar, promptCarta } from '../cv.mjs';
+import { json, lerJSON, exigirPOST, respostaErro, respostaLonga, ErroHttp } from '../http.mjs';
 
 const LIMITE_USOS = 6;
 const curto = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
@@ -24,9 +24,9 @@ export default async (req) => {
     const plano = PLANOS[t.plano];
     if (!plano) throw new ErroHttp(401, 'Token inválido.', 'token');
 
-    const loja = obterLoja('limites');
-    const chave = `ia/${t.pedido}`;
-    const usados = await lerContador(loja, chave);
+    const loja = obterLoja();
+    const chave = `lim:ia:${t.pedido}`;
+    const usados = await loja.lerNumero(chave);
     const restantes = Math.max(0, LIMITE_USOS - usados);
 
     if (corpo.acao === 'estado') return json(200, { ok: true, plano: t.plano, usosRestantes: restantes });
@@ -65,12 +65,10 @@ export default async (req) => {
     return respostaLonga(async () => {
       const r = await pedirJSON(pedido);
       const resultado = tratar(r);
-      const n = await incrementar(loja, chave, LIMITE_USOS);
+      const n = await loja.incrementar(chave, LIMITE_USOS, TTL.usosIA);
       return { ok: true, ...resultado, usosRestantes: Math.max(0, LIMITE_USOS - (n ?? LIMITE_USOS)) };
     });
   } catch (e) {
     return respostaErro(e);
   }
 };
-
-export const config = { path: '/api/ia' };

@@ -48,7 +48,7 @@ export function exigirPOST(req) {
 export function ipDoPedido(req, context) {
   return (
     context?.ip ||
-    req.headers.get('x-nf-client-connection-ip') ||
+    req.headers.get('x-real-ip') ||
     (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
     'desconhecido'
   );
@@ -56,8 +56,8 @@ export function ipDoPedido(req, context) {
 
 /**
  * Resposta "longa": começa a responder logo (status 200) e vai mandando
- * espaços a cada 3 s enquanto a IA trabalha. Assim o Netlify não corta a
- * função aos 10 segundos (respostas em streaming podem durar até 60 s).
+ * espaços a cada 3 s enquanto a IA trabalha. Assim a ligação não fica
+ * "parada" (proxies e telemóveis podem cortar ligações silenciosas).
  * O JSON final vem no fim; espaços antes do JSON não estragam o JSON.parse.
  * Erros dentro do trabalho chegam como { erro, codigo }.
  */
