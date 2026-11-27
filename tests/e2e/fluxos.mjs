@@ -50,26 +50,54 @@ try {
     await p.screenshot({ path: `${PASTA}/1-inicio.png`, fullPage: true });
   });
 
-  await passo('criar do zero: preencher passos e ver pré-visualização com marca de água', async () => {
+  await passo('criar do zero: perguntas com opções até "O teu CV está pronto"', async () => {
     await p.click('text=Criar do zero');
-    await p.fill('[data-c="pessoal.nome"]', 'Ana <b>Teste</b>');
-    await p.fill('[data-c="pessoal.titulo"]', 'Vendedora');
-    await p.fill('[data-c="pessoal.telefone"]', '84 000 0001');
-    await p.click('text=Seguinte →');
-    await p.fill('[data-c="perfil"]', 'Trabalho em vendas ha 3 anos.');
-    await p.click('text=Seguinte →');
-    await p.click('text=+ Adicionar experiência');
-    await p.fill('[data-c="experiencias.0.cargo"]', 'Vendedora');
-    await p.fill('[data-c="experiencias.0.empresa"]', 'Loja Teste');
-    await p.fill('[data-c="experiencias.0.tarefas"]', 'atendia clientes\narrumava o stock');
-    for (let i = 0; i < 5; i++) await p.click('text=Seguinte →');
-    await p.click('text=Ver o meu CV');
+    const responder = async (texto) => { await p.fill('#assist-texto', texto); await p.click('[data-continuar-texto]'); };
+    const escolher = (op) => p.click(`[data-escolha="${op}"]`);
+    await responder('Ana <b>Teste</b>');
+    await escolher('Feminino');
+    await escolher('vendas');
+    await escolher('Vendedora');
+    await responder('84 000 0001');
+    await p.click('[data-saltar]'); // e-mail
+    await escolher('Beira');
+    await escolher('12.ª classe');
+    await escolher('Letras');
+    await p.click('[data-saltar]'); // escola
+    await escolher('2019');
+    await escolher('Sim');
+    await escolher('Operadora de caixa');
+    await escolher('Negócio próprio');
+    await escolher('2021');
+    await escolher('Sim'); // ainda trabalha lá
+    await p.click('[data-alternar="Registei vendas e fiz o fecho do caixa"]');
+    await p.fill('#assist-texto', 'Abria e fechava a loja');
+    await p.click('[data-adicionar]');
+    await p.click('[data-continuar-multi]');
+    await escolher('Não'); // mais trabalhos
+    await p.click('[data-alternar="Vendas"]');
+    await p.click('[data-continuar-multi]');
+    await p.click('[data-alternar="Pontualidade"]');
+    await p.click('[data-continuar-multi]');
+    await escolher('Nativo');
+    await escolher('Básico');
+    await p.click('[data-saltar]'); // outras línguas
+    await escolher('Não tenho');
+    await p.click('[data-saltar]'); // cursos
+    await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
+    await p.click('[data-saltar]'); // foto
+    await p.waitForSelector('text=o teu CV está pronto!');
+    await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
+    await p.click('[data-fim="ver"]');
     await p.waitForSelector('#previa-janela .cv');
     assert.ok(await p.$('#previa-janela .marca-agua'), 'tem marca de água');
     const html = await p.innerHTML('#previa-janela .cv');
     assert.ok(html.includes('Ana &lt;b&gt;Teste&lt;/b&gt;'), 'o nome foi escapado');
+    assert.ok(html.includes('Abria e fechava a loja'));
+    assert.ok(html.includes('Operadora de caixa'));
     await p.screenshot({ path: `${PASTA}/2-previa.png` });
     await p.click('#btn-fechar-previa');
+    await p.click('[data-fim="pagar"]');
   });
 
   await passo('pagar: link de checkout com utm_content e confirmação automática pelo webhook', async () => {

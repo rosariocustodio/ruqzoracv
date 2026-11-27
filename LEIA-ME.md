@@ -96,7 +96,7 @@ Precisas de: conta no GitHub, conta no Netlify (grátis), conta na EscalePay, co
 
 7.1. Confirma que `ALLOW_TEST` está em `1` (passo 5.2).
 
-7.2. No telemóvel, abre O_TEU_SITE → **Criar do zero**. Preenche o nome, o telemóvel e uma experiência, e avança até **Continuar para pagamento**.
+7.2. No telemóvel, abre O_TEU_SITE → **Criar do zero**. Responde às perguntas até aparecer **"O teu CV está pronto!"**, carrega em **Ver o meu CV** e depois em **Gostei, continuar**.
 
 7.3. Escolhe **CV 1 página**. No campo do número, escreve `840000001` e carrega em **Pagar 149 MT**.
 

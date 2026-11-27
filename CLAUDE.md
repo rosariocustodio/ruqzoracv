@@ -7,7 +7,7 @@ explicar decisões em português simples (norma europeia/Moçambique, nunca port
 
 ## Arquitetura
 - **Alojamento:** Netlify. `netlify.toml` → publica `public/`, funções em `netlify/functions/`, build `npm run build` (copia libs para `public/vendor/` + corre `npm test`; se os testes falharem, não publica).
-- **Frontend** (`public/`, sem framework): `index.html` (página de vendas + ecrãs `#criar #melhorar #pagar #carta`), `app.js` (estado, formulário, pagamento, IA), `cv.js` (modelos Moderno/Clássico, carta, paginação A4, PDF), `estilo.css`.
+- **Frontend** (`public/`, sem framework): `index.html` (página de vendas + ecrãs `#criar #melhorar #pagar #carta`), `app.js` (estado, formulário, pagamento, IA), `assistente.js` ("Criar do zero" por perguntas com opções: uma pergunta por ecrã, sequência que muda com as respostas, `compilarCV()` converte respostas em CV sem IA e sem inventar nada; estado em `E.assist = {R, pos, ativo}`; ao sair para o formulário, `ativo=false` e o assistente deixa de mexer no CV), `cv.js` (modelos Moderno/Clássico, carta, paginação A4, PDF), `estilo.css`.
   - O CV vive **só** no `localStorage` (`ruqzora-cv:v1`). Nenhum dado pessoal do CV é guardado no servidor. A foto nunca sai do navegador.
   - Bibliotecas servidas por nós (`public/vendor/`, geradas a partir de `node_modules` por `scripts/vendor.mjs`): html2canvas + jsPDF (PDF), pdf.js legacy (ler PDF), mammoth (ler .docx). Carregadas só quando são precisas.
   - PDF: cada página = 794×1123 px (A4 a 96 dpi). `paginar()` encolhe a letra no plano de 1 página, empurra blocos que ficariam cortados e define o número exato de páginas → nunca há página em branco a mais.
@@ -35,6 +35,6 @@ explicar decisões em português simples (norma europeia/Moçambique, nunca port
 - Mobile-first, leve (sem fontes externas, libs carregadas só quando precisas).
 
 ## Testes
-- `npm test` — `tests/funcoes.test.mjs` (node:test; loja em memória e Gemini falso).
-- `npm run test:e2e` — `tests/e2e/fluxos.mjs` (Playwright, Pixel 5): criar → pagar (webhook assinado) → IA → PDF 1 página; melhorar (PDF) → diagnóstico → plano carta → carta PDF; CV longo → PDF de exatamente 2 páginas.
+- `npm test` — `tests/funcoes.test.mjs` (node:test; loja em memória e Gemini falso) e `tests/assistente.test.mjs` (sequência de perguntas e CV gerado).
+- `npm run test:e2e` — `tests/e2e/fluxos.mjs` (Playwright, Pixel 5): criar (perguntas do assistente até "O teu CV está pronto") → pagar (webhook assinado) → IA → PDF 1 página; melhorar (PDF) → diagnóstico → plano carta → carta PDF; CV longo → PDF de exatamente 2 páginas.
 - Cada correção de bug reportado deve vir com um teste novo.

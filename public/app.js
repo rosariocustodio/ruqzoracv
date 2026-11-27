@@ -1,6 +1,7 @@
 // Ruqzora CV — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, A4_L, A4_A, carregarScript } from './cv.js';
+import { criarAssistente, compilarCV, respostasNovas } from './assistente.js';
 
 // ======================================================================
 // Estado
@@ -45,6 +46,7 @@ function estadoNovo() {
     carta: { vaga: '', empresa: '', notas: '', texto: null },
     passo: 0,
     aguardar: null,
+    assist: { R: respostasNovas(), pos: 0, ativo: true },
   };
 }
 
@@ -53,7 +55,10 @@ function carregarEstado() {
     const e = JSON.parse(localStorage.getItem(CHAVE) || 'null');
     if (e && e.sessao) {
       const base = estadoNovo();
-      return { ...base, ...e, cv: { ...base.cv, ...e.cv, pessoal: { ...base.cv.pessoal, ...(e.cv?.pessoal || {}) } }, carta: { ...base.carta, ...(e.carta || {}) } };
+      const r = { ...base, ...e, cv: { ...base.cv, ...e.cv, pessoal: { ...base.cv.pessoal, ...(e.cv?.pessoal || {}) } }, carta: { ...base.carta, ...(e.carta || {}) } };
+      // CVs começados antes do assistente existir continuam no formulário
+      if (!e.assist) r.assist = { R: respostasNovas(), pos: 0, ativo: !cvTemConteudo(r.cv) };
+      return r;
     }
   } catch { /* estado estragado: começa de novo */ }
   return estadoNovo();
@@ -237,6 +242,7 @@ function abrirJanela(modo) {
   j.dataset.modo = modo;
   j.hidden = false;
   document.body.style.overflow = 'hidden';
+  $('#btn-janela-continuar').hidden = !(modo === 'cv' && !pago());
   if (modo === 'cv') atualizarPrevias();
   else atualizarPreviaCarta();
 }
@@ -379,7 +385,7 @@ function htmlPasso() {
   const id = PASSOS[E.passo].id;
   switch (id) {
     case 'pessoal':
-      return `
+      return `${pago() ? '' : '<p class="dica" style="margin-top:0">Preferes responder a perguntas simples? <button class="ligacao" data-acao="assistente">Voltar às perguntas</button></p>'}
         <div class="grelha-2">
           ${campoTexto('pessoal.nome', 'Nome completo', p.nome, { ph: 'ex.: Maria João Cossa' })}
           ${campoTexto('pessoal.titulo', 'Profissão / área', p.titulo, { ph: 'ex.: Técnico de Contabilidade' })}
@@ -457,7 +463,34 @@ function htmlFaixaPago() {
     </div>`;
 }
 
+const modoAssistente = () => !pago() && E.origem === 'criar' && Boolean(E.assist?.ativo);
+
+const assistente = criarAssistente({
+  estado: () => E,
+  guardar,
+  toast,
+  reduzirFoto,
+  mudouCV() {
+    E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
+    agendarPrevia();
+  },
+  terminar(acao) {
+    if (acao === 'ver') return abrirJanela('cv');
+    E.assist.ativo = false;
+    E.passo = acao === 'pagar' ? PASSOS.length - 1 : 0;
+    guardar();
+    desenharFormulario();
+    $('#formulario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+});
+
 function desenharFormulario() {
+  if (modoAssistente()) {
+    $('#faixa-pago').innerHTML = '';
+    assistente.desenhar($('#formulario'));
+    agendarPrevia();
+    return;
+  }
   E.passo = Math.min(Math.max(0, E.passo | 0), PASSOS.length - 1);
   const passo = PASSOS[E.passo];
   const titulo = passo.id === 'final' && pago() ? 'Rever e descarregar' : passo.titulo;
@@ -537,6 +570,12 @@ async function aoClicarFormulario(ev) {
     await melhorarComIA();
   } else if (acao === 'ia-inicial') {
     await iaInicial();
+  } else if (acao === 'assistente') {
+    if (!confirm('Vais voltar às perguntas. O que mudaste à mão neste formulário pode ser substituído pelas respostas. Continuar?')) return;
+    E.assist.ativo = true;
+    E.assist.pos = 0;
+    guardar();
+    desenharFormulario();
   } else if (acao === 'desfazer') {
     if (!E.cvAnterior) return;
     [E.cv, E.cvAnterior] = [E.cvAnterior, E.cv];
@@ -1030,6 +1069,7 @@ async function carregarConfig() {
 function ligarEventos() {
   window.addEventListener('hashchange', mostrarEcra);
   const f = $('#formulario');
+  assistente.ligar(f);
   f.addEventListener('input', aoEscrever);
   f.addEventListener('change', (ev) => { aoMudarFicheiroFoto(ev); if (ev.target.tagName === 'SELECT') aoEscrever(ev); });
   f.addEventListener('click', aoClicarFormulario);
@@ -1037,6 +1077,11 @@ function ligarEventos() {
   $('#btn-ver-previa').addEventListener('click', () => abrirJanela('cv'));
   $('#btn-ver-carta').addEventListener('click', () => abrirJanela('carta'));
   $('#btn-fechar-previa').addEventListener('click', fecharJanela);
+  $('#btn-janela-continuar').addEventListener('click', () => {
+    fecharJanela();
+    if (modoAssistente()) E.assist.ativo = false;
+    location.hash = '#pagar';
+  });
   $('#btn-meu-cv').addEventListener('click', () => { location.hash = '#criar'; });
   $('#btn-novo-cv').addEventListener('click', novoCV);
   $('#lista-precos').addEventListener('click', (ev) => {

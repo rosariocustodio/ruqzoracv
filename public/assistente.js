@@ -1,0 +1,489 @@
+// Ruqzora CV — assistente "Criar do zero": uma pergunta por ecrã, com opções.
+// Tudo é feito pelo código (sem IA, custo zero). As respostas ficam em R e são
+// convertidas num CV por compilarCV(). Nada é inventado: o CV só usa o que o
+// cliente escolheu ou escreveu.
+import { esc } from './cv.js';
+
+// ---------------------------------------------------------------- dados
+export const AREAS = {
+  vendas: {
+    nome: 'Vendas e comércio',
+    cargos: ['Vendedor(a)', 'Operador(a) de caixa', 'Promotor(a) de vendas', 'Repositor(a)', 'Agente de M-Pesa / e-Mola'],
+    tarefas: ['Atendi clientes e esclareci dúvidas sobre produtos', 'Registei vendas e fiz o fecho do caixa', 'Organizei e repus produtos nas prateleiras', 'Controlei o stock e informei as faltas', 'Promovi produtos e campanhas junto dos clientes', 'Recebi pagamentos em dinheiro e por carteira móvel'],
+    competencias: ['Atendimento ao cliente', 'Vendas', 'Gestão de caixa', 'Controlo de stock', 'Negociação'],
+  },
+  administracao: {
+    nome: 'Administração e escritório',
+    cargos: ['Assistente administrativo(a)', 'Recepcionista', 'Secretário(a)', 'Operador(a) de call center', 'Arquivista'],
+    tarefas: ['Atendi o público presencialmente e por telefone', 'Organizei o arquivo físico e digital', 'Redigi cartas, ofícios e outros documentos', 'Fiz a gestão da agenda e a marcação de reuniões', 'Recebi e encaminhei correspondência', 'Registei dados em Excel'],
+    competencias: ['Word', 'Excel', 'Gestão de arquivo', 'Atendimento ao público', 'Redação de documentos'],
+  },
+  financas: {
+    nome: 'Contabilidade e finanças',
+    cargos: ['Técnico(a) de contabilidade', 'Contabilista', 'Caixa', 'Assistente financeiro(a)'],
+    tarefas: ['Lancei documentos contabilísticos', 'Preparei faturas e recibos', 'Fiz reconciliações bancárias', 'Controlei pagamentos a fornecedores', 'Apoiei o fecho mensal de contas', 'Organizei documentos para auditoria'],
+    competencias: ['Contabilidade', 'Excel', 'Primavera', 'Faturação', 'Reconciliação bancária'],
+  },
+  logistica: {
+    nome: 'Transportes e armazém',
+    cargos: ['Motorista', 'Fiel de armazém', 'Estafeta', 'Ajudante de armazém'],
+    tarefas: ['Fiz entregas de mercadoria a clientes', 'Verifiquei o estado da viatura antes das viagens', 'Carreguei e descarreguei mercadoria', 'Registei entradas e saídas do armazém', 'Fiz inventários de stock', 'Planeei rotas de entrega'],
+    competencias: ['Condução defensiva', 'Gestão de armazém', 'Inventários', 'Conhecimento de rotas'],
+  },
+  tecnico: {
+    nome: 'Técnico e construção',
+    cargos: ['Electricista', 'Mecânico(a)', 'Pedreiro', 'Canalizador', 'Serralheiro', 'Técnico(a) de frio'],
+    tarefas: ['Fiz instalações e reparações', 'Fiz manutenção preventiva de equipamentos', 'Identifiquei avarias e propus soluções', 'Li e interpretei desenhos técnicos', 'Cumpri as regras de segurança no trabalho', 'Orientei ajudantes em obra'],
+    competencias: ['Manutenção', 'Reparação de avarias', 'Leitura de desenhos técnicos', 'Segurança no trabalho', 'Uso de ferramentas'],
+  },
+  hotelaria: {
+    nome: 'Hotelaria, restauração e serviços',
+    cargos: ['Empregado(a) de mesa', 'Cozinheiro(a)', 'Ajudante de cozinha', 'Empregado(a) de limpeza', 'Segurança', 'Barman'],
+    tarefas: ['Atendi clientes e registei pedidos', 'Preparei refeições seguindo as regras de higiene', 'Mantive o espaço limpo e organizado', 'Controlei os produtos e o stock da cozinha', 'Recebi pagamentos', 'Garanti a segurança das instalações'],
+    competencias: ['Atendimento ao cliente', 'Higiene e segurança alimentar', 'Trabalho sob pressão', 'Limpeza e organização'],
+  },
+  educacao_saude: {
+    nome: 'Educação e saúde',
+    cargos: ['Professor(a)', 'Explicador(a)', 'Enfermeiro(a)', 'Agente de saúde', 'Cuidador(a)'],
+    tarefas: ['Preparei e dei aulas', 'Avaliei e acompanhei o progresso dos alunos', 'Prestei cuidados de saúde a pacientes', 'Registei a informação dos pacientes', 'Fiz sessões de sensibilização na comunidade', 'Comuniquei com famílias e encarregados de educação'],
+    competencias: ['Comunicação', 'Planificação de aulas', 'Primeiros socorros', 'Trabalho comunitário'],
+  },
+  informatica: {
+    nome: 'Informática e digital',
+    cargos: ['Técnico(a) de informática', 'Programador(a)', 'Designer gráfico', 'Gestor(a) de redes sociais'],
+    tarefas: ['Dei apoio técnico a utilizadores', 'Instalei e configurei computadores e impressoras', 'Fiz a manutenção de redes', 'Criei conteúdos e artes gráficas', 'Geri páginas de redes sociais', 'Desenvolvi sites ou aplicações'],
+    competencias: ['Suporte técnico', 'Redes', 'Pacote Office', 'Design gráfico', 'Redes sociais'],
+  },
+};
+
+const COMPETENCIAS_GERAIS = ['Word', 'Excel', 'Internet e e-mail', 'Trabalho em equipa', 'Atendimento ao público'];
+const FORTES = ['Pontualidade', 'Organização', 'Trabalho em equipa', 'Boa comunicação', 'Responsabilidade', 'Vontade de aprender', 'Honestidade', 'Liderança'];
+const CIDADES_MZ = ['Maputo', 'Matola', 'Beira', 'Nampula', 'Quelimane', 'Tete', 'Chimoio', 'Pemba', 'Xai-Xai', 'Inhambane', 'Lichinga', 'Nacala'];
+const CIDADES_AO = ['Luanda', 'Benguela', 'Huambo', 'Lubango'];
+const LINGUAS = ['Changana', 'Ronga', 'Macua', 'Sena', 'Ndau', 'Chuwabo', 'Xitsua', 'Chope', 'Bitonga', 'Nhungue', 'Yao', 'Maconde', 'Francês', 'Espanhol', 'Kimbundu', 'Umbundu'];
+const CURSOS = ['Curso de Informática na Óptica do Utilizador', 'Curso de Excel', 'Curso de Inglês', 'Curso de Primeiros Socorros', 'Curso de Contabilidade', 'Curso de Atendimento ao Cliente', 'Curso de Empreendedorismo'];
+const SUGESTOES_CURSO = ['Gestão', 'Contabilidade', 'Informática', 'Administração Pública', 'Direito', 'Economia', 'Enfermagem', 'Engenharia Civil', 'Electricidade', 'Mecânica', 'Recursos Humanos', 'Ensino Básico'];
+
+export const NIVEIS = {
+  '7.ª classe': { texto: () => '7.ª classe', artigo: 'a' },
+  '10.ª classe': { texto: () => '10.ª classe', artigo: 'a' },
+  '12.ª classe': { texto: (c) => `12.ª classe${c ? ` (${c})` : ''}`, artigo: 'a', seccao: true },
+  'Curso técnico básico': { texto: (c) => `Curso Técnico Básico${c ? ` de ${c}` : ''}`, artigo: 'o', curso: true },
+  'Curso técnico médio': { texto: (c) => `Curso Técnico Médio${c ? ` de ${c}` : ''}`, artigo: 'o', curso: true },
+  'Licenciatura': { texto: (c) => `Licenciatura${c ? ` em ${c}` : ''}`, artigo: 'a', curso: true },
+  'Mestrado': { texto: (c) => `Mestrado${c ? ` em ${c}` : ''}`, artigo: 'o', curso: true },
+};
+
+const ANO_ATUAL = new Date().getFullYear();
+const anos = (desde = ANO_ATUAL - 11) => Array.from({ length: Math.max(1, ANO_ATUAL - desde + 1) }, (_, i) => String(ANO_ATUAL - i));
+
+/** "Vendedor(a)" → "Vendedor" ou "Vendedora", conforme o género escolhido. */
+export function noGenero(texto, genero) {
+  const f = genero === 'Feminino';
+  return String(texto)
+    .replace(/(\p{L}*?)o\(a\)/gu, (_, base) => base + (f ? 'a' : 'o'))
+    .replace(/(\p{L}+)\(a\)/gu, (_, base) => base + (f ? 'a' : ''));
+}
+
+function areaDoCargo(cargo, R) {
+  for (const [k, a] of Object.entries(AREAS)) {
+    if (a.cargos.some((c) => noGenero(c, R.genero) === cargo)) return k;
+  }
+  return R.area in AREAS ? R.area : null;
+}
+
+export function respostasNovas() {
+  return { exps: [], competencias: [], fortes: [], linguas: [], cursos: [] };
+}
+
+function exp(R, i) {
+  R.exps = R.exps || [];
+  while (R.exps.length <= i) R.exps.push({ tarefas: [] });
+  return R.exps[i];
+}
+
+/** Experiências que contam: param na primeira com "mais" diferente de "Sim". */
+function experiencias(R) {
+  if (R.temExp !== 'Sim') return [];
+  const lista = [];
+  for (let i = 0; i < 4; i++) {
+    const e = (R.exps || [])[i];
+    if (!e) break;
+    lista.push(e);
+    if (e.mais !== 'Sim') break;
+  }
+  return lista;
+}
+
+// ---------------------------------------------------------------- perguntas
+// tipo: opcoes (escolha única, avança logo) | multi | texto | foto | fim
+const P = {
+  nome: { tipo: 'texto', pergunta: () => 'Qual é o teu nome completo?', ph: 'ex.: Maria João Cossa', obrigatorio: true, get: (R) => R.nome, set: (R, v) => { R.nome = v; } },
+  genero: { tipo: 'opcoes', pergunta: () => 'O teu CV deve ser escrito no masculino ou no feminino?', ajuda: 'Serve só para escrever bem os cargos (ex.: Vendedor / Vendedora).', opcoes: () => ['Masculino', 'Feminino'], get: (R) => R.genero, set: (R, v) => { R.genero = v; } },
+  area: {
+    tipo: 'opcoes', pergunta: () => 'Em que área queres trabalhar?',
+    opcoes: () => [...Object.entries(AREAS).map(([v, a]) => ({ v, t: a.nome })), { v: 'outra', t: 'Outra área' }],
+    get: (R) => R.area, set: (R, v) => { R.area = v; },
+  },
+  objetivo: {
+    tipo: 'opcoes', outro: true, pergunta: () => 'Que trabalho procuras?', ajuda: 'Vai aparecer no topo do teu CV.',
+    opcoes: (R) => (AREAS[R.area]?.cargos || []).map((c) => noGenero(c, R.genero)),
+    get: (R) => R.objetivo, set: (R, v) => { R.objetivo = v; },
+  },
+  telefone: { tipo: 'texto', input: 'tel', pergunta: () => 'Qual é o teu número de telemóvel?', ph: 'ex.: 84 123 4567', obrigatorio: true, valida: (v) => (v.replace(/\D/g, '').length >= 9 ? '' : 'Escreve o número completo (ex.: 84 123 4567).'), get: (R) => R.telefone, set: (R, v) => { R.telefone = v; } },
+  email: { tipo: 'texto', input: 'email', valida: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Esse e-mail não parece certo. Confirma, ou carrega em “Não tenho e-mail”.'), pergunta: () => 'Qual é o teu e-mail?', ph: 'ex.: nome@gmail.com', saltar: 'Não tenho e-mail', get: (R) => R.email, set: (R, v) => { R.email = v; } },
+  cidade: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que cidade vives?', opcoes: () => [...CIDADES_MZ, ...CIDADES_AO], get: (R) => R.cidade, set: (R, v) => { R.cidade = v; } },
+  nivel: {
+    tipo: 'opcoes', pergunta: () => 'Qual é o teu nível de estudos mais alto?', ajuda: 'Se ainda estás a estudar, escolhe o nível que estás a fazer.',
+    opcoes: () => Object.keys(NIVEIS), outro: true, get: (R) => R.nivel, set: (R, v) => { R.nivel = v; },
+  },
+  curso: {
+    tipo: 'opcoes',
+    pergunta: (R) => (NIVEIS[R.nivel]?.seccao ? 'Em que secção fizeste a 12.ª classe?' : 'Qual é o nome do curso?'),
+    opcoes: (R) => (NIVEIS[R.nivel]?.seccao ? ['Ciências', 'Letras'] : SUGESTOES_CURSO),
+    outro: (R) => !NIVEIS[R.nivel]?.seccao, saltar: 'Saltar',
+    get: (R) => R.curso, set: (R, v) => { R.curso = v; },
+  },
+  escola: { tipo: 'texto', pergunta: () => 'Em que escola ou instituição estudaste?', ph: 'ex.: Escola Secundária da Polana', saltar: 'Saltar', get: (R) => R.escola, set: (R, v) => { R.escola = v; } },
+  anoForm: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano terminaste?', opcoes: () => ['Ainda estou a estudar', ...anos()], saltar: 'Saltar', get: (R) => R.anoForm, set: (R, v) => { R.anoForm = v; } },
+  temExp: { tipo: 'opcoes', pergunta: () => 'Já trabalhaste?', ajuda: 'Contam também estágios, biscates, voluntariado e negócio próprio.', opcoes: () => ['Sim', 'Não'], get: (R) => R.temExp, set: (R, v) => { R.temExp = v; } },
+  cargo: {
+    tipo: 'opcoes', outro: true,
+    pergunta: (R, i) => (i === 0 ? 'Qual foi o teu trabalho mais recente?' : 'Qual foi o trabalho antes desse?'),
+    ajuda: 'Escolhe a função ou escreve a tua em “Outro”.',
+    opcoes: (R) => {
+      const primeiro = AREAS[R.area]?.cargos || [];
+      const resto = Object.values(AREAS).flatMap((a) => a.cargos).filter((c) => !primeiro.includes(c));
+      return [...primeiro, ...resto].map((c) => noGenero(c, R.genero)).slice(0, 14);
+    },
+    get: (R, i) => exp(R, i).cargo, set: (R, v, i) => { exp(R, i).cargo = v; },
+  },
+  empresa: {
+    tipo: 'texto', pergunta: (R, i) => `Em que empresa ou local trabalhaste como ${exp(R, i).cargo || 'isso'}?`,
+    ph: 'ex.: Supermercado Central', atalhos: ['Negócio próprio', 'Trabalho por conta própria'], saltar: 'Prefiro não dizer',
+    get: (R, i) => exp(R, i).empresa, set: (R, v, i) => { exp(R, i).empresa = v; },
+  },
+  inicio: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano começaste?', opcoes: () => anos(ANO_ATUAL - 14), get: (R, i) => exp(R, i).inicio, set: (R, v, i) => { exp(R, i).inicio = v; } },
+  atual: { tipo: 'opcoes', pergunta: () => 'Ainda trabalhas lá?', opcoes: () => ['Sim', 'Não'], get: (R, i) => exp(R, i).atual, set: (R, v, i) => { exp(R, i).atual = v; } },
+  fim: {
+    tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano saíste?',
+    opcoes: (R, i) => anos(Math.max(ANO_ATUAL - 14, Number(exp(R, i).inicio) || 0)),
+    get: (R, i) => exp(R, i).fim, set: (R, v, i) => { exp(R, i).fim = v; },
+  },
+  tarefas: {
+    tipo: 'multi', outro: true, max: 5,
+    pergunta: () => 'O que fazias nesse trabalho?', ajuda: 'Escolhe só o que fazias mesmo (até 5). Podes escrever outras em “Outro”.',
+    opcoes: (R, i) => AREAS[areaDoCargo(exp(R, i).cargo, R)]?.tarefas || [],
+    get: (R, i) => exp(R, i).tarefas, set: (R, v, i) => { exp(R, i).tarefas = v; },
+  },
+  mais: { tipo: 'opcoes', pergunta: () => 'Tens outro trabalho para acrescentar?', opcoes: () => ['Sim', 'Não'], get: (R, i) => exp(R, i).mais, set: (R, v, i) => { exp(R, i).mais = v; if (v === 'Sim') exp(R, i + 1); } },
+  competencias: {
+    tipo: 'multi', outro: true, max: 10, pergunta: () => 'O que sabes fazer bem?', ajuda: 'Escolhe as tuas competências (até 10).',
+    opcoes: (R) => {
+      const areas = new Set([R.area, ...experiencias(R).map((e) => areaDoCargo(e.cargo, R))]);
+      return [...new Set([...[...areas].flatMap((a) => AREAS[a]?.competencias || []), ...COMPETENCIAS_GERAIS])];
+    },
+    get: (R) => R.competencias, set: (R, v) => { R.competencias = v; },
+  },
+  fortes: { tipo: 'multi', max: 3, pergunta: () => 'Quais são os teus 3 pontos fortes?', opcoes: () => FORTES, get: (R) => R.fortes, set: (R, v) => { R.fortes = v; } },
+  portugues: { tipo: 'opcoes', pergunta: () => 'Como é o teu Português?', opcoes: () => ['Nativo', 'Fluente', 'Intermédio', 'Básico'], get: (R) => R.portugues, set: (R, v) => { R.portugues = v; } },
+  ingles: { tipo: 'opcoes', pergunta: () => 'E o teu Inglês?', opcoes: () => ['Não falo', 'Básico', 'Intermédio', 'Avançado', 'Fluente'], get: (R) => R.ingles, set: (R, v) => { R.ingles = v; } },
+  linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: () => LINGUAS, get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
+  carta: { tipo: 'opcoes', pergunta: () => 'Tens carta de condução?', opcoes: () => ['Não tenho', 'Ligeiros', 'Pesados', 'Motociclos'], get: (R) => R.carta, set: (R, v) => { R.carta = v; } },
+  cursos: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Fizeste algum curso ou formação extra?', ajuda: 'Só os que fizeste mesmo.', saltar: 'Nenhum', opcoes: () => CURSOS, get: (R) => R.cursos, set: (R, v) => { R.cursos = v; } },
+  foto: { tipo: 'foto', pergunta: () => 'Queres pôr uma foto no CV?', ajuda: 'Uma foto de rosto, com fundo claro, fica melhor. É opcional.', saltar: 'Sem foto' },
+  final: { tipo: 'fim' },
+};
+
+/** Lista de perguntas, que muda conforme as respostas (ex.: só pergunta pela experiência a quem já trabalhou). */
+export function sequencia(R) {
+  const s = [];
+  const add = (id, i) => s.push({ id, i });
+  ['nome', 'genero', 'area'].forEach((id) => add(id));
+  add('objetivo');
+  ['telefone', 'email', 'cidade', 'nivel'].forEach((id) => add(id));
+  if (NIVEIS[R.nivel]?.seccao || NIVEIS[R.nivel]?.curso) add('curso');
+  ['escola', 'anoForm', 'temExp'].forEach((id) => add(id));
+  if (R.temExp === 'Sim') {
+    for (let i = 0; i < 4; i++) {
+      ['cargo', 'empresa', 'inicio', 'atual'].forEach((id) => add(id, i));
+      if ((R.exps || [])[i]?.atual === 'Não') add('fim', i);
+      add('tarefas', i);
+      if (i < 3) add('mais', i);
+      if ((R.exps || [])[i]?.mais !== 'Sim') break;
+    }
+  }
+  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos', 'foto', 'final'].forEach((id) => add(id));
+  return s;
+}
+
+// ---------------------------------------------------------------- respostas → CV
+const minuscula = (t) => (t && !/^[A-ZÀ-Ý]{2}/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+function juntar(lista) {
+  return lista.length <= 1 ? lista.join('') : `${lista.slice(0, -1).join(', ')} e ${lista.at(-1)}`;
+}
+
+export function compilarCV(R, foto = '') {
+  const exps = experiencias(R).filter((e) => e.cargo);
+  const nivel = NIVEIS[R.nivel];
+  const estudando = R.anoForm === 'Ainda estou a estudar';
+  const cursoTexto = R.nivel ? (nivel ? nivel.texto(R.curso) : R.nivel) : '';
+  const pais = CIDADES_AO.includes(R.cidade) ? 'Angola' : CIDADES_MZ.includes(R.cidade) ? 'Moçambique' : '';
+
+  const frases = [];
+  if (exps.length) {
+    frases.push(`Profissional com experiência como ${juntar([...new Set(exps.map((e) => minuscula(e.cargo)))])}.`);
+    if (cursoTexto) frases.push(`${estudando ? 'Estou a frequentar' : 'Concluí'} ${nivel ? nivel.artigo + ' ' : ''}${cursoTexto}.`);
+  } else if (cursoTexto) {
+    frases.push(`${estudando ? 'Estou a frequentar' : 'Concluí'} ${nivel ? nivel.artigo + ' ' : ''}${cursoTexto} e procuro o meu primeiro emprego.`);
+  }
+  if (R.objetivo) frases.push(`Procuro uma oportunidade como ${minuscula(R.objetivo)}.`);
+  if (R.fortes?.length) frases.push(`Pontos fortes: ${juntar(R.fortes.map(minuscula))}.`);
+
+  const idiomas = [];
+  if (R.portugues) idiomas.push({ idioma: 'Português', nivel: R.portugues });
+  if (R.ingles && R.ingles !== 'Não falo') idiomas.push({ idioma: 'Inglês', nivel: R.ingles });
+  for (const l of R.linguas || []) idiomas.push({ idioma: l, nivel: '' });
+
+  const extras = [];
+  if (R.carta && R.carta !== 'Não tenho') extras.push({ titulo: `Carta de condução (${R.carta.toLowerCase()})`, entidade: '', ano: '', detalhes: '' });
+  for (const c of R.cursos || []) extras.push({ titulo: c, entidade: '', ano: '', detalhes: '' });
+
+  return {
+    pessoal: {
+      nome: R.nome || '',
+      titulo: R.objetivo || exps[0]?.cargo || '',
+      email: R.email || '',
+      telefone: R.telefone || '',
+      localidade: R.cidade ? (pais ? `${R.cidade}, ${pais}` : R.cidade) : '',
+      linkedin: '',
+      foto,
+    },
+    perfil: frases.join(' '),
+    experiencias: exps.map((e) => ({
+      cargo: e.cargo,
+      empresa: e.empresa || '',
+      local: '',
+      inicio: e.inicio || '',
+      fim: e.atual === 'Sim' ? 'Atual' : e.fim || '',
+      tarefas: [...(e.tarefas || [])],
+    })),
+    formacao: cursoTexto ? [{ curso: cursoTexto, instituicao: R.escola || '', local: '', inicio: '', fim: estudando ? 'A frequentar' : R.anoForm || '', detalhes: '' }] : [],
+    competencias: [...(R.competencias || [])],
+    idiomas,
+    extras,
+  };
+}
+
+// ---------------------------------------------------------------- interface
+/**
+ * Desenha o assistente dentro de `caixa`.
+ * ctx: { estado(), guardar(), mudouCV(), terminar(acao), reduzirFoto(file), toast(msg,tipo) }
+ * O estado do assistente fica em E.assist = { R, pos, ativo }.
+ */
+export function criarAssistente(ctx) {
+  let caixa = null;
+  let mostrarOutro = false;
+
+  const A = () => ctx.estado().assist;
+  const lista = () => sequencia(A().R);
+  const atual = () => {
+    const s = lista();
+    A().pos = Math.min(Math.max(0, A().pos | 0), s.length - 1);
+    return { passo: s[A().pos], total: s.length };
+  };
+
+  function aplicar(v) {
+    const { passo } = atual();
+    P[passo.id].set?.(A().R, v, passo.i);
+    ctx.mudouCV();
+    avancar(passo);
+  }
+
+  function avancar(passo) {
+    const s = lista();
+    const idx = s.findIndex((p) => p.id === passo.id && p.i === passo.i);
+    A().pos = Math.min(idx + 1, s.length - 1);
+    mostrarOutro = false;
+    ctx.guardar();
+    desenhar();
+    caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function voltar() {
+    A().pos = Math.max(0, A().pos - 1);
+    mostrarOutro = false;
+    ctx.guardar();
+    desenhar();
+  }
+
+  function htmlOpcoes(def, passo, R) {
+    const valor = def.get?.(R, passo.i);
+    const ops = def.opcoes ? def.opcoes(R, passo.i).map((o) => (typeof o === 'string' ? { v: o, t: o } : o)) : [];
+    const temOutro = typeof def.outro === 'function' ? def.outro(R) : def.outro;
+    const valorEhOutro = valor && !ops.some((o) => o.v === valor);
+    return `
+      <div class="op-grelha">${ops.map((o) => `<button class="op ${o.v === valor ? 'ativa' : ''}" data-escolha="${esc(o.v)}">${esc(o.t)}</button>`).join('')}
+        ${temOutro ? `<button class="op op-outro ${mostrarOutro || valorEhOutro ? 'ativa' : ''}" data-outro>✏️ Outro</button>` : ''}
+      </div>
+      ${temOutro && (mostrarOutro || valorEhOutro) ? `
+        <div class="op-texto">
+          <input type="text" id="assist-texto" maxlength="120" value="${esc(valorEhOutro ? valor : '')}" placeholder="Escreve aqui">
+          <button class="btn" data-continuar-texto>Continuar →</button>
+        </div>` : ''}`;
+  }
+
+  function htmlMulti(def, passo, R) {
+    const sel = def.get(R, passo.i) || [];
+    const ops = [...new Set([...def.opcoes(R, passo.i), ...sel])];
+    return `
+      <div class="op-grelha">${ops.map((o) => `<button class="op ${sel.includes(o) ? 'ativa' : ''}" data-alternar="${esc(o)}">${sel.includes(o) ? '✓ ' : ''}${esc(o)}</button>`).join('')}</div>
+      ${def.outro ? `<div class="op-texto"><input type="text" id="assist-texto" maxlength="140" placeholder="Outro: escreve e carrega em Adicionar"><button class="btn btn-sec" data-adicionar>Adicionar</button></div>` : ''}
+      <p class="nota">${sel.length} escolhido${sel.length === 1 ? '' : 's'}${def.max ? ` (máximo ${def.max})` : ''}</p>
+      <button class="btn btn-bloco" data-continuar-multi ${sel.length ? '' : 'disabled'}>Continuar →</button>`;
+  }
+
+  function htmlTexto(def, passo, R) {
+    const v = def.get(R, passo.i) || '';
+    return `
+      ${def.atalhos ? `<div class="op-grelha">${def.atalhos.map((a) => `<button class="op ${a === v ? 'ativa' : ''}" data-escolha="${esc(a)}">${esc(a)}</button>`).join('')}</div>` : ''}
+      <div class="op-texto">
+        <input type="${def.input || 'text'}" id="assist-texto" maxlength="120" value="${esc(def.atalhos?.includes(v) ? '' : v)}" placeholder="${esc(def.ph || '')}" ${def.input === 'tel' ? 'inputmode="tel" autocomplete="tel"' : ''} ${def.input === 'email' ? 'autocomplete="email"' : ''}>
+        <button class="btn" data-continuar-texto>Continuar →</button>
+      </div>`;
+  }
+
+  function htmlFoto() {
+    const foto = ctx.estado().cv.pessoal.foto;
+    return `
+      <div class="foto-campo">
+        ${foto ? `<img src="${esc(foto)}" alt="A tua foto">` : ''}
+        <label class="btn">${foto ? 'Trocar foto' : '📷 Escolher foto'}<input type="file" accept="image/*" id="assist-foto" hidden></label>
+      </div>
+      ${foto ? '<button class="btn btn-bloco" style="margin-top:12px" data-continuar-foto>Continuar →</button>' : ''}`;
+  }
+
+  function htmlFinal() {
+    const nome = (A().R.nome || '').split(' ')[0];
+    return `
+      <div class="assist-fim">
+        <div class="assist-festa">🎉</div>
+        <h2>${nome ? esc(nome) + ', o' : 'O'} teu CV está pronto!</h2>
+        <p>Clica no botão abaixo para o visualizar.</p>
+        <button class="btn btn-bloco" data-fim="ver">👀 Ver o meu CV</button>
+        <button class="btn btn-sec btn-bloco" style="margin-top:10px" data-fim="pagar">Escolher o modelo e descarregar</button>
+        <p class="nota">Depois do pagamento, a IA melhora os textos (sem inventar nada) e descarregas o PDF sem marca de água.</p>
+        <button class="ligacao" data-fim="editar">Corrigir ou acrescentar detalhes à mão</button>
+      </div>`;
+  }
+
+  function desenhar(novaCaixa) {
+    if (novaCaixa) caixa = novaCaixa;
+    if (!caixa) return;
+    const R = A().R;
+    const { passo, total } = atual();
+    const def = P[passo.id];
+    if (def.tipo === 'fim') {
+      caixa.innerHTML = htmlFinal() + `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>← Voltar</button></div>`;
+      return;
+    }
+    const corpo = def.tipo === 'opcoes' ? htmlOpcoes(def, passo, R) : def.tipo === 'multi' ? htmlMulti(def, passo, R) : def.tipo === 'foto' ? htmlFoto() : htmlTexto(def, passo, R);
+    const pct = Math.round((A().pos / (total - 1)) * 100);
+    caixa.innerHTML = `
+      <div class="assist-barra"><i style="width:${pct}%"></i></div>
+      <div class="passo-titulo">${pct}% concluído</div>
+      <h2 class="assist-pergunta">${esc(def.pergunta(R, passo.i))}</h2>
+      ${def.ajuda ? `<p class="nota">${esc(def.ajuda)}</p>` : ''}
+      ${corpo}
+      <div class="assist-nav">
+        ${A().pos > 0 ? '<button class="btn btn-suave btn-peq" data-voltar>← Voltar</button>' : '<span></span>'}
+        ${def.saltar ? `<button class="btn btn-suave btn-peq" data-saltar>${esc(def.saltar)} →</button>` : ''}
+      </div>
+      <p class="assist-manual"><button class="ligacao" data-fim="editar">Prefiro preencher o formulário completo</button></p>`;
+    const input = caixa.querySelector('#assist-texto');
+    if (input && (def.tipo === 'texto' || mostrarOutro)) input.focus({ preventScroll: true });
+  }
+
+  function textoDigitado() {
+    return (caixa.querySelector('#assist-texto')?.value || '').trim();
+  }
+
+  async function aoClicar(ev) {
+    const b = ev.target.closest('button');
+    if (!b || !caixa.contains(b)) return;
+    const { passo } = atual();
+    const def = P[passo.id];
+    const R = A().R;
+    if (b.dataset.escolha !== undefined) return aplicar(b.dataset.escolha);
+    if (b.hasAttribute('data-outro')) { mostrarOutro = true; return desenhar(); }
+    if (b.hasAttribute('data-continuar-texto')) {
+      const t = textoDigitado();
+      if (!t && def.obrigatorio) return ctx.toast('Escreve a tua resposta para continuar.', 'erro');
+      if (!t && !def.saltar && def.tipo !== 'opcoes') return ctx.toast('Escreve a tua resposta ou volta atrás.', 'erro');
+      if (!t) return ctx.toast('Escreve a tua resposta ou escolhe uma opção.', 'erro');
+      const problema = def.valida?.(t);
+      if (problema) return ctx.toast(problema, 'erro');
+      return aplicar(t);
+    }
+    if (b.hasAttribute('data-saltar')) {
+      def.set?.(R, def.tipo === 'multi' ? [] : '', passo.i);
+      ctx.mudouCV();
+      return avancar(passo);
+    }
+    if (b.hasAttribute('data-voltar')) return voltar();
+    if (b.dataset.alternar !== undefined) {
+      const sel = [...(def.get(R, passo.i) || [])];
+      const v = b.dataset.alternar;
+      const k = sel.indexOf(v);
+      if (k >= 0) sel.splice(k, 1);
+      else if (def.max && sel.length >= def.max) return ctx.toast(`Podes escolher no máximo ${def.max}.`, 'erro');
+      else sel.push(v);
+      def.set(R, sel, passo.i);
+      ctx.mudouCV();
+      ctx.guardar();
+      return desenhar();
+    }
+    if (b.hasAttribute('data-adicionar')) {
+      const t = textoDigitado();
+      if (!t) return;
+      const sel = [...(def.get(R, passo.i) || [])];
+      if (def.max && sel.length >= def.max) return ctx.toast(`Podes escolher no máximo ${def.max}.`, 'erro');
+      if (!sel.includes(t)) sel.push(t);
+      def.set(R, sel, passo.i);
+      ctx.mudouCV();
+      ctx.guardar();
+      return desenhar();
+    }
+    if (b.hasAttribute('data-continuar-multi') || b.hasAttribute('data-continuar-foto')) return avancar(passo);
+    if (b.dataset.fim) return ctx.terminar(b.dataset.fim);
+  }
+
+  async function aoMudar(ev) {
+    if (ev.target.id !== 'assist-foto') return;
+    const f = ev.target.files?.[0];
+    if (!f) return;
+    try {
+      ctx.estado().cv.pessoal.foto = await ctx.reduzirFoto(f);
+      ctx.mudouCV();
+      ctx.guardar();
+      desenhar();
+    } catch {
+      ctx.toast('Não foi possível usar essa imagem. Experimenta outra.', 'erro');
+    }
+  }
+
+  function aoTeclar(ev) {
+    if (ev.key !== 'Enter' || ev.target.id !== 'assist-texto') return;
+    ev.preventDefault();
+    caixa.querySelector('[data-continuar-texto], [data-adicionar]')?.click();
+  }
+
+  function ligar(el) {
+    el.addEventListener('click', (ev) => { if (ativo()) aoClicar(ev); });
+    el.addEventListener('change', (ev) => { if (ativo()) aoMudar(ev); });
+    el.addEventListener('keydown', (ev) => { if (ativo()) aoTeclar(ev); });
+  }
+  const ativo = () => Boolean(A()?.ativo) && caixa?.isConnected && caixa.querySelector('.assist-barra, .assist-fim');
+
+  return { desenhar, ligar };
+}

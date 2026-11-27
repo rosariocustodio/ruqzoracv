@@ -259,3 +259,25 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--marca); out
 
 /* palco escondido usado para criar o PDF */
 .palco-pdf { position: fixed; left: -10000px; top: 0; width: 794px; }
+
+/* ---------- assistente (perguntas com opções) ---------- */
+.assist-barra { height: 8px; background: var(--linha); border-radius: 4px; overflow: hidden; margin-bottom: 8px; }
+.assist-barra i { display: block; height: 100%; background: var(--marca); border-radius: 4px; transition: width .3s; }
+.assist-pergunta { font-size: 23px; margin: 6px 0 6px; }
+.op-grelha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.op {
+  flex: 1 1 calc(50% - 8px); min-height: 50px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--linha);
+  background: #fff; color: var(--texto); font: inherit; font-weight: 600; text-align: left; cursor: pointer; line-height: 1.3;
+}
+.op:hover { border-color: var(--marca); }
+.op.ativa { border-color: var(--marca); background: #eefaf8; color: var(--marca-escura); }
+.op-outro { border-style: dashed; }
+.op-texto { display: flex; gap: 8px; margin-top: 12px; align-items: stretch; }
+.op-texto input { margin-top: 0; flex: 1; min-width: 0; }
+.op-texto .btn { flex-shrink: 0; }
+.assist-nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
+.assist-manual { text-align: center; margin: 14px 0 0; font-size: 14px; }
+.assist-fim { text-align: center; padding: 10px 0; }
+.assist-fim h2 { font-size: 26px; margin: 6px 0; }
+.assist-festa { font-size: 54px; line-height: 1; }
+@media (min-width: 720px) { .op { flex: 1 1 calc(33% - 8px); } }
