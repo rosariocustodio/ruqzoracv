@@ -1,7 +1,7 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
-  command = "npm test"
+  command = "npm run build"
 
 [functions]
   node_bundler = "esbuild"
@@ -23,3 +23,14 @@
   for = "/*.css"
   [headers.values]
     Cache-Control = "public, max-age=300"
+
+[[headers]]
+  for = "/vendor/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/vendor/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

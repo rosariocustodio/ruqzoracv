@@ -1,0 +1,1109 @@
+// Ruqzora CV — aplicação no navegador.
+// O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
+import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, A4_L, A4_A, carregarScript } from './cv.js';
+
+// ======================================================================
+// Estado
+// ======================================================================
+const CHAVE = 'ruqzora-cv:v1';
+const PLANOS_PADRAO = [
+  { id: 'cv1', nome: 'CV 1 página', preco: 149, paginas: 1, carta: false, checkout: '' },
+  { id: 'cv2', nome: 'CV 2 páginas', preco: 199, paginas: 2, carta: false, checkout: '' },
+  { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, checkout: '' },
+];
+const VANTAGENS = {
+  cv1: ['CV de 1 página em PDF (A4)', 'A IA organiza e melhora os textos', 'Modelo Moderno ou Clássico', 'Revês e editas antes de descarregar'],
+  cv2: ['CV até 2 páginas em PDF (A4)', 'Ideal para quem tem mais experiência', 'A IA organiza e melhora os textos', 'Modelo Moderno ou Clássico'],
+  carta: ['Tudo do CV de 2 páginas', 'Carta de candidatura escrita pela IA para a vaga e a empresa que indicares', 'Carta em PDF (A4)'],
+};
+
+let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '' };
+let E = carregarEstado();
+
+function novaSessao() {
+  const b = new Uint8Array(18);
+  crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function estadoNovo() {
+  return {
+    sessao: novaSessao(),
+    origem: 'criar',
+    modelo: 'moderno',
+    cor: CORES[0],
+    plano: 'cv1',
+    telefone: '',
+    token: '',
+    planoPago: '',
+    usosRestantes: null,
+    iaInicial: false,
+    cv: cvVazio(),
+    cvAnterior: null,
+    texto: '',
+    diagnostico: null,
+    carta: { vaga: '', empresa: '', notas: '', texto: null },
+    passo: 0,
+    aguardar: null,
+  };
+}
+
+function carregarEstado() {
+  try {
+    const e = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+    if (e && e.sessao) {
+      const base = estadoNovo();
+      return { ...base, ...e, cv: { ...base.cv, ...e.cv, pessoal: { ...base.cv.pessoal, ...(e.cv?.pessoal || {}) } }, carta: { ...base.carta, ...(e.carta || {}) } };
+    }
+  } catch { /* estado estragado: começa de novo */ }
+  return estadoNovo();
+}
+
+let avisouEspaco = false;
+function guardar() {
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(E));
+  } catch {
+    if (!avisouEspaco) {
+      avisouEspaco = true;
+      toast('O telemóvel não tem espaço para guardar tudo. Experimenta uma foto mais pequena.', 'erro');
+    }
+  }
+  atualizarTopo();
+}
+
+const pago = () => Boolean(E.token && E.planoPago);
+const planoInfo = (id) => CONFIG.planos.find((p) => p.id === id) || PLANOS_PADRAO.find((p) => p.id === id) || PLANOS_PADRAO[0];
+const $ = (sel, raiz = document) => raiz.querySelector(sel);
+const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
+
+function normalizarTelefone(v) {
+  let d = String(v ?? '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 9 && d.startsWith('8')) d = '258' + d;
+  else if (d.length === 9 && d.startsWith('9')) d = '244' + d;
+  return d.length >= 9 && d.length <= 15 ? d : '';
+}
+
+function cvTemConteudo(cv = E.cv) {
+  return Boolean(cv.pessoal.nome || cv.perfil || cv.experiencias.length || cv.formacao.length);
+}
+
+function cvSemFoto(cv = E.cv) {
+  const c = JSON.parse(JSON.stringify(cv));
+  delete c.pessoal.foto;
+  return c;
+}
+
+// ======================================================================
+// Pequenas ajudas de interface
+// ======================================================================
+function toast(msg, tipo = 'info') {
+  let t = $('#toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.setAttribute('role', 'status');
+    t.style.cssText = 'position:fixed;left:16px;right:16px;bottom:84px;z-index:60;max-width:560px;margin:0 auto;box-shadow:0 6px 20px rgba(0,0,0,.18)';
+    document.body.appendChild(t);
+  }
+  t.className = `aviso ${tipo}`;
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { t.hidden = true; }, tipo === 'erro' ? 8000 : 4500);
+}
+
+function carregando(texto, sub = '') {
+  const c = $('#carregar');
+  if (!texto) { c.hidden = true; return; }
+  $('#carregar-texto').textContent = texto;
+  $('#carregar-sub').textContent = sub;
+  c.hidden = false;
+}
+
+function aviso(tipo, html) {
+  return `<div class="aviso ${tipo}">${html}</div>`;
+}
+
+function linkWhatsApp(texto = 'Olá! Vim do site Ruqzora CV. Prefiro que façam o meu CV por mim.') {
+  return CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(texto)}` : '';
+}
+
+function atualizarWhatsApp() {
+  const link = linkWhatsApp();
+  $$('[data-whatsapp]').forEach((a) => { a.hidden = !link; if (link) a.href = link; });
+  $$('[data-whatsapp-nota]').forEach((n) => { n.hidden = !link; });
+}
+
+function atualizarTopo() {
+  $('#btn-meu-cv').hidden = !(pago() || cvTemConteudo());
+}
+
+/** Lê uma resposta que pode vir com espaços antes do JSON (respostas longas). */
+async function lerResposta(res) {
+  const texto = await res.text();
+  try {
+    return JSON.parse(texto.trim() || '{}');
+  } catch {
+    return { erro: 'Resposta inesperada do servidor. Tenta de novo.' };
+  }
+}
+
+async function postar(caminho, dados) {
+  let res;
+  try {
+    res = await fetch(caminho, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dados) });
+  } catch {
+    throw Object.assign(new Error('Sem ligação à internet. Verifica a rede e tenta de novo.'), { codigo: 'rede' });
+  }
+  const r = await lerResposta(res);
+  if (!res.ok || r.erro) throw Object.assign(new Error(r.erro || 'Erro ' + res.status), { codigo: r.codigo, status: res.status });
+  return r;
+}
+
+// ======================================================================
+// Pré-visualização
+// ======================================================================
+function larguraUtil(el) {
+  const pai = el.parentElement;
+  const s = getComputedStyle(pai);
+  return pai.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+}
+
+function desenharPrevia(alvo, html, maxPaginas, { marcaAgua = false, soPrimeira = false } = {}) {
+  const largura = Math.min(larguraUtil(alvo), A4_L);
+  if (largura <= 0) return null;
+  const escala = largura / A4_L;
+  alvo.innerHTML = `<div class="escala" style="transform:scale(${escala})">${html}</div>`;
+  const el = $('.cv', alvo);
+  const r = paginar(el, maxPaginas);
+  const paginasVisiveis = soPrimeira ? 1 : r.paginas;
+  alvo.style.width = `${largura}px`;
+  alvo.style.height = `${paginasVisiveis * A4_A * escala}px`;
+  const extra = $('.escala', alvo);
+  for (let i = 1; i < paginasVisiveis; i++) {
+    extra.insertAdjacentHTML('beforeend', `<div class="quebra" style="top:${i * A4_A}px"><span>Página ${i + 1}</span></div>`);
+  }
+  if (marcaAgua) alvo.insertAdjacentHTML('beforeend', '<div class="marca-agua"></div>');
+  return r;
+}
+
+function paginasPermitidas() {
+  return planoInfo(pago() ? E.planoPago : E.plano).paginas;
+}
+
+let ultimaMedicao = { paginas: 1, cabe: true };
+let temporizador = null;
+function agendarPrevia() {
+  clearTimeout(temporizador);
+  temporizador = setTimeout(atualizarPrevias, 250);
+}
+
+function atualizarPrevias() {
+  const html = htmlCV(E.cv, { modelo: E.modelo, cor: E.cor });
+  const max = paginasPermitidas();
+  const opcoes = { marcaAgua: !pago() };
+  let r = null;
+  const lateral = $('#previa-lateral');
+  if (lateral.offsetParent) r = desenharPrevia(lateral, html, max, opcoes);
+  const janela = $('#janela-previa');
+  if (!janela.hidden && janela.dataset.modo === 'cv') r = desenharPrevia($('#previa-janela'), html, max, opcoes) || r;
+  if (!r) {
+    // ninguém está a ver: mede na mesma, fora do ecrã, para avisar sobre o número de páginas
+    const palco = document.createElement('div');
+    palco.className = 'palco-pdf';
+    palco.innerHTML = html;
+    document.body.appendChild(palco);
+    r = paginar(palco.firstElementChild, max);
+    palco.remove();
+  }
+  ultimaMedicao = r;
+  const texto = `${r.paginas} ${r.paginas === 1 ? 'página' : 'páginas'}${r.cabe ? '' : ' ⚠️'}`;
+  $$('[data-paginas]').forEach((s) => { s.textContent = texto; });
+  const av = $('#aviso-tamanho');
+  if (av) av.innerHTML = r.cabe ? '' : aviso('atencao', avisoTamanho(r.paginas, max));
+}
+
+function avisoTamanho(paginas, max) {
+  if (pago()) return `O teu CV tem ${paginas} páginas, mas o teu plano é de ${max}. Encurta alguns textos ou usa “Melhorar com IA” para condensar.`;
+  return max === 1
+    ? 'O teu CV passa de 1 página. Escolhe o plano “CV 2 páginas”, ou deixa a IA condensar o texto depois do pagamento.'
+    : `O teu CV passa de ${max} páginas. Encurta alguns textos.`;
+}
+
+function abrirJanela(modo) {
+  const j = $('#janela-previa');
+  j.dataset.modo = modo;
+  j.hidden = false;
+  document.body.style.overflow = 'hidden';
+  if (modo === 'cv') atualizarPrevias();
+  else atualizarPreviaCarta();
+}
+
+function fecharJanela() {
+  $('#janela-previa').hidden = true;
+  document.body.style.overflow = '';
+}
+
+// ======================================================================
+// Exemplo e preços na página de vendas
+// ======================================================================
+const EXEMPLO = {
+  pessoal: { nome: 'Marta Sitoe', titulo: 'Assistente Administrativa', telefone: '84 000 0000', email: 'marta.exemplo@email.com', localidade: 'Maputo, Moçambique', linkedin: '', foto: '' },
+  perfil: 'Assistente administrativa com experiência em atendimento ao público, organização de documentos e apoio à contabilidade. Pessoa organizada, pontual e com facilidade em trabalhar em equipa.',
+  experiencias: [
+    { cargo: 'Assistente Administrativa', empresa: 'Empresa Exemplo, Lda.', local: 'Maputo', inicio: '2021', fim: 'Atual', tarefas: ['Atendi clientes e fornecedores, presencialmente e por telefone.', 'Organizei o arquivo físico e digital da empresa.', 'Apoiei a preparação de faturas e recibos.'] },
+    { cargo: 'Operadora de Caixa', empresa: 'Loja Exemplo', local: 'Matola', inicio: '2019', fim: '2021', tarefas: ['Registei vendas e fiz o fecho diário do caixa.', 'Atendi clientes e esclareci dúvidas sobre produtos.'] },
+  ],
+  formacao: [{ curso: 'Técnico Médio de Contabilidade', instituicao: 'Instituto Médio Exemplo', local: 'Maputo', inicio: '2016', fim: '2018', detalhes: '' }],
+  competencias: ['Word e Excel', 'Atendimento ao cliente', 'Gestão de arquivo', 'Faturação', 'Trabalho em equipa'],
+  idiomas: [{ idioma: 'Português', nivel: 'Nativo' }, { idioma: 'Inglês', nivel: 'Intermédio' }],
+  extras: [{ titulo: 'Curso de Informática na Óptica do Utilizador', entidade: 'Centro de Formação Exemplo', ano: '2020', detalhes: '' }],
+};
+
+function desenharExemplo() {
+  const alvo = $('#previa-exemplo');
+  if (alvo.offsetParent) desenharPrevia(alvo, htmlCV(EXEMPLO, { modelo: 'moderno', cor: CORES[0] }), 1, { soPrimeira: true });
+}
+
+function desenharPrecos() {
+  $('#lista-precos').innerHTML = CONFIG.planos.map((p) => `
+    <div class="preco ${p.id === 'cv2' ? 'destaque' : ''}">
+      <h3>${esc(p.nome)}</h3>
+      <div class="valor">${esc(p.preco)} MT</div>
+      <ul>${(VANTAGENS[p.id] || []).map((v) => `<li>${esc(v)}</li>`).join('')}</ul>
+      <button class="btn btn-bloco ${p.id === 'cv2' ? '' : 'btn-sec'}" data-escolher-plano="${esc(p.id)}">Começar</button>
+    </div>`).join('');
+}
+
+// ======================================================================
+// Formulário passo a passo
+// ======================================================================
+const PASSOS = [
+  { id: 'pessoal', titulo: 'Dados pessoais' },
+  { id: 'perfil', titulo: 'Perfil profissional' },
+  { id: 'experiencias', titulo: 'Experiência profissional' },
+  { id: 'formacao', titulo: 'Formação académica' },
+  { id: 'competencias', titulo: 'Competências' },
+  { id: 'idiomas', titulo: 'Idiomas' },
+  { id: 'extras', titulo: 'Cursos e extras' },
+  { id: 'final', titulo: 'Modelo e finalizar' },
+];
+
+const LISTAS = {
+  experiencias: {
+    novo: () => ({ cargo: '', empresa: '', local: '', inicio: '', fim: '', tarefas: [] }),
+    nome: (e) => e.cargo || e.empresa || 'Nova experiência',
+    botao: '+ Adicionar experiência',
+    campos: [
+      ['cargo', 'Cargo / função', 'ex.: Vendedor'],
+      ['empresa', 'Empresa', 'ex.: Supermercado X'],
+      ['local', 'Cidade', 'ex.: Beira'],
+      ['inicio', 'Início', 'ex.: 03/2021'],
+      ['fim', 'Fim', 'ex.: 2023 ou Atual'],
+      ['tarefas', 'O que fazias (uma tarefa por linha)', 'ex.: Atendia clientes\nOrganizava o stock', 'linhas'],
+    ],
+  },
+  formacao: {
+    novo: () => ({ curso: '', instituicao: '', local: '', inicio: '', fim: '', detalhes: '' }),
+    nome: (f) => f.curso || f.instituicao || 'Nova formação',
+    botao: '+ Adicionar formação',
+    campos: [
+      ['curso', 'Curso / nível', 'ex.: Licenciatura em Gestão ou 12.ª classe'],
+      ['instituicao', 'Escola / instituição', 'ex.: Universidade X'],
+      ['local', 'Cidade', 'ex.: Nampula'],
+      ['inicio', 'Início', 'ex.: 2018'],
+      ['fim', 'Fim', 'ex.: 2022 ou A frequentar'],
+      ['detalhes', 'Detalhes (opcional)', 'ex.: Tema da monografia, média final'],
+    ],
+  },
+  idiomas: {
+    novo: () => ({ idioma: '', nivel: '' }),
+    nome: (i) => i.idioma || 'Novo idioma',
+    botao: '+ Adicionar idioma',
+    campos: [
+      ['idioma', 'Idioma', 'ex.: Inglês'],
+      ['nivel', 'Nível', '', 'nivel'],
+    ],
+  },
+  extras: {
+    novo: () => ({ titulo: '', entidade: '', ano: '', detalhes: '' }),
+    nome: (x) => x.titulo || 'Novo curso / atividade',
+    botao: '+ Adicionar curso ou atividade',
+    campos: [
+      ['titulo', 'Curso, certificado ou atividade', 'ex.: Curso de Excel, Voluntariado'],
+      ['entidade', 'Entidade', 'ex.: Centro de Formação X'],
+      ['ano', 'Ano', 'ex.: 2022'],
+      ['detalhes', 'Detalhes (opcional)', ''],
+    ],
+  },
+};
+const NIVEIS = ['', 'Nativo', 'Fluente', 'Avançado', 'Intermédio', 'Básico'];
+
+function campoTexto(caminho, rotulo, valor, { tipo = 'text', ph = '', ajuda = '' } = {}) {
+  return `<label class="campo">${esc(rotulo)}${ajuda ? ` <small>${esc(ajuda)}</small>` : ''}
+    <input type="${tipo}" data-c="${esc(caminho)}" value="${esc(valor)}" placeholder="${esc(ph)}" maxlength="200"></label>`;
+}
+
+function campoArea(caminho, rotulo, valor, { ph = '', tipoDado = '', linhas = 5, max = 2000 } = {}) {
+  return `<label class="campo">${esc(rotulo)}
+    <textarea data-c="${esc(caminho)}" ${tipoDado ? `data-tipo="${tipoDado}"` : ''} rows="${linhas}" placeholder="${esc(ph)}" maxlength="${max}">${esc(valor)}</textarea></label>`;
+}
+
+function htmlLista(chave) {
+  const def = LISTAS[chave];
+  const itens = E.cv[chave];
+  return itens.map((item, i) => `
+    <div class="item-lista">
+      <div class="cabeca"><span>${esc(def.nome(item))}</span>
+        <div>
+          ${i > 0 ? `<button class="icone" title="Subir" data-acao="subir" data-lista="${chave}" data-i="${i}">↑</button>` : ''}
+          <button class="icone" title="Apagar" data-acao="apagar" data-lista="${chave}" data-i="${i}">🗑</button>
+        </div>
+      </div>
+      <div class="grelha-2">
+      ${def.campos.map(([k, rotulo, ph, tipo]) => {
+        const caminho = `${chave}.${i}.${k}`;
+        if (tipo === 'linhas') return `<div style="grid-column:1/-1">${campoArea(caminho, rotulo, (item[k] || []).join('\n'), { ph, tipoDado: 'linhas', linhas: 4 })}</div>`;
+        if (tipo === 'nivel') return `<label class="campo">${esc(rotulo)}<select data-c="${caminho}">${NIVEIS.map((n) => `<option value="${esc(n)}" ${item[k] === n ? 'selected' : ''}>${n || 'Escolher…'}</option>`).join('')}</select></label>`;
+        return campoTexto(caminho, rotulo, item[k], { ph });
+      }).join('')}
+      </div>
+    </div>`).join('') + `<button class="btn btn-sec btn-bloco" style="margin-top:12px" data-acao="adicionar" data-lista="${chave}">${def.botao}</button>`;
+}
+
+function htmlPasso() {
+  const cv = E.cv;
+  const p = cv.pessoal;
+  const id = PASSOS[E.passo].id;
+  switch (id) {
+    case 'pessoal':
+      return `
+        <div class="grelha-2">
+          ${campoTexto('pessoal.nome', 'Nome completo', p.nome, { ph: 'ex.: Maria João Cossa' })}
+          ${campoTexto('pessoal.titulo', 'Profissão / área', p.titulo, { ph: 'ex.: Técnico de Contabilidade' })}
+          ${campoTexto('pessoal.telefone', 'Telemóvel', p.telefone, { tipo: 'tel', ph: 'ex.: 84 123 4567' })}
+          ${campoTexto('pessoal.email', 'E-mail', p.email, { tipo: 'email', ph: 'ex.: nome@gmail.com' })}
+          ${campoTexto('pessoal.localidade', 'Cidade / país', p.localidade, { ph: 'ex.: Maputo, Moçambique' })}
+          ${campoTexto('pessoal.linkedin', 'LinkedIn', p.linkedin, { ph: 'opcional', ajuda: '(opcional)' })}
+        </div>
+        <label class="campo">Foto <small>(opcional, aparece no modelo Moderno e no Clássico)</small></label>
+        <div class="foto-campo">
+          ${p.foto ? `<img src="${esc(p.foto)}" alt="A tua foto">` : '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">'}
+          <label class="btn btn-sec btn-peq">${p.foto ? 'Trocar foto' : 'Escolher foto'}<input type="file" accept="image/*" id="input-foto" hidden></label>
+          ${p.foto ? '<button class="btn btn-suave btn-peq" data-acao="tirar-foto">Tirar</button>' : ''}
+        </div>`;
+    case 'perfil':
+      return campoArea('perfil', 'Fala de ti em 2 ou 3 frases', cv.perfil, { ph: 'ex.: Sou técnico de contabilidade com 3 anos de experiência em faturação e controlo de stock. Sou organizado e gosto de trabalhar em equipa.', linhas: 6, max: 1200 }) +
+        (pago() ? '' : `<p class="dica">Não precisa de estar perfeito: depois do pagamento a IA melhora este texto (sem inventar nada).</p>`);
+    case 'experiencias':
+      return `<p class="dica">Começa pela mais recente. Se ainda não tens experiência, podes saltar este passo (estágios e trabalhos informais também contam).</p>` + htmlLista('experiencias');
+    case 'formacao':
+      return htmlLista('formacao');
+    case 'competencias':
+      return campoArea('competencias', 'Competências (uma por linha, ou separadas por vírgulas)', cv.competencias.join('\n'), { ph: 'ex.: Excel\nAtendimento ao cliente\nCarta de condução', tipoDado: 'lista', linhas: 7 });
+    case 'idiomas':
+      return htmlLista('idiomas');
+    case 'extras':
+      return `<p class="dica">Cursos, certificados, voluntariado, carta de condução… (opcional)</p>` + htmlLista('extras');
+    case 'final':
+      return htmlFinal();
+    default:
+      return '';
+  }
+}
+
+function htmlEscolhaModelo() {
+  return `
+    <label class="campo">Modelo</label>
+    <div class="modelos">
+      <button class="opcao ${E.modelo === 'moderno' ? 'ativa' : ''}" data-acao="modelo" data-valor="moderno"><strong>Moderno</strong><small>Barra lateral colorida com foto e contactos</small></button>
+      <button class="opcao ${E.modelo === 'classico' ? 'ativa' : ''}" data-acao="modelo" data-valor="classico"><strong>Clássico</strong><small>Uma coluna, sóbrio</small></button>
+    </div>
+    ${E.modelo === 'moderno' ? `<label class="campo">Cor</label><div class="cores">${CORES.map((c) => `<button class="cor ${E.cor === c ? 'ativa' : ''}" style="background:${c}" data-acao="cor" data-valor="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>` : ''}`;
+}
+
+function htmlFinal() {
+  if (pago()) {
+    return `${htmlEscolhaModelo()}
+      <div id="aviso-tamanho"></div>
+      <p class="dica">Antes de descarregar, confirma nomes, datas e contactos. A IA não inventa, mas pode ter percebido mal alguma coisa.</p>
+      <div class="navegacao" style="flex-direction:column">
+        <button class="btn" data-acao="pdf">⬇️ Descarregar PDF</button>
+        ${planoInfo(E.planoPago).carta ? '<a class="btn btn-sec" href="#carta">✉️ Carta de candidatura</a>' : ''}
+      </div>`;
+  }
+  return `${htmlEscolhaModelo()}
+    <div id="aviso-tamanho"></div>
+    <div class="navegacao" style="flex-direction:column">
+      <a class="btn" href="#pagar">Continuar para pagamento</a>
+      <a class="btn btn-whats" data-whatsapp target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>Prefiro que façam por mim</a>
+    </div>
+    <p class="nota">Depois de pagares, a IA melhora os textos, tu revês e descarregas o PDF sem marca de água.</p>`;
+}
+
+function htmlFaixaPago() {
+  if (!pago()) return '';
+  const usos = E.usosRestantes == null ? '' : ` · Pedidos à IA restantes: <strong>${esc(E.usosRestantes)}</strong>`;
+  return `<div class="cartao" style="border-left:4px solid var(--ok)">
+      <strong>✅ Pagamento confirmado</strong> — ${esc(planoInfo(E.planoPago).nome)}${usos}
+      ${!E.iaInicial ? aviso('atencao', 'A IA ainda não melhorou o teu CV. <button class="ligacao" data-acao="ia-inicial">Melhorar agora</button>') : ''}
+      <div class="navegacao" style="flex-wrap:wrap">
+        <button class="btn btn-peq" data-acao="pdf">⬇️ Descarregar PDF</button>
+        <button class="btn btn-sec btn-peq" data-acao="melhorar-ia" ${E.usosRestantes === 0 ? 'disabled' : ''}>✨ Melhorar com IA</button>
+        ${E.cvAnterior ? '<button class="btn btn-suave btn-peq" data-acao="desfazer">↶ Desfazer IA</button>' : ''}
+      </div>
+    </div>`;
+}
+
+function desenharFormulario() {
+  E.passo = Math.min(Math.max(0, E.passo | 0), PASSOS.length - 1);
+  const passo = PASSOS[E.passo];
+  const titulo = passo.id === 'final' && pago() ? 'Rever e descarregar' : passo.titulo;
+  $('#faixa-pago').innerHTML = htmlFaixaPago();
+  $('#formulario').innerHTML = `
+    <div class="progresso">${PASSOS.map((_, i) => `<i class="${i <= E.passo ? 'feito' : ''}"></i>`).join('')}</div>
+    <div class="passo-titulo">Passo ${E.passo + 1} de ${PASSOS.length}</div>
+    <h2>${esc(titulo)}</h2>
+    ${htmlPasso()}
+    <div class="navegacao">
+      ${E.passo > 0 ? '<button class="btn btn-suave" data-acao="anterior">← Anterior</button>' : ''}
+      ${E.passo < PASSOS.length - 1 ? '<button class="btn" data-acao="seguinte">Seguinte →</button>' : ''}
+    </div>`;
+  agendarPrevia();
+}
+
+function definirCaminho(obj, caminho, valor) {
+  const partes = caminho.split('.');
+  let o = obj;
+  for (let i = 0; i < partes.length - 1; i++) o = o[partes[i]];
+  o[partes.at(-1)] = valor;
+}
+
+function aoEscrever(ev) {
+  const el = ev.target.closest('[data-c]');
+  if (!el) return;
+  let valor = el.value;
+  if (el.dataset.tipo === 'linhas') valor = valor.split('\n').map((s) => s.trim()).filter(Boolean);
+  if (el.dataset.tipo === 'lista') valor = valor.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean).slice(0, 25);
+  definirCaminho(E.cv, el.dataset.c, valor);
+  guardar();
+  agendarPrevia();
+}
+
+async function aoClicarFormulario(ev) {
+  const b = ev.target.closest('[data-acao]');
+  if (!b) return;
+  const acao = b.dataset.acao;
+  const lista = b.dataset.lista;
+  const i = Number(b.dataset.i);
+  if (acao === 'seguinte' || acao === 'anterior') {
+    E.passo += acao === 'seguinte' ? 1 : -1;
+    guardar();
+    desenharFormulario();
+    $('#formulario').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else if (acao === 'adicionar') {
+    E.cv[lista].push(LISTAS[lista].novo());
+    guardar();
+    desenharFormulario();
+    const itens = $$('.item-lista');
+    itens.at(-1)?.querySelector('input')?.focus();
+  } else if (acao === 'apagar') {
+    if (!confirm('Apagar este item?')) return;
+    E.cv[lista].splice(i, 1);
+    guardar();
+    desenharFormulario();
+  } else if (acao === 'subir') {
+    const l = E.cv[lista];
+    [l[i - 1], l[i]] = [l[i], l[i - 1]];
+    guardar();
+    desenharFormulario();
+  } else if (acao === 'modelo') {
+    E.modelo = b.dataset.valor;
+    guardar();
+    desenharFormulario();
+  } else if (acao === 'cor') {
+    E.cor = CORES.includes(b.dataset.valor) ? b.dataset.valor : CORES[0];
+    guardar();
+    desenharFormulario();
+  } else if (acao === 'tirar-foto') {
+    E.cv.pessoal.foto = '';
+    guardar();
+    desenharFormulario();
+  } else if (acao === 'pdf') {
+    await descarregarCV();
+  } else if (acao === 'melhorar-ia') {
+    await melhorarComIA();
+  } else if (acao === 'ia-inicial') {
+    await iaInicial();
+  } else if (acao === 'desfazer') {
+    if (!E.cvAnterior) return;
+    [E.cv, E.cvAnterior] = [E.cvAnterior, E.cv];
+    guardar();
+    desenharFormulario();
+    toast('Voltaste à versão anterior. Carrega outra vez em “Desfazer IA” para voltar à versão da IA.');
+  }
+}
+
+async function aoMudarFicheiroFoto(ev) {
+  if (ev.target.id !== 'input-foto') return;
+  const f = ev.target.files?.[0];
+  if (!f) return;
+  try {
+    E.cv.pessoal.foto = await reduzirFoto(f);
+    guardar();
+    desenharFormulario();
+  } catch {
+    toast('Não foi possível usar essa imagem. Experimenta outra (JPG ou PNG).', 'erro');
+  }
+}
+
+/** Reduz a foto para no máximo 360 px (fica leve no telemóvel e no PDF). */
+function reduzirFoto(ficheiro) {
+  return new Promise((ok, falha) => {
+    if (!ficheiro.type.startsWith('image/') || ficheiro.size > 15 * 1024 * 1024) return falha(new Error('imagem'));
+    const url = URL.createObjectURL(ficheiro);
+    const img = new Image();
+    img.onload = () => {
+      const max = 360;
+      const r = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * r);
+      c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('imagem')); };
+    img.src = url;
+  });
+}
+
+// ======================================================================
+// Melhorar CV antigo: ler ficheiro + diagnóstico grátis
+// ======================================================================
+async function lerFicheiro(f) {
+  if (f.size > 8 * 1024 * 1024) throw new Error('O ficheiro é demasiado grande (máximo 8 MB).');
+  const nome = f.name.toLowerCase();
+  if (nome.endsWith('.txt') || f.type === 'text/plain') return f.text();
+  if (nome.endsWith('.pdf') || f.type === 'application/pdf') {
+    const pdfjs = await import('/vendor/pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+    const partes = [];
+    for (let i = 1; i <= Math.min(doc.numPages, 8); i++) {
+      const conteudo = await (await doc.getPage(i)).getTextContent();
+      partes.push(conteudo.items.map((it) => (it.str || '') + (it.hasEOL ? '\n' : '')).join(''));
+    }
+    const texto = partes.join('\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (texto.length < 50) throw new Error('Este PDF parece ser uma imagem (digitalizado) e não tem texto que se possa ler. Cola o texto à mão, ou usa “Criar do zero”.');
+    return texto;
+  }
+  if (nome.endsWith('.docx')) {
+    await carregarScript('/vendor/mammoth.browser.min.js');
+    const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+    return r.value.replace(/\n{3,}/g, '\n\n').trim();
+  }
+  if (nome.endsWith('.doc')) throw new Error('Ficheiros .doc antigos não são suportados. No Word, guarda como .docx ou PDF, ou cola o texto aqui.');
+  throw new Error('Formato não suportado. Usa PDF, .docx ou .txt.');
+}
+
+function desenharMelhorar() {
+  const area = $('#texto-cv');
+  if (document.activeElement !== area) area.value = E.texto || '';
+  desenharDiagnostico();
+}
+
+function desenharDiagnostico(erro = '') {
+  const caixa = $('#resultado-diagnostico');
+  const d = E.diagnostico;
+  if (!d && !erro) { caixa.hidden = true; return; }
+  const lista = (titulo, itens) => (itens?.length ? `<h3>${titulo}</h3><ul>${itens.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+  caixa.hidden = false;
+  caixa.innerHTML = `
+    ${erro ? aviso('atencao', esc(erro)) : ''}
+    ${d ? `<div class="diag"><h2>O teu diagnóstico grátis</h2>
+      ${d.resumo ? `<p>${esc(d.resumo)}</p>` : ''}
+      ${lista('✅ O que encontrámos', d.encontrado)}
+      ${lista('❗ O que falta', d.falta)}
+      ${lista('✏️ O que melhorar', d.melhorar)}</div>` : ''}
+    <p class="dica">Ao continuar, a IA organiza o teu CV com tudo isto em conta, sem inventar nada. Depois revês e descarregas o PDF.</p>
+    <div class="navegacao" style="flex-direction:column">
+      <a class="btn" href="#pagar">Quero que a IA organize o meu CV</a>
+      <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>Prefiro que façam por mim</a>
+    </div>`;
+}
+
+async function pedirDiagnostico() {
+  const texto = ($('#texto-cv').value || '').trim();
+  E.texto = texto.slice(0, 20000);
+  guardar();
+  if (texto.length < 80) {
+    toast('Carrega o teu CV ou cola um pouco mais de texto (nome, experiência, formação…).', 'erro');
+    return;
+  }
+  carregando('A analisar o teu CV…', 'Pode levar até 20 segundos.');
+  try {
+    const r = await postar('/api/diagnostico', { texto: texto.slice(0, 12000) });
+    E.diagnostico = r.diagnostico;
+    guardar();
+    desenharDiagnostico();
+  } catch (e) {
+    desenharDiagnostico(e.message);
+  } finally {
+    carregando(false);
+    $('#resultado-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+// ======================================================================
+// Pagamento
+// ======================================================================
+let intervaloPagamento = null;
+
+function desenharPagar() {
+  if (pago()) {
+    $('#planos-escolha').innerHTML = aviso('ok', `Pagamento confirmado — ${esc(planoInfo(E.planoPago).nome)}. <a href="#criar">Ir para o meu CV</a>`);
+  } else {
+    $('#planos-escolha').innerHTML = CONFIG.planos.map((p) => `
+      <label class="plano-op ${E.plano === p.id ? 'ativa' : ''}">
+        <input type="radio" name="plano" value="${esc(p.id)}" ${E.plano === p.id ? 'checked' : ''}>
+        <span><strong>${esc(p.nome)}</strong><small>${esc((VANTAGENS[p.id] || [])[0] || '')}</small></span>
+        <span class="valor">${esc(p.preco)} MT</span>
+      </label>`).join('');
+  }
+  const info = planoInfo(E.plano);
+  let avisoPag = '';
+  if (E.origem === 'criar' && info.paginas === 1 && ultimaMedicao.paginas > 1) avisoPag = aviso('atencao', 'O teu CV ocupa mais de 1 página. Com este plano, a IA condensa o texto para caber numa página.');
+  $('#aviso-paginas').innerHTML = avisoPag;
+
+  const tel = $('#telefone-pagamento');
+  if (document.activeElement !== tel) tel.value = E.telefone || (normalizarTelefone(E.cv.pessoal.telefone) ? E.cv.pessoal.telefone : '');
+  const botao = $('#btn-pagar');
+  if (info.checkout) {
+    const url = new URL(info.checkout);
+    url.searchParams.set('utm_content', E.sessao);
+    botao.href = url.toString();
+    botao.removeAttribute('aria-disabled');
+    botao.style.pointerEvents = '';
+    botao.style.opacity = '';
+    botao.textContent = `Pagar ${info.preco} MT`;
+  } else {
+    botao.removeAttribute('href');
+    botao.setAttribute('aria-disabled', 'true');
+    botao.style.opacity = '.55';
+    botao.textContent = 'Pagamentos indisponíveis de momento';
+  }
+  $('#btn-pagar').hidden = pago();
+  $('#btn-ja-paguei').hidden = pago();
+  if (E.aguardar && !pago()) mostrarEstadoPagamento('espera');
+}
+
+function mostrarEstadoPagamento(tipo, msg = '') {
+  const c = $('#estado-pagamento');
+  if (tipo === 'espera') {
+    c.innerHTML = `<div class="aviso info estado-pagamento"><div class="roda"></div><div>À espera da confirmação do pagamento… Depois de pagares, volta a esta página. A verificação é automática.</div></div>`;
+  } else if (tipo === 'erro') {
+    const wa = linkWhatsApp(`Olá! Paguei no Ruqzora CV com o número ${E.telefone} mas o site não reconheceu o pagamento.`);
+    c.innerHTML = aviso('atencao', `${esc(msg)}${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Pedir ajuda no WhatsApp</a>` : ''}`);
+  } else {
+    c.innerHTML = '';
+  }
+}
+
+function telefoneDoFormulario() {
+  const v = $('#telefone-pagamento').value;
+  const n = normalizarTelefone(v);
+  if (!n) {
+    toast('Escreve o número de telemóvel com que vais pagar (ex.: 84 123 4567).', 'erro');
+    $('#telefone-pagamento').focus();
+    return '';
+  }
+  E.telefone = v.trim();
+  return n;
+}
+
+function aoClicarPagar(ev) {
+  const info = planoInfo(E.plano);
+  if (!info.checkout || !telefoneDoFormulario()) {
+    ev.preventDefault();
+    return;
+  }
+  E.aguardar = { plano: E.plano, desde: Date.now() };
+  guardar();
+  mostrarEstadoPagamento('espera');
+  iniciarVerificacao();
+}
+
+function iniciarVerificacao() {
+  clearInterval(intervaloPagamento);
+  intervaloPagamento = setInterval(() => {
+    if (!E.aguardar || pago()) return clearInterval(intervaloPagamento);
+    if (Date.now() - E.aguardar.desde > 30 * 60 * 1000) {
+      clearInterval(intervaloPagamento);
+      mostrarEstadoPagamento('erro', 'Ainda não recebemos a confirmação. Se já pagaste, carrega em “Já paguei, verificar”.');
+      return;
+    }
+    if (document.visibilityState === 'visible') verificarPagamento(false);
+  }, 6000);
+}
+
+let aVerificar = false;
+async function verificarPagamento(manual) {
+  if (aVerificar || pago()) return;
+  const tel = normalizarTelefone(E.telefone);
+  if (!tel) {
+    if (manual) telefoneDoFormulario();
+    return;
+  }
+  aVerificar = true;
+  try {
+    const r = await postar('/api/verificar', { sessao: E.sessao, telefone: tel, plano: E.plano });
+    if (r.pago) {
+      E.token = r.token;
+      E.planoPago = r.plano;
+      E.plano = r.plano;
+      E.aguardar = null;
+      guardar();
+      clearInterval(intervaloPagamento);
+      mostrarEstadoPagamento('');
+      toast('Pagamento confirmado! Obrigado.', 'ok');
+      await depoisDoPagamento();
+    } else if (r.motivo === 'usado' || r.motivo === 'plano_inferior') {
+      mostrarEstadoPagamento('erro', r.mensagem);
+    } else if (manual) {
+      mostrarEstadoPagamento('erro', 'Ainda não recebemos a confirmação deste número. Pode demorar 1 a 2 minutos. Confirma que o número é o mesmo com que pagaste.');
+    }
+  } catch (e) {
+    if (manual) mostrarEstadoPagamento('erro', e.message);
+  } finally {
+    aVerificar = false;
+  }
+}
+
+async function depoisDoPagamento() {
+  E.passo = 0;
+  guardar();
+  location.hash = '#criar';
+  await iaInicial();
+}
+
+// ======================================================================
+// IA (só com pagamento)
+// ======================================================================
+async function chamarIA(acao, dados = {}) {
+  const r = await postar('/api/ia', { token: E.token, acao, ...dados });
+  if (typeof r.usosRestantes === 'number') E.usosRestantes = r.usosRestantes;
+  return r;
+}
+
+function erroIA(e) {
+  if (e.codigo === 'token') return 'A tua sessão paga expirou (dura 7 dias). Fala connosco no WhatsApp e ajudamos.';
+  return e.message;
+}
+
+const ESPERA_IA = 'Pode levar até 40 segundos. Não feches esta página.';
+
+async function iaInicial() {
+  if (!pago() || E.iaInicial) return;
+  const temTexto = (E.texto || '').trim().length >= 50;
+  const importado = temTexto && (E.origem === 'melhorar' || !cvTemConteudo());
+  if (!importado && !cvTemConteudo()) {
+    toast('Preenche o teu CV e depois carrega em “Melhorar com IA”.');
+    return;
+  }
+  carregando(importado ? 'A IA está a organizar o teu CV…' : 'A IA está a melhorar o teu CV…', ESPERA_IA);
+  try {
+    const r = importado ? await chamarIA('organizar', { texto: E.texto }) : await chamarIA('melhorar', { cv: cvSemFoto() });
+    aplicarCV(r.cv);
+    E.iaInicial = true;
+    guardar();
+    toast('Pronto! Revê o teu CV passo a passo e corrige o que for preciso.', 'ok');
+  } catch (e) {
+    toast(erroIA(e), 'erro');
+  } finally {
+    carregando(false);
+    desenharFormulario();
+  }
+}
+
+function aplicarCV(novo) {
+  E.cvAnterior = JSON.parse(JSON.stringify(E.cv));
+  const foto = E.cv.pessoal.foto;
+  const base = cvVazio();
+  E.cv = { ...base, ...novo, pessoal: { ...base.pessoal, ...(novo.pessoal || {}), foto } };
+}
+
+async function melhorarComIA() {
+  if (!cvTemConteudo()) return toast('Preenche primeiro o teu CV.', 'erro');
+  if (E.usosRestantes === 0) return toast('Já usaste todos os pedidos à IA deste CV.', 'erro');
+  carregando('A IA está a melhorar o teu CV…', ESPERA_IA);
+  try {
+    const r = await chamarIA('melhorar', { cv: cvSemFoto() });
+    aplicarCV(r.cv);
+    E.iaInicial = true;
+    guardar();
+    toast('CV melhorado. Se preferires a versão anterior, carrega em “Desfazer IA”.', 'ok');
+  } catch (e) {
+    toast(erroIA(e), 'erro');
+  } finally {
+    carregando(false);
+    desenharFormulario();
+  }
+}
+
+async function atualizarUsos() {
+  if (!pago()) return;
+  try {
+    const r = await chamarIA('estado');
+    guardar();
+    if (location.hash === '#criar') $('#faixa-pago').innerHTML = htmlFaixaPago();
+    return r;
+  } catch { /* sem rede: não faz mal */ }
+}
+
+// ======================================================================
+// PDF
+// ======================================================================
+const nomeFicheiro = (prefixo) => `${prefixo}-${(E.cv.pessoal.nome || 'Ruqzora').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'Ruqzora'}.pdf`;
+
+async function descarregarCV() {
+  if (!pago()) return (location.hash = '#pagar');
+  carregando('A preparar o PDF…', 'Só um momento.');
+  try {
+    const n = await descarregarPDF(htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), { maxPaginas: planoInfo(E.planoPago).paginas, nomeFicheiro: nomeFicheiro('CV') });
+    toast(`PDF descarregado (${n} ${n === 1 ? 'página' : 'páginas'}). Procura-o na pasta “Transferências”.`, 'ok');
+  } catch (e) {
+    toast(e.message || 'Não foi possível criar o PDF.', 'erro');
+  } finally {
+    carregando(false);
+  }
+}
+
+// ======================================================================
+// Carta de candidatura
+// ======================================================================
+function dataHoje() {
+  const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const d = new Date();
+  const cidade = (E.cv.pessoal.localidade || '').split(',')[0].trim();
+  return `${cidade ? cidade + ', ' : ''}${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+function cartaParaHTML() {
+  const t = E.carta.texto || {};
+  return htmlCarta(E.cv, { ...t, empresa: E.carta.empresa }, { cor: E.cor, data: dataHoje() });
+}
+
+function desenharCarta() {
+  const c = E.carta;
+  const t = c.texto;
+  $('#formulario-carta').innerHTML = `
+    <h2>Carta de candidatura</h2>
+    <p>Indica a vaga e a empresa. A IA escreve a carta com base no teu CV, sem inventar nada.</p>
+    <label class="campo">Vaga<input type="text" data-carta="vaga" value="${esc(c.vaga)}" maxlength="150" placeholder="ex.: Assistente Administrativo"></label>
+    <label class="campo">Empresa<input type="text" data-carta="empresa" value="${esc(c.empresa)}" maxlength="150" placeholder="ex.: Banco X"></label>
+    <label class="campo">Algo a destacar? <small>(opcional)</small><textarea data-carta="notas" rows="3" maxlength="600" placeholder="ex.: vi o anúncio no jornal; tenho disponibilidade imediata">${esc(c.notas)}</textarea></label>
+    <div class="navegacao" style="flex-direction:column">
+      <button class="btn" data-acao-carta="gerar" ${E.usosRestantes === 0 ? 'disabled' : ''}>✨ ${t ? 'Escrever de novo com IA' : 'Escrever a carta com IA'}</button>
+    </div>
+    ${t ? `
+      <hr style="border:0;border-top:1px solid var(--linha);margin:20px 0 6px">
+      <h2>Rever a carta</h2>
+      <label class="campo">Assunto<input type="text" data-texto="assunto" value="${esc(t.assunto)}" maxlength="150"></label>
+      <label class="campo">Saudação<input type="text" data-texto="saudacao" value="${esc(t.saudacao)}" maxlength="100"></label>
+      <label class="campo">Texto <small>(deixa uma linha em branco entre parágrafos)</small><textarea data-texto="paragrafos" rows="14" maxlength="6000">${esc((t.paragrafos || []).join('\n\n'))}</textarea></label>
+      <label class="campo">Despedida<input type="text" data-texto="despedida" value="${esc(t.despedida)}" maxlength="100"></label>
+      <div class="navegacao" style="flex-direction:column">
+        <button class="btn" data-acao-carta="pdf">⬇️ Descarregar carta (PDF)</button>
+      </div>` : ''}
+    <div class="navegacao"><a class="btn btn-suave" href="#criar">← Voltar ao CV</a></div>`;
+  atualizarPreviaCarta();
+}
+
+function atualizarPreviaCarta() {
+  const html = cartaParaHTML();
+  const lateral = $('#previa-carta');
+  if (lateral.offsetParent) desenharPrevia(lateral, html, 1);
+  const janela = $('#janela-previa');
+  if (!janela.hidden && janela.dataset.modo === 'carta') desenharPrevia($('#previa-janela'), html, 1);
+}
+
+function aoEscreverCarta(ev) {
+  const el = ev.target;
+  if (el.dataset.carta) E.carta[el.dataset.carta] = el.value;
+  if (el.dataset.texto && E.carta.texto) {
+    E.carta.texto[el.dataset.texto] = el.dataset.texto === 'paragrafos' ? el.value.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean) : el.value;
+  }
+  guardar();
+  clearTimeout(aoEscreverCarta.t);
+  aoEscreverCarta.t = setTimeout(atualizarPreviaCarta, 300);
+}
+
+async function aoClicarCarta(ev) {
+  const b = ev.target.closest('[data-acao-carta]');
+  if (!b) return;
+  if (b.dataset.acaoCarta === 'gerar') {
+    if (!E.carta.vaga.trim() || !E.carta.empresa.trim()) return toast('Indica a vaga e a empresa.', 'erro');
+    carregando('A IA está a escrever a tua carta…', ESPERA_IA);
+    try {
+      const r = await chamarIA('carta', { cv: cvSemFoto(), vaga: E.carta.vaga, empresa: E.carta.empresa, notas: E.carta.notas });
+      E.carta.texto = r.carta;
+      guardar();
+      toast('Carta pronta. Revê o texto antes de descarregar.', 'ok');
+    } catch (e) {
+      toast(erroIA(e), 'erro');
+    } finally {
+      carregando(false);
+      desenharCarta();
+    }
+  } else if (b.dataset.acaoCarta === 'pdf') {
+    carregando('A preparar o PDF…');
+    try {
+      await descarregarPDF(cartaParaHTML(), { maxPaginas: 1, nomeFicheiro: nomeFicheiro('Carta') });
+      toast('Carta descarregada. Procura-a na pasta “Transferências”.', 'ok');
+    } catch (e) {
+      toast(e.message || 'Não foi possível criar o PDF.', 'erro');
+    } finally {
+      carregando(false);
+    }
+  }
+}
+
+// ======================================================================
+// Navegação entre ecrãs (#inicio, #criar, #melhorar, #pagar, #carta)
+// ======================================================================
+const ECRAS = ['inicio', 'criar', 'melhorar', 'pagar', 'carta'];
+
+function mostrarEcra() {
+  let rota = location.hash.slice(1) || 'inicio';
+  let ancora = null;
+  if (!ECRAS.includes(rota)) { ancora = rota; rota = 'inicio'; }
+  if (rota === 'carta' && !(pago() && planoInfo(E.planoPago).carta)) rota = pago() ? 'criar' : 'pagar';
+  if (rota === 'melhorar' && pago()) { toast('Este CV já está pago: continua a editá-lo aqui.'); rota = 'criar'; }
+  if (!pago() && (rota === 'criar' || rota === 'melhorar')) E.origem = rota;
+  guardar();
+
+  for (const id of ECRAS) $('#ecra-' + id).hidden = id !== rota;
+  fecharJanela();
+  if (rota === 'inicio') {
+    desenharExemplo();
+    if (ancora) document.getElementById(ancora)?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  } else {
+    window.scrollTo(0, 0);
+  }
+  if (rota === 'criar') desenharFormulario();
+  if (rota === 'melhorar') desenharMelhorar();
+  if (rota === 'pagar') desenharPagar();
+  if (rota === 'carta') desenharCarta();
+}
+
+function novoCV() {
+  const msg = pago()
+    ? 'Este CV já está pago. Se começares um novo, perdes o acesso a este (cada pagamento serve para um CV). Descarrega o PDF antes. Continuar?'
+    : 'Apagar o CV deste telemóvel e começar de novo?';
+  if (!confirm(msg)) return;
+  E = estadoNovo();
+  guardar();
+  location.hash = '#inicio';
+  mostrarEcra();
+}
+
+// ======================================================================
+// Arranque
+// ======================================================================
+async function carregarConfig() {
+  try {
+    const r = await fetch('/api/config');
+    if (r.ok) {
+      const c = await r.json();
+      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '' };
+    }
+  } catch { /* fica com os preços de base */ }
+  desenharPrecos();
+  atualizarWhatsApp();
+  if (location.hash === '#pagar') desenharPagar();
+}
+
+function ligarEventos() {
+  window.addEventListener('hashchange', mostrarEcra);
+  const f = $('#formulario');
+  f.addEventListener('input', aoEscrever);
+  f.addEventListener('change', (ev) => { aoMudarFicheiroFoto(ev); if (ev.target.tagName === 'SELECT') aoEscrever(ev); });
+  f.addEventListener('click', aoClicarFormulario);
+  $('#faixa-pago').addEventListener('click', aoClicarFormulario);
+  $('#btn-ver-previa').addEventListener('click', () => abrirJanela('cv'));
+  $('#btn-ver-carta').addEventListener('click', () => abrirJanela('carta'));
+  $('#btn-fechar-previa').addEventListener('click', fecharJanela);
+  $('#btn-meu-cv').addEventListener('click', () => { location.hash = '#criar'; });
+  $('#btn-novo-cv').addEventListener('click', novoCV);
+  $('#lista-precos').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-escolher-plano]');
+    if (!b) return;
+    if (!pago()) E.plano = b.dataset.escolherPlano;
+    guardar();
+    location.hash = cvTemConteudo() || E.texto ? '#pagar' : '#criar';
+  });
+
+  // melhorar
+  $('#texto-cv').addEventListener('input', (ev) => { E.texto = ev.target.value.slice(0, 20000); E.diagnostico = null; guardar(); });
+  $('#ficheiro-cv').addEventListener('change', async (ev) => {
+    const ficheiro = ev.target.files?.[0];
+    ev.target.value = '';
+    if (!ficheiro) return;
+    const estado = $('#estado-ficheiro');
+    estado.innerHTML = aviso('info', 'A ler o ficheiro…');
+    try {
+      const texto = await lerFicheiro(ficheiro);
+      E.texto = texto.slice(0, 20000);
+      E.diagnostico = null;
+      guardar();
+      $('#texto-cv').value = E.texto;
+      estado.innerHTML = aviso('ok', `Ficheiro lido: ${esc(ficheiro.name)}. Confirma o texto em baixo e carrega em “Ver diagnóstico grátis”.`);
+      desenharDiagnostico();
+    } catch (e) {
+      estado.innerHTML = aviso('erro', esc(e.message || 'Não foi possível ler o ficheiro.'));
+    }
+  });
+  $('#btn-diagnostico').addEventListener('click', pedirDiagnostico);
+
+  // pagar
+  $('#planos-escolha').addEventListener('change', (ev) => {
+    if (ev.target.name !== 'plano' || pago()) return;
+    E.plano = ev.target.value;
+    if (E.aguardar) E.aguardar.plano = E.plano;
+    guardar();
+    desenharPagar();
+  });
+  $('#telefone-pagamento').addEventListener('input', (ev) => { E.telefone = ev.target.value.trim(); guardar(); });
+  $('#btn-pagar').addEventListener('click', aoClicarPagar);
+  $('#btn-ja-paguei').addEventListener('click', () => verificarPagamento(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && E.aguardar && !pago()) verificarPagamento(false);
+  });
+
+  // carta
+  const fc = $('#formulario-carta');
+  fc.addEventListener('input', aoEscreverCarta);
+  fc.addEventListener('click', aoClicarCarta);
+
+  let larguraAntes = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === larguraAntes) return; // ignora o teclado a abrir/fechar
+    larguraAntes = window.innerWidth;
+    const rota = location.hash.slice(1);
+    if (rota === 'criar') agendarPrevia();
+    else if (rota === 'carta') atualizarPreviaCarta();
+    else desenharExemplo();
+  });
+}
+
+ligarEventos();
+desenharPrecos();
+atualizarTopo();
+mostrarEcra();
+carregarConfig();
+if (E.aguardar && !pago()) iniciarVerificacao();
+if (pago()) atualizarUsos();

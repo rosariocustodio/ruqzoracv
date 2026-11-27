@@ -1,0 +1,172 @@
+// Teste "de ponta a ponta" num navegador a sério (Playwright + Chromium), em ecrã de telemóvel.
+// Usa o servidor local com IA falsa. Uso: npm run test:e2e
+import { spawn } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { readFile, mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const PORTA = 8899;
+const BASE = `http://localhost:${PORTA}`;
+const PASTA = process.env.E2E_PASTA || 'tests/e2e/saida';
+await mkdir(PASTA, { recursive: true });
+
+const servidor = spawn(process.execPath, ['scripts/servidor-local.mjs', String(PORTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
+await new Promise((ok) => servidor.stdout.once('data', ok));
+
+async function pagar(orderId, telefone, produto) {
+  const corpo = JSON.stringify({ event: 'payment_confirmed', order_id: orderId, test: false, customer: { customer_phone: telefone }, product: { id: produto }, payment: { amount: 149, currency: 'MZN', method: 'mpesa' } });
+  const r = await fetch(`${BASE}/api/webhook`, { method: 'POST', headers: { 'x-escalepay-signature': createHmac('sha256', 'segredo-local').update(corpo).digest('hex') }, body: corpo });
+  assert.equal(r.status, 200);
+}
+
+function contarPaginasPDF(buf) {
+  return (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+}
+
+const navegador = await chromium.launch();
+const erros = [];
+let ok = 0;
+async function passo(nome, fn) {
+  try { await fn(); ok++; console.log('ok -', nome); } catch (e) { console.log('FALHOU -', nome, '\n', e); erros.push(nome); }
+}
+
+try {
+  // ---------------- Caminho A: criar do zero ----------------
+  const ctx = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => erros.push('erro JS: ' + e.message));
+  await p.goto(BASE);
+
+  await passo('página de vendas mostra título, preços e exemplo', async () => {
+    await p.waitForSelector('#lista-precos .preco');
+    assert.match(await p.textContent('h1'), /CV profissional/);
+    const precos = await p.$$eval('.preco .valor', (els) => els.map((e) => e.textContent));
+    assert.deepEqual(precos, ['149 MT', '199 MT', '249 MT']);
+    assert.ok(await p.$('#previa-exemplo .cv'));
+    assert.ok(await p.isVisible('[data-whatsapp]'));
+    await p.screenshot({ path: `${PASTA}/1-inicio.png`, fullPage: true });
+  });
+
+  await passo('criar do zero: preencher passos e ver pré-visualização com marca de água', async () => {
+    await p.click('text=Criar do zero');
+    await p.fill('[data-c="pessoal.nome"]', 'Ana <b>Teste</b>');
+    await p.fill('[data-c="pessoal.titulo"]', 'Vendedora');
+    await p.fill('[data-c="pessoal.telefone"]', '84 000 0001');
+    await p.click('text=Seguinte →');
+    await p.fill('[data-c="perfil"]', 'Trabalho em vendas ha 3 anos.');
+    await p.click('text=Seguinte →');
+    await p.click('text=+ Adicionar experiência');
+    await p.fill('[data-c="experiencias.0.cargo"]', 'Vendedora');
+    await p.fill('[data-c="experiencias.0.empresa"]', 'Loja Teste');
+    await p.fill('[data-c="experiencias.0.tarefas"]', 'atendia clientes\narrumava o stock');
+    for (let i = 0; i < 5; i++) await p.click('text=Seguinte →');
+    await p.click('text=Ver o meu CV');
+    await p.waitForSelector('#previa-janela .cv');
+    assert.ok(await p.$('#previa-janela .marca-agua'), 'tem marca de água');
+    const html = await p.innerHTML('#previa-janela .cv');
+    assert.ok(html.includes('Ana &lt;b&gt;Teste&lt;/b&gt;'), 'o nome foi escapado');
+    await p.screenshot({ path: `${PASTA}/2-previa.png` });
+    await p.click('#btn-fechar-previa');
+  });
+
+  await passo('pagar: link de checkout com utm_content e confirmação automática pelo webhook', async () => {
+    await p.click('text=Continuar para pagamento');
+    await p.waitForSelector('#planos-escolha .plano-op');
+    await p.fill('#telefone-pagamento', '84 000 0001');
+    const href = await p.getAttribute('#btn-pagar', 'href');
+    assert.match(href, /^https:\/\/checkout\.escalepay\.com\/1001\?utm_content=[A-Za-z0-9_-]{24}$/);
+    await p.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
+    const [popup] = await Promise.all([p.waitForEvent('popup'), p.click('#btn-pagar')]);
+    await popup.close();
+    await p.waitForSelector('#estado-pagamento .roda');
+    await p.screenshot({ path: `${PASTA}/3-pagar.png`, fullPage: true });
+    await pagar('PEDIDO-A', '258840000001', '1001');
+    await p.waitForSelector('#faixa-pago >> text=Pagamento confirmado', { timeout: 20000 });
+    await p.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
+    assert.equal(await p.inputValue('[data-c="pessoal.nome"]'), 'Ana <b>Teste</b>', 'a IA não mudou os contactos');
+    await p.click('text=Seguinte →');
+    assert.match(await p.inputValue('[data-c="perfil"]'), /melhorado pela IA/);
+    await p.screenshot({ path: `${PASTA}/4-pago.png`, fullPage: true });
+  });
+
+  await passo('PDF de 1 página: exatamente 1 página, sem página em branco', async () => {
+    const [download] = await Promise.all([p.waitForEvent('download'), p.click('#faixa-pago >> text=Descarregar PDF')]);
+    const caminho = `${PASTA}/cv.pdf`;
+    await download.saveAs(caminho);
+    assert.equal(contarPaginasPDF(await readFile(caminho)), 1);
+    assert.match(download.suggestedFilename(), /^CV-Ana-b-Teste-b\.pdf$/);
+  });
+
+  await passo('outra sessão não consegue usar o mesmo pagamento', async () => {
+    const r = await fetch(`${BASE}/api/verificar`, { method: 'POST', body: JSON.stringify({ sessao: 'outraSessaoQualquer1234', telefone: '840000001', plano: 'cv1' }) });
+    assert.equal((await r.json()).motivo, 'usado');
+  });
+  await ctx.close();
+
+  // ---------------- Caminho B: melhorar CV antigo (PDF) + carta ----------------
+  const ctx2 = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });
+  const q = await ctx2.newPage();
+  q.on('pageerror', (e) => erros.push('erro JS: ' + e.message));
+  // cria um PDF com texto para carregar
+  await q.setContent('<h1>Carlos Exemplo</h1><p>Telefone 84 000 0002</p><p>Experiencia: motorista na Empresa Y de 2018 a 2022, fazia entregas.</p><p>Formacao: 12 classe, Escola Z</p>');
+  const pdfAntigo = `${PASTA}/cv-antigo.pdf`;
+  await q.pdf({ path: pdfAntigo });
+
+  await q.goto(BASE);
+  await passo('melhorar: ler PDF, diagnóstico grátis', async () => {
+    await q.click('text=Melhorar o meu CV antigo');
+    await q.setInputFiles('#ficheiro-cv', pdfAntigo);
+    await q.waitForSelector('#estado-ficheiro .aviso.ok', { timeout: 20000 });
+    assert.match(await q.inputValue('#texto-cv'), /motorista/);
+    await q.click('#btn-diagnostico');
+    await q.waitForSelector('#resultado-diagnostico >> text=O teu diagnóstico grátis');
+    await q.screenshot({ path: `${PASTA}/5-diagnostico.png`, fullPage: true });
+  });
+
+  await passo('melhorar: pagar plano com carta, IA organiza, carta e PDF', async () => {
+    await q.click('text=Quero que a IA organize o meu CV');
+    await q.check('input[name=plano][value=carta]');
+    await q.fill('#telefone-pagamento', '+258 84 000 0002');
+    await pagar('PEDIDO-B', '840000002', '1003');
+    await q.click('#btn-ja-paguei');
+    await q.waitForSelector('#faixa-pago >> text=CV + Carta', { timeout: 20000 });
+    await q.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
+    assert.equal(await q.inputValue('[data-c="pessoal.nome"]'), 'Nome Importado');
+    await q.goto(BASE + '/#carta');
+    await q.fill('[data-carta="vaga"]', 'Motorista');
+    await q.fill('[data-carta="empresa"]', 'Empresa Exemplo');
+    await q.click('text=Escrever a carta com IA');
+    await q.waitForSelector('[data-texto="paragrafos"]', { timeout: 20000 });
+    const [download] = await Promise.all([q.waitForEvent('download'), q.click('text=Descarregar carta (PDF)')]);
+    await download.saveAs(`${PASTA}/carta.pdf`);
+    assert.equal(contarPaginasPDF(await readFile(`${PASTA}/carta.pdf`)), 1);
+    await q.screenshot({ path: `${PASTA}/6-carta.png`, fullPage: true });
+  });
+
+  await passo('CV longo no plano de 2 páginas gera exatamente 2 páginas', async () => {
+    await q.goto(BASE + '/#criar');
+    await q.evaluate(() => {
+      const e = JSON.parse(localStorage.getItem('ruqzora-cv:v1'));
+      const exp = { cargo: 'Motorista', empresa: 'Empresa Y', local: 'Maputo', inicio: '2018', fim: '2022', tarefas: ['Fiz entregas de mercadoria a clientes em várias zonas da cidade, com cuidado e pontualidade.', 'Verifiquei o estado da viatura antes de cada viagem.', 'Registei as entregas feitas no fim de cada dia.'] };
+      e.cv.experiencias = Array.from({ length: 8 }, () => exp);
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify(e));
+    });
+    await q.reload();
+    const [download] = await Promise.all([q.waitForEvent('download'), q.click('#faixa-pago >> text=Descarregar PDF')]);
+    await download.saveAs(`${PASTA}/cv-2pag.pdf`);
+    assert.equal(contarPaginasPDF(await readFile(`${PASTA}/cv-2pag.pdf`)), 2);
+  });
+  await ctx2.close();
+} finally {
+  await navegador.close();
+  servidor.kill();
+}
+
+console.log(`\n${ok} passos ok, ${erros.length} problemas`);
+if (erros.length) {
+  console.log(erros.join('\n'));
+  process.exit(1);
+}

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ruqzora CV — O teu CV profissional, feito com IA</title>
+  <meta name="description" content="Cria o teu CV do zero ou melhora o teu CV antigo com IA. Pagas por M-Pesa ou e-Mola e descarregas o PDF pronto a enviar.">
+  <meta property="og:title" content="Ruqzora CV — O teu CV profissional, feito com IA">
+  <meta property="og:description" content="Cria ou melhora o teu CV em minutos. Diagnóstico grátis do CV antigo. A partir de 149 MT.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='17' fill='white' text-anchor='middle'%3ECV%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/estilo.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <div class="contentor">
+      <a class="logo" href="#inicio">Ruqzora <span>CV</span></a>
+      <nav>
+        <a class="btn btn-suave btn-peq" href="#precos" data-ir-precos>Preços</a>
+        <button class="btn btn-suave btn-peq" id="btn-meu-cv" hidden>O meu CV</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- =================== PÁGINA DE VENDAS =================== -->
+    <section id="ecra-inicio" class="ecra-vendas">
+      <div class="heroi">
+        <div class="contentor heroi-grelha">
+          <div>
+            <h1>O teu CV profissional, pronto em minutos</h1>
+            <p class="sub">Cria o teu CV do zero ou melhora o teu CV antigo com a ajuda da IA. Pagas por M-Pesa ou e-Mola e descarregas o PDF pronto a enviar.</p>
+            <div class="acoes">
+              <a class="btn" href="#criar">Criar do zero</a>
+              <a class="btn btn-sec" href="#melhorar">Melhorar o meu CV antigo</a>
+            </div>
+            <p class="nota">Diagnóstico grátis do teu CV antigo. Só pagas quando quiseres que a IA organize tudo.</p>
+          </div>
+          <div class="exemplo">
+            <span class="etiqueta-exemplo">Exemplo</span>
+            <div class="previa" id="previa-exemplo" aria-label="CV de exemplo de uma pessoa fictícia"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="contentor">
+        <section class="seccao">
+          <h2>Como funciona</h2>
+          <ol class="passos">
+            <li><strong>Escreves ou carregas o teu CV.</strong><br>Preenches passo a passo, ou carregas o teu CV antigo (PDF, Word ou texto) e recebes um diagnóstico grátis.</li>
+            <li><strong>Pagas por M-Pesa ou e-Mola.</strong><br>Escolhes o plano e pagas numa página segura. O site confirma o pagamento sozinho.</li>
+            <li><strong>A IA melhora e tu descarregas.</strong><br>A IA organiza e melhora os textos, tu revês e descarregas o PDF em A4.</li>
+          </ol>
+        </section>
+
+        <section class="seccao">
+          <h2>O que a IA faz ao teu texto</h2>
+          <div class="antes-depois">
+            <div class="frase antes"><b>Antes</b>“trabalhei na loja, fazia atendimento dos clientes e tratava das vendas e do caixa”</div>
+            <div class="frase depois"><b>Depois</b>“Atendi clientes em loja, desde o aconselhamento até à finalização da venda, e fui responsável pelo caixa.”</div>
+          </div>
+          <p class="nota">A IA reescreve o que tu dizes, de forma profissional. Não inventa empresas, cargos, datas, números nem diplomas.</p>
+        </section>
+
+        <section class="seccao" id="precos">
+          <h2>Preços</h2>
+          <div class="precos" id="lista-precos"></div>
+          <div class="garantia"><strong>Garantia honesta:</strong> se não gostares, ajustamos sem custo pelo WhatsApp.</div>
+          <div class="acoes" style="margin-top:14px">
+            <a class="btn btn-whats" data-whatsapp hidden target="_blank" rel="noopener">Prefiro que façam por mim</a>
+          </div>
+          <p class="nota" data-whatsapp-nota hidden>Serviço feito à mão por uma pessoa da nossa equipa, com preço próprio. Combinamos tudo pelo WhatsApp.</p>
+        </section>
+
+        <section class="seccao faq">
+          <h2>Perguntas frequentes</h2>
+          <details><summary>Como pago?</summary><p>Por M-Pesa ou e-Mola, na página de pagamento segura da EscalePay. Antes de pagar, indicas o número com que vais pagar: é assim que o site reconhece o teu pagamento, normalmente em poucos segundos.</p></details>
+          <details><summary>Como recebo o CV?</summary><p>Logo a seguir ao pagamento, a IA organiza o teu CV, tu revês e carregas em “Descarregar PDF”. O ficheiro fica no teu telemóvel, pronto a enviar por e-mail ou WhatsApp.</p></details>
+          <details><summary>E se eu não gostar?</summary><p>Antes de descarregar podes editar tudo. Se mesmo assim não gostares, fala connosco pelo WhatsApp e ajustamos sem custo.</p></details>
+          <details><summary>Os meus dados ficam guardados?</summary><p>O teu CV fica guardado só no teu telemóvel (no navegador). Não guardamos o teu CV nos nossos servidores. Quando usas a IA, o texto é enviado ao serviço de IA da Google só para ser processado. Do pagamento guardamos apenas o número de telefone, o plano e a referência.</p></details>
+          <details><summary>A IA inventa experiência?</summary><p>Não. A IA só organiza e reescreve o que tu escreveste. Não inventa empresas, cargos, datas, números, diplomas nem resultados. Revê sempre o CV antes de o enviar.</p></details>
+          <details><summary>Paguei, mas o site não reconheceu. E agora?</summary><p>Carrega em “Já paguei, verificar” e confirma que escreveste o mesmo número com que pagaste. Se continuar, fala connosco pelo WhatsApp com esse número e a referência do pagamento.</p></details>
+        </section>
+      </div>
+    </section>
+
+    <!-- =================== CRIAR / EDITAR =================== -->
+    <section id="ecra-criar" class="ecra" hidden>
+      <div class="contentor editor">
+        <div>
+          <div id="faixa-pago"></div>
+          <div class="cartao" id="formulario"></div>
+        </div>
+        <div class="previa-lateral">
+          <div class="previa-caixa">
+            <div class="previa-cabeca"><span>Pré-visualização</span><span data-paginas></span></div>
+            <div class="previa" id="previa-lateral"></div>
+          </div>
+        </div>
+      </div>
+      <div class="barra-baixo so-telemovel">
+        <button class="btn btn-sec" id="btn-ver-previa">Ver o meu CV</button>
+      </div>
+    </section>
+
+    <!-- =================== MELHORAR CV ANTIGO =================== -->
+    <section id="ecra-melhorar" class="ecra" hidden>
+      <div class="contentor" style="max-width:720px">
+        <div class="cartao">
+          <h2>Melhorar o meu CV antigo</h2>
+          <p>Carrega o teu CV (PDF, Word .docx ou .txt) ou cola o texto. Primeiro recebes um diagnóstico <strong>grátis</strong>.</p>
+          <label class="ficheiro" id="zona-ficheiro">
+            <input type="file" id="ficheiro-cv" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+            <strong>📄 Escolher ficheiro</strong><br><span class="nota">PDF, .docx ou .txt (até 8 MB)</span>
+          </label>
+          <label class="campo" for="texto-cv">Ou cola aqui o texto do teu CV</label>
+          <textarea id="texto-cv" rows="10" placeholder="Nome, contactos, experiência, formação…"></textarea>
+          <div id="estado-ficheiro"></div>
+          <div class="navegacao">
+            <button class="btn" id="btn-diagnostico">Ver diagnóstico grátis</button>
+          </div>
+        </div>
+        <div class="cartao" id="resultado-diagnostico" hidden></div>
+      </div>
+    </section>
+
+    <!-- =================== PAGAR =================== -->
+    <section id="ecra-pagar" class="ecra" hidden>
+      <div class="contentor" style="max-width:640px">
+        <div class="cartao">
+          <h2>Escolhe o teu plano</h2>
+          <div class="planos-escolha" id="planos-escolha"></div>
+          <div id="aviso-paginas"></div>
+        </div>
+        <div class="cartao">
+          <h2>Pagar com M-Pesa ou e-Mola</h2>
+          <label class="campo" for="telefone-pagamento">Número com que vais pagar <small>(M-Pesa ou e-Mola)</small></label>
+          <input type="tel" id="telefone-pagamento" inputmode="tel" autocomplete="tel" placeholder="84 123 4567">
+          <p class="dica">Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.</p>
+          <div class="navegacao" style="flex-direction:column">
+            <a class="btn" id="btn-pagar" target="_blank" rel="noopener">Pagar</a>
+            <button class="btn btn-sec" id="btn-ja-paguei">Já paguei, verificar</button>
+          </div>
+          <div id="estado-pagamento"></div>
+        </div>
+        <div class="cartao">
+          <p style="margin:0 0 10px">Preferes que uma pessoa da nossa equipa faça o teu CV?</p>
+          <a class="btn btn-whats btn-bloco" data-whatsapp target="_blank" rel="noopener">Prefiro que façam por mim</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== CARTA =================== -->
+    <section id="ecra-carta" class="ecra" hidden>
+      <div class="contentor editor">
+        <div class="cartao" id="formulario-carta"></div>
+        <div class="previa-lateral">
+          <div class="previa-caixa">
+            <div class="previa-cabeca"><span>Carta</span></div>
+            <div class="previa" id="previa-carta"></div>
+          </div>
+        </div>
+      </div>
+      <div class="barra-baixo so-telemovel">
+        <button class="btn btn-sec" id="btn-ver-carta">Ver a carta</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="contentor">
+      <p><strong>Ruqzora CV</strong> · Moçambique</p>
+      <p>O teu CV fica guardado só neste telemóvel. <button class="ligacao" id="btn-novo-cv">Começar um CV novo</button></p>
+      <p><a data-whatsapp target="_blank" rel="noopener" hidden>Falar connosco no WhatsApp</a></p>
+    </div>
+  </footer>
+
+  <div class="janela" id="janela-previa" hidden>
+    <button class="btn btn-suave janela-fechar" style="background:#fff" id="btn-fechar-previa">✕ Fechar</button>
+    <div class="previa-caixa">
+      <div class="previa-cabeca"><span>Pré-visualização</span><span data-paginas></span></div>
+      <div class="previa" id="previa-janela"></div>
+    </div>
+  </div>
+
+  <div class="carregar" id="carregar" hidden>
+    <div><div class="roda"></div><strong id="carregar-texto">A trabalhar…</strong><p class="nota" id="carregar-sub"></p></div>
+  </div>
+</body>
+</html>

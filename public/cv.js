@@ -1,0 +1,264 @@
+// Ruqzora CV — desenho do CV (modelos Moderno e Clássico), paginação A4 e PDF.
+// A4 a 96 dpi = 794 × 1123 px. Todo o texto passa por esc() antes de ir para o HTML.
+
+export const A4_L = 794;
+export const A4_A = 1123;
+const MARGEM = 44; // margem de topo/fundo de cada página (px)
+
+export function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+const tem = (v) => String(v ?? '').trim() !== '';
+const periodo = (a, b) => [a, b].filter(tem).map(esc).join(' – ');
+const fotoSegura = (f) => (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : '');
+
+export const CORES = ['#1f4e79', '#0f766e', '#7c2d12', '#374151', '#6d28d9'];
+
+export function cvVazio() {
+  return {
+    pessoal: { nome: '', titulo: '', email: '', telefone: '', localidade: '', linkedin: '', foto: '' },
+    perfil: '',
+    experiencias: [],
+    formacao: [],
+    competencias: [],
+    idiomas: [],
+    extras: [],
+  };
+}
+
+function blocoExperiencias(cv) {
+  const itens = (cv.experiencias || []).filter((e) => tem(e.cargo) || tem(e.empresa));
+  if (!itens.length) return '';
+  return `<h2 class="cv-h">Experiência profissional</h2>` + itens.map((e) => `
+    <div class="cv-q cv-item">
+      <div class="cv-linha"><strong>${esc(e.cargo)}</strong><span class="cv-data">${periodo(e.inicio, e.fim)}</span></div>
+      <div class="cv-sub">${[e.empresa, e.local].filter(tem).map(esc).join(' · ')}</div>
+      ${(e.tarefas || []).filter(tem).length ? `<ul>${e.tarefas.filter(tem).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    </div>`).join('');
+}
+
+function blocoFormacao(cv) {
+  const itens = (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao));
+  if (!itens.length) return '';
+  return `<h2 class="cv-h">Formação académica</h2>` + itens.map((f) => `
+    <div class="cv-q cv-item">
+      <div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>
+      <div class="cv-sub">${[f.instituicao, f.local].filter(tem).map(esc).join(' · ')}</div>
+      ${tem(f.detalhes) ? `<p>${esc(f.detalhes)}</p>` : ''}
+    </div>`).join('');
+}
+
+function blocoExtras(cv) {
+  const itens = (cv.extras || []).filter((x) => tem(x.titulo));
+  if (!itens.length) return '';
+  return `<h2 class="cv-h">Cursos e outras atividades</h2>` + itens.map((x) => `
+    <div class="cv-q cv-item cv-extra">
+      <div class="cv-linha"><strong>${esc(x.titulo)}</strong><span class="cv-data">${esc(x.ano)}</span></div>
+      ${tem(x.entidade) ? `<div class="cv-sub">${esc(x.entidade)}</div>` : ''}
+      ${tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : ''}
+    </div>`).join('');
+}
+
+function blocoPerfil(cv) {
+  return tem(cv.perfil) ? `<h2 class="cv-h">Perfil profissional</h2><div class="cv-q"><p class="cv-perfil">${esc(cv.perfil)}</p></div>` : '';
+}
+
+function contactos(p) {
+  return [
+    ['Telefone', p.telefone],
+    ['E-mail', p.email],
+    ['Localidade', p.localidade],
+    ['LinkedIn', p.linkedin],
+  ].filter(([, v]) => tem(v));
+}
+
+function modeloModerno(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const comp = (cv.competencias || []).filter(tem);
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  return `
+  <div class="cv cv-moderno" style="--cor:${esc(cor)}">
+    <aside class="cv-lado cv-coluna">
+      ${foto ? `<div class="cv-q"><img class="cv-foto" src="${foto}" alt=""></div>` : ''}
+      ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${esc(v)}</div>`).join('')}</div>` : ''}
+      ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-chip">${esc(c)}</div>`).join('')}` : ''}
+      ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><strong>${esc(i.idioma)}</strong>${tem(i.nivel) ? ` — ${esc(i.nivel)}` : ''}</div>`).join('')}` : ''}
+    </aside>
+    <div class="cv-principal cv-coluna">
+      <header class="cv-q cv-topo">
+        <h1>${esc(p.nome) || 'O teu nome'}</h1>
+        ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+      </header>
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}
+    </div>
+  </div>`;
+}
+
+function modeloClassico(cv) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const comp = (cv.competencias || []).filter(tem);
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  return `
+  <div class="cv cv-classico">
+    <div class="cv-coluna">
+      <header class="cv-q cv-topo ${foto ? 'com-foto' : ''}">
+        ${foto ? `<img class="cv-foto" src="${foto}" alt="">` : ''}
+        <div>
+          <h1>${esc(p.nome) || 'O teu nome'}</h1>
+          ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+          <div class="cv-contactos">${contactos(p).map(([, v]) => esc(v)).join(' &nbsp;·&nbsp; ')}</div>
+        </div>
+      </header>
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}
+      ${comp.length ? `<h2 class="cv-h">Competências</h2><div class="cv-q"><p>${comp.map(esc).join(' · ')}</p></div>` : ''}
+      ${idi.length ? `<h2 class="cv-h">Idiomas</h2><div class="cv-q"><p>${idi.map((i) => `${esc(i.idioma)}${tem(i.nivel) ? ` (${esc(i.nivel)})` : ''}`).join(' · ')}</p></div>` : ''}
+      ${blocoExtras(cv)}
+    </div>
+  </div>`;
+}
+
+export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
+  return modelo === 'classico' ? modeloClassico(cv) : modeloModerno(cv, cor);
+}
+
+export function htmlCarta(cv, carta, { cor = CORES[0], data = '' } = {}) {
+  const p = cv.pessoal || {};
+  const c = carta || {};
+  return `
+  <div class="cv cv-carta" style="--cor:${esc(cor)}">
+    <div class="cv-coluna">
+      <header class="cv-q carta-topo">
+        <h1>${esc(p.nome)}</h1>
+        <div class="cv-contactos">${contactos(p).map(([, v]) => esc(v)).join(' &nbsp;·&nbsp; ')}</div>
+      </header>
+      <p class="cv-q carta-data">${esc(data)}</p>
+      ${tem(c.empresa) ? `<p class="cv-q">À atenção de: <strong>${esc(c.empresa)}</strong></p>` : ''}
+      ${tem(c.assunto) ? `<p class="cv-q"><strong>Assunto: ${esc(c.assunto.replace(/^assunto:\s*/i, ''))}</strong></p>` : ''}
+      ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
+      ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
+      ${tem(c.despedida) ? `<p class="cv-q carta-fim">${esc(c.despedida)}</p>` : ''}
+      <p class="cv-q carta-assinatura">${esc(p.nome)}</p>
+    </div>
+  </div>`;
+}
+
+// ---------------- paginação ----------------
+// Mede o CV real (794 px de largura) e:
+//  1) num plano de 1 página, encolhe um pouco a letra até caber;
+//  2) empurra para a página seguinte qualquer bloco que ficasse cortado ao meio;
+//  3) diz quantas páginas são — o PDF terá EXATAMENTE esse número (sem página em branco).
+
+function alturaConteudo(el) {
+  let max = 0;
+  for (const col of el.querySelectorAll('.cv-coluna')) {
+    const ultimo = col.lastElementChild;
+    if (ultimo) max = Math.max(max, ultimo.offsetTop + ultimo.offsetHeight);
+  }
+  return max + MARGEM;
+}
+
+function empurrarBlocos(el) {
+  for (const col of el.querySelectorAll('.cv-coluna')) {
+    const blocos = [...col.querySelectorAll(':scope > .cv-h, :scope > .cv-q, :scope > header')];
+    blocos.forEach((b, i) => {
+      const topo = b.offsetTop;
+      // um título deve ficar junto do bloco seguinte
+      const fim = b.classList.contains('cv-h') && blocos[i + 1] ? blocos[i + 1].offsetTop + Math.min(blocos[i + 1].offsetHeight, 60) : topo + b.offsetHeight;
+      const pagina = Math.floor(topo / A4_A);
+      const limite = (pagina + 1) * A4_A - MARGEM;
+      if (fim > limite && b.offsetHeight < A4_A - 2 * MARGEM) {
+        const alvo = (pagina + 1) * A4_A + MARGEM;
+        b.style.marginTop = `${alvo - topo + (parseFloat(getComputedStyle(b).marginTop) || 0)}px`;
+      }
+    });
+  }
+}
+
+/** Ajusta o elemento .cv para N páginas. Devolve { paginas, cabe }. */
+export function paginar(el, maxPaginas) {
+  el.style.setProperty('--escala', '1');
+  el.style.minHeight = '';
+  el.querySelectorAll('[style*="margin-top"]').forEach((b) => { b.style.marginTop = ''; });
+
+  if (maxPaginas === 1) {
+    let escala = 1;
+    while (alturaConteudo(el) > A4_A && escala > 0.8) {
+      escala = Math.round((escala - 0.03) * 100) / 100;
+      el.style.setProperty('--escala', String(escala));
+    }
+  }
+  empurrarBlocos(el);
+  const paginas = Math.max(1, Math.ceil((alturaConteudo(el) - 2) / A4_A));
+  el.style.minHeight = `${paginas * A4_A}px`;
+  el.style.height = `${paginas * A4_A}px`;
+  return { paginas, cabe: paginas <= maxPaginas };
+}
+
+// ---------------- PDF ----------------
+
+const carregados = {};
+export function carregarScript(src) {
+  if (!carregados[src]) {
+    carregados[src] = new Promise((ok, falha) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = ok;
+      s.onerror = () => { delete carregados[src]; falha(new Error('Não foi possível carregar ' + src + '. Verifica a internet.')); };
+      document.head.appendChild(s);
+    });
+  }
+  return carregados[src];
+}
+
+/**
+ * Gera e descarrega um PDF A4 a partir de HTML (.cv), com exatamente as
+ * páginas necessárias. Cada página é uma imagem de 794×1123 px.
+ */
+export async function descarregarPDF(html, { maxPaginas, nomeFicheiro }) {
+  await Promise.all([carregarScript('/vendor/html2canvas.min.js'), carregarScript('/vendor/jspdf.umd.min.js')]);
+  const palco = document.createElement('div');
+  palco.className = 'palco-pdf';
+  palco.innerHTML = html;
+  document.body.appendChild(palco);
+  try {
+    const el = palco.firstElementChild;
+    await esperarImagens(el);
+    const { paginas, cabe } = paginar(el, maxPaginas);
+    if (!cabe) throw new Error(`O teu documento tem ${paginas} páginas, mas o plano permite ${maxPaginas}. Encurta alguns textos e tenta de novo.`);
+
+    let canvas;
+    for (const escala of [2, 1.5, 1]) {
+      try {
+        canvas = await window.html2canvas(el, { scale: escala, width: A4_L, height: paginas * A4_A, windowWidth: A4_L, backgroundColor: '#ffffff', logging: false });
+        break;
+      } catch (e) {
+        if (escala === 1) throw e;
+      }
+    }
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+    const alturaPx = canvas.height / paginas;
+    for (let i = 0; i < paginas; i++) {
+      const pag = document.createElement('canvas');
+      pag.width = canvas.width;
+      pag.height = Math.round(alturaPx);
+      const ctx = pag.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, pag.width, pag.height);
+      ctx.drawImage(canvas, 0, Math.round(i * alturaPx), canvas.width, Math.round(alturaPx), 0, 0, pag.width, pag.height);
+      if (i > 0) pdf.addPage('a4', 'portrait');
+      pdf.addImage(pag.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+    }
+    pdf.save(nomeFicheiro);
+    return paginas;
+  } finally {
+    palco.remove();
+  }
+}
+
+function esperarImagens(el) {
+  return Promise.all([...el.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+}
