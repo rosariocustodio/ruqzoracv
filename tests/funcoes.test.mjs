@@ -1,0 +1,208 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { preparar, evento, pedidoWebhook, post, lerResposta, SEGREDO } from './ajuda.mjs';
+import webhook from '../netlify/functions/webhook.mjs';
+import verificar from '../netlify/functions/verificar.mjs';
+import ia from '../netlify/functions/ia.mjs';
+import diagnostico from '../netlify/functions/diagnostico.mjs';
+import config from '../netlify/functions/config.mjs';
+import { normalizarTelefone } from '../netlify/lib/telefone.mjs';
+import { criarToken, lerToken } from '../netlify/lib/seguranca.mjs';
+
+const SESSAO_A = 'sessaoAAAAAAAAAAAAAAAA';
+const SESSAO_B = 'sessaoBBBBBBBBBBBBBBBB';
+let chamadasGemini;
+beforeEach(() => { chamadasGemini = preparar(); });
+
+// ---------- normalização do telefone ----------
+test('telefone: normaliza Moçambique, Angola e formatos com símbolos', () => {
+  assert.equal(normalizarTelefone('84 000 0001'), '258840000001');
+  assert.equal(normalizarTelefone('+258 84-000-0001'), '258840000001');
+  assert.equal(normalizarTelefone('00258840000001'), '258840000001');
+  assert.equal(normalizarTelefone('258840000001'), '258840000001');
+  assert.equal(normalizarTelefone('923 456 789'), '244923456789');
+  assert.equal(normalizarTelefone('(+244) 923456789'), '244923456789');
+  assert.equal(normalizarTelefone('123'), '');
+  assert.equal(normalizarTelefone(null), '');
+});
+
+// ---------- webhook ----------
+test('webhook: assinatura HMAC válida é aceite', async () => {
+  const res = await webhook(pedidoWebhook(evento()));
+  assert.equal(res.status, 200);
+  assert.deepEqual(await lerResposta(res), { ok: true, duplicado: false });
+});
+
+test('webhook: aceita o formato sha256=<hex> e o header X-Webhook-Secret', async () => {
+  const { createHmac } = await import('node:crypto');
+  const dados = evento();
+  const hex = createHmac('sha256', SEGREDO).update(JSON.stringify(dados)).digest('hex');
+  assert.equal((await webhook(pedidoWebhook(dados, { assinatura: 'sha256=' + hex }))).status, 200);
+  const res = await webhook(pedidoWebhook(evento({ order_id: 'ESC2' }), { assinatura: null, segredoTexto: SEGREDO }));
+  assert.equal(res.status, 200);
+});
+
+test('webhook: assinatura inválida ou em falta é recusada (401) e nada é registado', async () => {
+  assert.equal((await webhook(pedidoWebhook(evento(), { assinatura: 'abc123' }))).status, 401);
+  assert.equal((await webhook(pedidoWebhook(evento(), { assinatura: null }))).status, 401);
+  assert.equal((await webhook(pedidoWebhook(evento(), { assinatura: null, segredoTexto: 'errado' }))).status, 401);
+  const v = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
+  assert.equal(v.pago, false);
+});
+
+test('webhook: corpo alterado depois de assinado é recusado', async () => {
+  const { createHmac } = await import('node:crypto');
+  const original = JSON.stringify(evento());
+  const assinatura = createHmac('sha256', SEGREDO).update(original).digest('hex');
+  const alterado = original.replace('1001', '1003');
+  const req = new Request('http://local/api/webhook', { method: 'POST', headers: { 'x-escalepay-signature': assinatura }, body: alterado });
+  assert.equal((await webhook(req)).status, 401);
+});
+
+test('webhook: duplicados (mesmo order_id) são tratados uma só vez', async () => {
+  const r1 = await lerResposta(await webhook(pedidoWebhook(evento())));
+  const r2 = await lerResposta(await webhook(pedidoWebhook(evento())));
+  assert.equal(r1.duplicado, false);
+  assert.equal(r2.duplicado, true);
+});
+
+test('webhook: eventos de teste são ignorados, a não ser com ALLOW_TEST=1', async () => {
+  const r = await lerResposta(await webhook(pedidoWebhook(evento({ test: true }))));
+  assert.equal(r.ignorado, 'teste');
+  process.env.ALLOW_TEST = '1';
+  const r2 = await lerResposta(await webhook(pedidoWebhook(evento({ test: true }))));
+  assert.equal(r2.duplicado, false);
+});
+
+test('webhook: outros eventos e produtos desconhecidos são ignorados com 200', async () => {
+  const r = await webhook(pedidoWebhook(evento({ event: 'payment_refused' })));
+  assert.equal(r.status, 200);
+  assert.match((await lerResposta(r)).ignorado, /evento/);
+  const r2 = await lerResposta(await webhook(pedidoWebhook(evento({ product: { id: '999' } }))));
+  assert.equal(r2.ignorado, 'produto desconhecido');
+});
+
+// ---------- reclamar pagamento ----------
+test('verificar: sem pagamento → pago:false', async () => {
+  const r = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
+  assert.equal(r.pago, false);
+  assert.equal(r.motivo, 'nao_encontrado');
+});
+
+test('verificar: a sessão que paga recebe token; outra sessão não pode usar o mesmo pagamento', async () => {
+  await webhook(pedidoWebhook(evento()));
+  const a = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '84 000 0001', plano: 'cv1' })));
+  assert.equal(a.pago, true);
+  assert.equal(a.plano, 'cv1');
+  const t = lerToken(a.token);
+  assert.equal(t.sessao, SESSAO_A);
+  assert.equal(t.pedido, 'ESC20260530460582');
+
+  const b = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_B, telefone: '840000001', plano: 'cv1' })));
+  assert.equal(b.pago, false);
+  assert.equal(b.motivo, 'usado');
+
+  // A mesma sessão pode voltar a pedir (por ex. recarregou a página).
+  const a2 = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
+  assert.equal(a2.pago, true);
+});
+
+test('verificar: plano superior serve para plano inferior, mas não o contrário', async () => {
+  await webhook(pedidoWebhook(evento({ order_id: 'BARATO', product: { id: '1001' } })));
+  const r = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv2' })));
+  assert.equal(r.pago, false);
+  assert.equal(r.motivo, 'plano_inferior');
+
+  await webhook(pedidoWebhook(evento({ order_id: 'CARO', product: { id: '1003' } })));
+  const r2 = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv2' })));
+  assert.equal(r2.pago, true);
+  assert.equal(r2.plano, 'carta');
+});
+
+test('verificar: pagamentos com mais de 6 horas não contam', async () => {
+  const agoraReal = Date.now;
+  Date.now = () => agoraReal() - 7 * 60 * 60 * 1000;
+  try { await webhook(pedidoWebhook(evento())); } finally { Date.now = agoraReal; }
+  const r = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
+  assert.equal(r.pago, false);
+});
+
+test('verificar: dados inválidos dão 400', async () => {
+  assert.equal((await verificar(post('/api/verificar', { sessao: 'curta', telefone: '840000001', plano: 'cv1' }))).status, 400);
+  assert.equal((await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '12', plano: 'cv1' }))).status, 400);
+  assert.equal((await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'ouro' }))).status, 400);
+});
+
+// ---------- IA ----------
+test('IA: recusa sem token, com token falso ou expirado', async () => {
+  assert.equal((await ia(post('/api/ia', { acao: 'melhorar', cv: {} }))).status, 401);
+  assert.equal((await ia(post('/api/ia', { token: 'abc.def', acao: 'melhorar' }))).status, 401);
+  const bom = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' });
+  const [corpo] = bom.split('.');
+  assert.equal((await ia(post('/api/ia', { token: corpo + '.' + '0'.repeat(64), acao: 'estado' }))).status, 401);
+  const velho = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 8 * 24 * 3600 * 1000);
+  assert.equal((await ia(post('/api/ia', { token: velho, acao: 'estado' }))).status, 401);
+  assert.equal(chamadasGemini.length, 0);
+});
+
+test('IA: com token funciona, conta usos e para aos 6', async () => {
+  const token = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' });
+  const cv = { pessoal: { nome: 'Ana', email: 'ana@x.co', foto: 'data:image/png;base64,AAAA' }, perfil: 'Trabalho bem.' };
+  for (let i = 1; i <= 6; i++) {
+    const r = await lerResposta(await ia(post('/api/ia', { token, acao: 'melhorar', cv })));
+    assert.equal(r.ok, true);
+    assert.equal(r.usosRestantes, 6 - i);
+    assert.equal(r.cv.pessoal.email, 'ana@x.co', 'contactos não podem ser mudados pela IA');
+  }
+  assert.equal((await ia(post('/api/ia', { token, acao: 'melhorar', cv }))).status, 429);
+  // a foto nunca é enviada ao Gemini
+  assert.ok(!JSON.stringify(chamadasGemini[0].corpo).includes('base64'));
+});
+
+test('IA: carta só no plano com carta', async () => {
+  const cv = { perfil: 'Contabilista.' };
+  const t1 = criarToken({ sessao: SESSAO_A, plano: 'cv2', pedido: 'P2' });
+  assert.equal((await ia(post('/api/ia', { token: t1, acao: 'carta', cv, vaga: 'Contabilista', empresa: 'Empresa X' }))).status, 403);
+  const t2 = criarToken({ sessao: SESSAO_A, plano: 'carta', pedido: 'P3' });
+  const r = await ia(post('/api/ia', { token: t2, acao: 'carta', cv, vaga: 'Contabilista', empresa: 'Empresa X' }));
+  assert.equal(r.status, 200);
+});
+
+test('IA: se o Gemini falhar, o uso não é gasto', async () => {
+  const { usarGeminiDeTeste } = await import('../netlify/lib/gemini.mjs');
+  usarGeminiDeTeste(async () => new Response('erro', { status: 500 }));
+  const token = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P9' });
+  const r = await lerResposta(await ia(post('/api/ia', { token, acao: 'melhorar', cv: { perfil: 'x' } })));
+  assert.equal(r.codigo, 'ia');
+  const e = await lerResposta(await ia(post('/api/ia', { token, acao: 'estado' })));
+  assert.equal(e.usosRestantes, 6);
+});
+
+test('IA: pedidos demasiado grandes são recusados (413)', async () => {
+  const token = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' });
+  const res = await ia(post('/api/ia', { token, acao: 'organizar', texto: 'a'.repeat(100 * 1024) }));
+  assert.equal(res.status, 413);
+});
+
+// ---------- diagnóstico grátis ----------
+test('diagnóstico: 2 por IP por dia, e o texto é cortado aos 12 000 caracteres', async () => {
+  const texto = 'Experiência em vendas e atendimento ao cliente. '.repeat(400);
+  const contexto = { ip: '41.1.2.3' };
+  for (let i = 0; i < 2; i++) {
+    const r = await lerResposta(await diagnostico(post('/api/diagnostico', { texto }), contexto));
+    assert.equal(r.ok, true);
+  }
+  assert.equal((await diagnostico(post('/api/diagnostico', { texto }), contexto)).status, 429);
+  assert.equal((await diagnostico(post('/api/diagnostico', { texto }), { ip: '41.9.9.9' })).status, 200);
+  const enviado = chamadasGemini[0].corpo.contents[0].parts[0].text;
+  assert.ok(enviado.length < 12100);
+});
+
+// ---------- config ----------
+test('config: devolve preços e links sem segredos', async () => {
+  const r = await lerResposta(await config(new Request('http://local/api/config')));
+  assert.deepEqual(r.planos.map((p) => p.preco), [149, 199, 249]);
+  assert.equal(r.planos[0].checkout, 'https://checkout.escalepay.com/1001');
+  const texto = JSON.stringify(r);
+  for (const s of ['segredo', 'chave-falsa']) assert.ok(!texto.includes(s));
+});
