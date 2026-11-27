@@ -990,11 +990,24 @@ async function atualizarUsos() {
 // ======================================================================
 const nomeFicheiro = (prefixo) => `${prefixo}-${(E.cv.pessoal.nome || 'CVCerto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'CVCerto'}.pdf`;
 
+/** Pergunta ao servidor se o pagamento é verdadeiro (o telemóvel sozinho não chega). */
+async function confirmarPagamentoNoServidor() {
+  try {
+    return await postar('/api/validar', { token: E.token });
+  } catch (e) {
+    if (e.codigo === 'token') {
+      throw new Error('Não conseguimos confirmar o teu pagamento. Se já pagaste, fala connosco pelo WhatsApp.');
+    }
+    throw e;
+  }
+}
+
 async function descarregarCV() {
   if (!pago()) return (location.hash = '#pagar');
   carregando('A preparar o PDF…', 'Só um momento.');
   try {
-    const n = await descarregarPDF(htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), { maxPaginas: planoInfo(E.planoPago).paginas, nomeFicheiro: nomeFicheiro('CV') });
+    const v = await confirmarPagamentoNoServidor();
+    const n = await descarregarPDF(htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), { maxPaginas: v.paginas, nomeFicheiro: nomeFicheiro('CV') });
     toast(`PDF descarregado (${n} ${n === 1 ? 'página' : 'páginas'}). Procura-o na pasta “Transferências”.`, 'ok');
   } catch (e) {
     toast(e.message || 'Não foi possível criar o PDF.', 'erro');
@@ -1083,6 +1096,8 @@ async function aoClicarCarta(ev) {
   } else if (b.dataset.acaoCarta === 'pdf') {
     carregando('A preparar o PDF…');
     try {
+      const v = await confirmarPagamentoNoServidor();
+      if (!v.carta) throw new Error('A carta de candidatura só está incluída no plano CV + Carta.');
       await descarregarPDF(cartaParaHTML(), { maxPaginas: 1, nomeFicheiro: nomeFicheiro('Carta') });
       toast('Carta descarregada. Procura-a na pasta “Transferências”.', 'ok');
     } catch (e) {

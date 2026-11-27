@@ -217,3 +217,18 @@ test('evento: conta etapas conhecidas por dia e recusa as desconhecidas', async 
   const dia = new Date().toISOString().slice(0, 10);
   assert.equal(await obterLoja().lerNumero(`funil:${dia}:ver_cv`), 2);
 });
+
+// ---------- validar pagamento antes do PDF ----------
+test('validar: só um token assinado pelo servidor desbloqueia o PDF (até 30 dias)', async () => {
+  const { default: validar } = await import('../servidor/rotas/validar.mjs');
+  const bom = criarToken({ sessao: SESSAO_A, plano: 'cv2', pedido: 'P1' });
+  const r = await lerResposta(await validar(post('/api/validar', { token: bom })));
+  assert.equal(r.ok, true);
+  assert.equal(r.paginas, 2);
+  assert.equal((await validar(post('/api/validar', { token: 'qualquer-coisa' }))).status, 401);
+  assert.equal((await validar(post('/api/validar', {}))).status, 401);
+  const antigo = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 20 * 24 * 3600 * 1000);
+  assert.equal((await validar(post('/api/validar', { token: antigo }))).status, 200, '20 dias depois ainda pode descarregar');
+  const velho = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 31 * 24 * 3600 * 1000);
+  assert.equal((await validar(post('/api/validar', { token: velho }))).status, 401);
+});

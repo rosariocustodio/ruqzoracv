@@ -8,7 +8,7 @@ explicar decisões em português simples (norma europeia/Moçambique, nunca port
 **Prioridade:** a v1 que funciona e recebe pagamentos. Ideias novas vão para `MELHORIAS.md` e só são implementadas quando o dono pedir.
 
 ## Arquitetura
-- **Alojamento:** Vercel (o Netlify suspendeu a conta do dono; o código Netlify antigo está no histórico git, commit 9b4671b). `vercel.json` → publica `public/` (`outputDirectory`), build `npm run build` (copia libs para `public/vendor/` + corre `npm test`; se os testes falharem, não publica), `maxDuration` 60 s nas funções. Plano Hobby da Vercel é não comercial: para vender, o dono deve passar a Pro.
+- **Alojamento:** Vercel (o Netlify suspendeu a conta do dono; o código Netlify antigo está no histórico git, commit 9b4671b). `vercel.json` → publica `public/` (`outputDirectory`), build `npm run build` (copia libs para `public/vendor/` + corre `npm test`, se os testes falharem não publica + `scripts/minificar.mjs`, que SÓ na Vercel (`VERCEL=1`) ou com `MINIFICAR=1` junta `public/app.js` e os seus imports num só ficheiro minificado (esbuild, ES2020) e minifica o CSS — nunca correr localmente sem copiar, porque reescreve os ficheiros), `maxDuration` 60 s nas funções. Plano Hobby da Vercel é não comercial: para vender, o dono deve passar a Pro.
 - **Frontend** (`public/`, sem framework): `index.html` (página de vendas + ecrãs `#criar #melhorar #pagar #carta`), `app.js` (estado, formulário, pagamento, IA), `assistente.js` ("Criar do zero" por perguntas com opções: uma pergunta por ecrã, sequência que muda com as respostas, `compilarCV()` converte respostas em CV sem IA e sem inventar nada; estado em `E.assist = {R, pos, ativo, fase}`; durante as perguntas o CV NÃO é mostrado nem ajustado à folha (nem no computador); no fim: fase `montar` (ecrã "A montar o teu CV…", onde corre `prepararCV`: modelo recomendado pela área via `modeloRecomendado()` + plano sugerido pelo nº de páginas) → `pronto` (resumo + botão "Ver o meu CV") → `revelado` (CV com marca de água, caixa "Desbloquear · preço" que vai direto a `#pagar`, galeria "Experimenta outros estilos"); frases de incentivo ao entrar em cada parte; ao sair para o formulário, `ativo=false` e o assistente deixa de mexer no CV), `cv.js` (5 modelos: Moderno, Executivo, Elegante, Minimalista, Clássico — lista em `MODELOS`; carta; paginação A4; PDF). No passo final do formulário há uma galeria com miniaturas do próprio CV em cada modelo, `estilo.css`.
   - O CV vive **só** no `localStorage` (`ruqzora-cv:v1`). Nenhum dado pessoal do CV é guardado no servidor. A foto nunca sai do navegador.
   - Bibliotecas servidas por nós (`public/vendor/`, geradas a partir de `node_modules` por `scripts/vendor.mjs`): html2canvas + jsPDF (PDF), pdf.js legacy (ler PDF), mammoth (ler .docx). Carregadas só quando são precisas.
@@ -19,6 +19,7 @@ explicar decisões em português simples (norma europeia/Moçambique, nunca port
   - `POST /api/verificar` — `{sessao, telefone, plano}`. Procura pagamentos desse telefone nas últimas 6 h, com plano ≥ pedido; reclama um (`pag:recl:<order_id>`, `SET NX`) e devolve token. A mesma sessão pode voltar a pedir o token; outra sessão não.
   - `POST /api/diagnostico` — grátis, 2 por IP/dia (IP guardado como hash), texto ≤ 12 000 caracteres.
   - `POST /api/evento` — `{etapa}` contador anónimo do percurso (`funil:<dia>:<etapa>`, 180 dias): `inicio_perguntas`, `fim_perguntas`, `ver_cv`, `ir_pagamento`, `clicou_pagar`, `pagou`; o navegador envia cada etapa uma vez por CV (`E.funil`).
+  - `POST /api/validar` — `{token}`: o navegador pergunta-o antes de gerar qualquer PDF (CV ou carta); aceita tokens até 30 dias; usa o plano devolvido pelo servidor (páginas/carta).
   - `POST /api/ia` — exige token. Ações `estado`, `organizar`, `melhorar`, `carta` (só plano carta). 6 usos por pagamento; um uso só conta se a IA responder bem. Na ação `melhorar` os contactos não podem ser mudados pela IA.
   - Funções de IA respondem em **streaming** (`respostaLonga`): mandam espaços enquanto esperam e o JSON no fim (a ligação não fica parada; vem do tempo do Netlify, que cortava aos 10 s). Erros dentro do stream chegam como `{erro, codigo}` com status 200.
 - **Código partilhado:** `servidor/`: `planos.mjs`, `telefone.mjs`, `seguranca.mjs` (HMAC, token), `http.mjs`, `loja.mjs` (Upstash Redis por REST, sem dependências + versão em memória para testes), `gemini.mjs`, `cv.mjs` (limpeza da resposta da IA + prompts).
@@ -28,6 +29,9 @@ explicar decisões em português simples (norma europeia/Moçambique, nunca port
 
 ## Variáveis de ambiente (só na Vercel)
 `GEMINI_API_KEY`, `GEMINI_MODEL`, `WEBHOOK_SECRET`, `APP_SECRET` (≥16, recomendado ≥32), `PRODUCT_CV1`, `PRODUCT_CV2`, `PRODUCT_CARTA`, `SUPPORT_WHATSAPP`, `ALLOW_TEST`.
+
+## Plano de trabalho
+Ver `PLANO.md` (partes combinadas com o dono, feitas uma a uma; marcar [x] quando concluídas).
 
 ## Regras do produto (não quebrar)
 - Planos: CV 1 página 149 MT, CV 2 páginas 199 MT, CV + Carta 249 MT (iguais aos produtos na EscalePay; definidos em `servidor/planos.mjs`). Plano superior serve para inferior.

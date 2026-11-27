@@ -185,6 +185,28 @@ try {
     await c.close();
   });
 
+  // ---------------- Segurança: um "pagamento" inventado no telemóvel não desbloqueia o PDF ----------------
+  await passo('token falso no navegador não permite descarregar o PDF limpo', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });
+    const pg = await c.newPage();
+    await c.addInitScript(() => {
+      if (sessionStorage.getItem('feito')) return;
+      sessionStorage.setItem('feito', '1');
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify({
+        sessao: 'sessaoFalsaAAAAAAAAAAAAA', origem: 'criar', token: 'inventado.123', planoPago: 'cv2', iaInicial: true, passo: 7,
+        cv: { pessoal: { nome: 'Esperto' }, perfil: 'Tentativa', experiencias: [], formacao: [], competencias: [], idiomas: [], extras: [] },
+      }));
+    });
+    let descarregou = false;
+    pg.on('download', () => { descarregou = true; });
+    await pg.goto(BASE + '/#criar');
+    await pg.click('#faixa-pago [data-acao="pdf"]');
+    await pg.waitForSelector('#toast >> text=Não conseguimos confirmar o teu pagamento');
+    await pg.waitForTimeout(800);
+    assert.equal(descarregou, false);
+    await c.close();
+  });
+
   // ---------------- Regressão: CV guardado numa versão antiga (sem assistente) ----------------
   await passo('quem tinha um CV guardado da versão antiga vê as perguntas em "Criar do zero"', async () => {
     const c = await navegador.newContext({ ...devices['Pixel 5'] });

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/vendor.mjs && npm test",
+    "build": "node scripts/vendor.mjs && npm test && node scripts/minificar.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "node tests/e2e/fluxos.mjs",
     "local": "node scripts/vendor.mjs && node scripts/servidor-local.mjs"
@@ -12,6 +12,7 @@
     "node": "22.x"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "html2canvas": "1.4.1",
     "jspdf": "4.2.1",
     "mammoth": "1.13.0",

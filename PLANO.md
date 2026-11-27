@@ -1,0 +1,40 @@
+# CVCerto — plano de trabalho (parte a parte, sem saltar nada)
+
+Lista combinada com o dono. Cada parte é feita, testada e mostrada antes de passar à seguinte.
+Legenda: [ ] por fazer · [~] em curso · [x] feito
+
+## Antes de lançar
+
+### Parte 1 — Segurança do pagamento e do código
+- [x] 1.1 Antes de gerar qualquer PDF (CV ou carta), o servidor confirma que o pagamento é válido (o telemóvel sozinho já não basta).
+- [x] 1.2 Na publicação, o código do site é comprimido e baralhado num só ficheiro (mais rápido em 3G e muito mais difícil de clonar e perceber).
+
+### Parte 2 — Pré-visualização à prova de captura de ecrã
+Nota honesta: nenhum site consegue bloquear o botão de captura do telemóvel. O objetivo é que a captura seja inútil.
+- [ ] 2.1 A pré-visualização sem pagamento passa a ser uma imagem de baixa resolução, com a marca de água gravada na imagem (não se apaga no navegador; ampliada ou impressa fica desfocada).
+- [ ] 2.2 Marca de água um pouco mais forte sobre o texto.
+- [ ] 2.3 Sem seleção/cópia de texto nem "guardar imagem" com toque longo na pré-visualização.
+
+### Parte 3 — CV com ar mais profissional (sem IA, sem custo)
+- [ ] 3.1 Perfil gerado pelas respostas com frases naturais (acabar com "Pontos fortes: …").
+- [ ] 3.2 Campos moçambicanos opcionais: data de nascimento, nacionalidade, estado civil, nº do BI.
+- [ ] 3.3 Secção "Referências" (opcional: nomes e contactos, ou "Disponíveis mediante solicitação").
+
+### Parte 4 — Validação com quem contrata
+- [ ] 4.1 Gerar PDFs de exemplo de perfis diferentes (motorista, contabilista, recém-formado, enfermeira) para o dono mostrar a pessoas de RH.
+- [ ] 4.2 Ajustar o que os recrutadores apontarem.
+
+### Parte 5 — Publicar e receber o primeiro pagamento (passos do LEIA-ME, feitos pelo dono)
+- [ ] 5.1 Vercel + Upstash (passos 2 e 2B).
+- [ ] 5.2 EscalePay (3 produtos), Gemini, variáveis, webhook (passos 3 a 6).
+- [ ] 5.3 Teste com 258840000001, teste real de 149 MT, tirar ALLOW_TEST (passos 7 a 9).
+
+## Depois do lançamento
+### Parte 6 — PDF feito no servidor
+- [ ] 6.1 O PDF final passa a ser criado no servidor só depois do pagamento: a versão limpa nunca chega ao telemóvel sem pagar (proteção completa contra cópia).
+- [ ] 6.2 PDF com texto verdadeiro (selecionável, mais leve e legível por sistemas de recrutamento).
+
+### Parte 7 — Mais vendas
+- [ ] 7.1 CV em inglês (plano extra) para ONGs e multinacionais.
+- [ ] 7.2 Analisar o contador do percurso (/api/evento) e ajustar onde as pessoas desistem.
+- [ ] 7.3 Ver também `MELHORIAS.md`.
