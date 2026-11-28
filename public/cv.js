@@ -17,13 +17,15 @@ export const CORES = ['#1e3a5f', '#0f4c45', '#334155', '#5b2333', '#3730a3'];
 
 export function cvVazio() {
   return {
-    pessoal: { nome: '', titulo: '', email: '', telefone: '', localidade: '', linkedin: '', foto: '' },
+    pessoal: { nome: '', titulo: '', email: '', telefone: '', localidade: '', linkedin: '', nascimento: '', nacionalidade: '', estadoCivil: '', bi: '', foto: '' },
     perfil: '',
     experiencias: [],
     formacao: [],
     competencias: [],
     idiomas: [],
     extras: [],
+    referencias: [],
+    referenciasDisponiveis: false,
   };
 }
 
@@ -64,6 +66,39 @@ function blocoPerfil(cv) {
   return tem(cv.perfil) ? `<h2 class="cv-h">Perfil profissional</h2><div class="cv-q"><p class="cv-perfil">${esc(cv.perfil)}</p></div>` : '';
 }
 
+/** Dados pessoais opcionais (comuns nos CVs de Moçambique e Angola). */
+function dadosPessoais(p) {
+  return [
+    ['Data de nascimento', p.nascimento],
+    ['Nacionalidade', p.nacionalidade],
+    ['Estado civil', p.estadoCivil],
+    ['BI', p.bi],
+  ].filter(([, v]) => tem(v));
+}
+
+function blocoDadosLateral(p) {
+  const d = dadosPessoais(p);
+  return d.length ? `<h3 class="cv-h">Dados pessoais</h3><div class="cv-q">${d.map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${esc(v)}</div>`).join('')}</div>` : '';
+}
+
+function linhaDados(p) {
+  const d = dadosPessoais(p);
+  return d.length ? `<div class="cv-dados">${d.map(([k, v]) => `${k}: ${esc(v)}`).join(' &nbsp;·&nbsp; ')}</div>` : '';
+}
+
+function blocoReferencias(cv, titulo = 'Referências') {
+  const refs = (cv.referencias || []).filter((r) => tem(r.nome));
+  if (refs.length) {
+    return `<h2 class="cv-h">${titulo}</h2>` + refs.map((r) => `
+      <div class="cv-q cv-item cv-ref">
+        <strong>${esc(r.nome)}</strong>
+        ${tem(r.cargo) || tem(r.empresa) ? `<div class="cv-sub">${[r.cargo, r.empresa].filter(tem).map(esc).join(' · ')}</div>` : ''}
+        ${tem(r.contacto) ? `<div>${valorContacto(r.contacto)}</div>` : ''}
+      </div>`).join('');
+  }
+  return cv.referenciasDisponiveis ? `<h2 class="cv-h">${titulo}</h2><div class="cv-q"><p>Disponíveis mediante solicitação.</p></div>` : '';
+}
+
 function contactos(p) {
   return [
     ['Telefone', p.telefone],
@@ -88,6 +123,7 @@ function modeloModerno(cv, cor) {
     <aside class="cv-lado cv-coluna">
       ${foto ? `<div class="cv-q"><img class="cv-foto" src="${foto}" alt=""></div>` : ''}
       ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${valorContacto(v)}</div>`).join('')}</div>` : ''}
+      ${blocoDadosLateral(p)}
       ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
       ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}
     </aside>
@@ -96,7 +132,7 @@ function modeloModerno(cv, cor) {
         <h1>${esc(p.nome) || 'O teu nome'}</h1>
         ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
       </header>
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
   </div>`;
 }
@@ -115,12 +151,13 @@ function modeloClassico(cv) {
           <h1>${esc(p.nome) || 'O teu nome'}</h1>
           ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
           <div class="cv-contactos">${contactos(p).map(([, v]) => esc(v)).join(' &nbsp;·&nbsp; ')}</div>
+          ${linhaDados(p)}
         </div>
       </header>
       ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}
       ${comp.length ? `<h2 class="cv-h">Competências</h2><div class="cv-q"><p>${comp.map(esc).join(' · ')}</p></div>` : ''}
       ${idi.length ? `<h2 class="cv-h">Idiomas</h2><div class="cv-q"><p>${idi.map((i) => `${esc(i.idioma)}${tem(i.nivel) ? ` (${esc(i.nivel)})` : ''}`).join(' · ')}</p></div>` : ''}
-      ${blocoExtras(cv)}
+      ${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
   </div>`;
 }
@@ -156,8 +193,8 @@ function modeloExecutivo(cv, cor) {
       ${foto ? `<img class="cv-foto" src="${foto}" alt="">` : ''}
     </header>
     <div class="ex-corpo">
-      <div class="cv-coluna ex-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}</div>
-      <aside class="cv-coluna ex-lado">${listasLaterais(cv)}${blocoExtras(cv)}</aside>
+      <div class="cv-coluna ex-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoReferencias(cv)}</div>
+      <aside class="cv-coluna ex-lado">${blocoDadosLateral(p)}${listasLaterais(cv)}${blocoExtras(cv)}</aside>
     </div>
   </div>`;
 }
@@ -184,6 +221,7 @@ function modeloMinimalista(cv, cor) {
           <h1>${esc(p.nome) || 'O teu nome'}</h1>
           ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
           <div class="cv-contactos">${contactos(p).map(([, v]) => valorContacto(v)).join('<span class="mi-sep">/</span>')}</div>
+          ${linhaDados(p)}
         </div>
         ${foto ? `<img class="cv-foto" src="${foto}" alt="">` : ''}
       </header>
@@ -194,6 +232,9 @@ function modeloMinimalista(cv, cor) {
       ${comp.length ? `<h2 class="cv-h">Competências</h2><div class="cv-q"><p>${comp.map(esc).join(' · ')}</p></div>` : ''}
       ${idi.length ? `<h2 class="cv-h">Idiomas</h2><div class="cv-q"><p>${idi.map((i) => `${esc(i.idioma)}${tem(i.nivel) ? ` (${esc(i.nivel)})` : ''}`).join(' · ')}</p></div>` : ''}
       ${extras.length ? `<h2 class="cv-h">Cursos e outras atividades</h2>${extras.map((x) => item(esc(x.ano), esc(x.titulo), esc(x.entidade), tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : '')).join('')}` : ''}
+      ${(cv.referencias || []).some((r) => tem(r.nome))
+        ? `<h2 class="cv-h">Referências</h2>${cv.referencias.filter((r) => tem(r.nome)).map((r) => item('', esc(r.nome), [r.cargo, r.empresa].filter(tem).map(esc).join(' · '), tem(r.contacto) ? `<div>${valorContacto(r.contacto)}</div>` : '')).join('')}`
+        : blocoReferencias(cv)}
     </div>
   </div>`;
 }
@@ -212,10 +253,11 @@ function modeloElegante(cv, cor) {
           ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
         </div>
       </header>
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
     <aside class="cv-coluna el-lado">
       ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${valorContacto(v)}</div>`).join('')}</div>` : ''}
+      ${blocoDadosLateral(p)}
       ${listasLaterais(cv)}
     </aside>
   </div>`;

@@ -46,14 +46,15 @@ test('assistente: o CV usa só as respostas (nada inventado)', () => {
   assert.equal(cv.formacao[0].curso, '12.ª classe (Letras)');
   assert.deepEqual(cv.idiomas.map((i) => i.idioma), ['Português', 'Sena']);
   assert.equal(cv.extras[0].titulo, 'Carta de condução (ligeiros)');
-  assert.match(cv.perfil, /experiência como operadora de caixa/);
-  assert.match(cv.perfil, /pontualidade e honestidade/);
-  assert.doesNotMatch(cv.perfil.replace('12.ª', ''), /\d/, 'o perfil não tem números inventados');
+  assert.match(cv.perfil, /^Tenho experiência como operadora de caixa, desde 2020\./);
+  assert.match(cv.perfil, /Sou uma pessoa pontual e honesta\./);
+  assert.doesNotMatch(cv.perfil, /Pontos fortes/);
+  assert.doesNotMatch(cv.perfil.replace('12.ª', '').replace('desde 2020', ''), /\d/, 'o perfil não tem números inventados');
 });
 
 test('assistente: sem experiência, o perfil fala do primeiro emprego', () => {
   const cv = compilarCV({ ...respostasNovas(), nivel: 'Licenciatura', curso: 'Gestão', anoForm: 'Ainda estou a estudar', temExp: 'Não', objetivo: 'Assistente administrativo' });
-  assert.match(cv.perfil, /^Estou a frequentar a Licenciatura em Gestão e procuro o meu primeiro emprego\./);
+  assert.match(cv.perfil, /^Estou a frequentar a Licenciatura em Gestão e procuro o meu primeiro emprego como assistente administrativo\./);
   assert.equal(cv.formacao[0].fim, 'A frequentar');
   assert.equal(cv.experiencias.length, 0);
 });
@@ -81,4 +82,33 @@ test('assistente: cidades e línguas do país do cliente (pelo IP)', () => {
   assert.ok(cidades(R).includes('Luanda'), 'depois de começar, a lista não muda de país');
   // cidade escrita à mão: não se adivinha o país
   assert.equal(compilarCV({ ...respostasNovas(), cidade: 'Joanesburgo' }).pessoal.localidade, 'Joanesburgo');
+});
+
+test('assistente: dados pessoais opcionais e referências', () => {
+  const R = {
+    ...respostasNovas(), nome: 'Carlos', genero: 'Masculino', nascimento: '05/07/1995', nacionalidade: 'Moçambicana', estadoCivil: 'Casado', bi: '',
+    temRef: 'Sim, quero indicar', refs: [{ nome: 'Eng. Paulo Sitoe', cargo: 'Chefe de armazém', contacto: '84 222 3333', mais: 'Sim' }, { nome: 'Dra. Rosa Cossa', mais: 'Não' }],
+  };
+  const cv = compilarCV(R);
+  assert.equal(cv.pessoal.nascimento, '05/07/1995');
+  assert.equal(cv.pessoal.estadoCivil, 'Casado');
+  assert.deepEqual(cv.referencias.map((r) => r.nome), ['Eng. Paulo Sitoe', 'Dra. Rosa Cossa']);
+  const s = ids(R);
+  assert.ok(s.includes('nascimento') && s.includes('bi'));
+  assert.ok(s.includes('refNome1'), 'segunda referência quando pede mais');
+  assert.ok(!s.includes('refNome2'), 'no máximo 2 referências');
+  // estado civil no género certo
+  assert.ok(PERGUNTAS.estadoCivil.opcoes({ genero: 'Feminino' }).includes('Solteira'));
+  // "mediante solicitação" não pergunta nomes
+  const R2 = { ...respostasNovas(), temRef: 'Disponíveis mediante solicitação' };
+  assert.ok(!ids(R2).includes('refNome0'));
+  assert.equal(compilarCV(R2).referenciasDisponiveis, true);
+  // data de nascimento: só formatos válidos
+  assert.equal(PERGUNTAS.nascimento.valida('12/03/1998'), '');
+  assert.notEqual(PERGUNTAS.nascimento.valida('ontem'), '');
+});
+
+test('assistente: perfil natural só com qualidades do tipo "com …"', () => {
+  const cv = compilarCV({ ...respostasNovas(), fortes: ['Trabalho em equipa', 'Liderança'] });
+  assert.equal(cv.perfil, 'Sou uma pessoa com facilidade em trabalhar em equipa e com espírito de liderança.');
 });

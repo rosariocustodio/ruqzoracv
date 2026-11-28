@@ -16,9 +16,9 @@ Nota honesta: nenhum site consegue bloquear o botão de captura do telemóvel. O
 - [x] 2.3 Sem seleção/cópia de texto nem "guardar imagem" com toque longo na pré-visualização.
 
 ### Parte 3 — CV com ar mais profissional (sem IA, sem custo)
-- [ ] 3.1 Perfil gerado pelas respostas com frases naturais (acabar com "Pontos fortes: …").
-- [ ] 3.2 Campos moçambicanos opcionais: data de nascimento, nacionalidade, estado civil, nº do BI.
-- [ ] 3.3 Secção "Referências" (opcional: nomes e contactos, ou "Disponíveis mediante solicitação").
+- [x] 3.1 Perfil gerado pelas respostas com frases naturais (acabar com "Pontos fortes: …").
+- [x] 3.2 Campos moçambicanos opcionais: data de nascimento, nacionalidade, estado civil, nº do BI.
+- [x] 3.3 Secção "Referências" (opcional: nomes e contactos, ou "Disponíveis mediante solicitação").
 
 ### Parte 4 — Validação com quem contrata
 - [ ] 4.1 Gerar PDFs de exemplo de perfis diferentes (motorista, contabilista, recém-formado, enfermeira) para o dono mostrar a pessoas de RH.

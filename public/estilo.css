@@ -461,3 +461,11 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .previa-protegida .previa-imagem { display: block; width: 100%; height: 100%; pointer-events: none; }
 .previa-espera { position: absolute; inset: 0; display: grid; place-items: center; background: #fff; }
 .previa-espera .roda { width: 28px; height: 28px; }
+
+/* dados pessoais e referências no CV */
+.cv-dados { font-size: .86em; color: #6b7280; margin-top: 6px; }
+.cv-ref strong { color: #111827; }
+.cv-executivo .ex-lado .cv-contacto small { color: #6b7280; }
+.cv-executivo .ex-lado .cv-contacto { color: #374151; }
+.marcar { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--tinta); }
+.marcar input { width: 18px; height: 18px; accent-color: var(--marca); }

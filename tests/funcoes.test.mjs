@@ -239,3 +239,20 @@ test('config: devolve o país do visitante (cabeçalho da Vercel) e não deixa g
   assert.match(ao.headers.get('cache-control'), /private/);
   assert.equal((await lerResposta(await config(new Request('http://local/api/config')))).pais, '');
 });
+
+test('IA: ao melhorar, dados pessoais e referências do cliente ficam iguais', async () => {
+  const token = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P7' });
+  const cv = {
+    pessoal: { nome: 'Ana', nascimento: '12/03/1998', nacionalidade: 'Moçambicana', estadoCivil: 'Solteira', bi: '110100123456A' },
+    perfil: 'Vendedora.',
+    referencias: [{ nome: 'Dr. João Machava', cargo: 'Gerente', contacto: '84 111 2222' }],
+    referenciasDisponiveis: false,
+  };
+  const r = await lerResposta(await ia(post('/api/ia', { token, acao: 'melhorar', cv })));
+  assert.equal(r.ok, true);
+  assert.equal(r.cv.pessoal.nascimento, '12/03/1998');
+  assert.equal(r.cv.pessoal.bi, '110100123456A');
+  assert.equal(r.cv.referencias[0].nome, 'Dr. João Machava');
+  // o prompt pede à IA para não inventar estes dados
+  assert.match(chamadasGemini.at(-1).corpo.systemInstruction.parts[0].text, /referências: copia-os SÓ se estiverem nos dados/);
+});

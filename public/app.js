@@ -413,6 +413,7 @@ const PASSOS = [
   { id: 'competencias', titulo: 'Competências' },
   { id: 'idiomas', titulo: 'Idiomas' },
   { id: 'extras', titulo: 'Cursos e extras' },
+  { id: 'referencias', titulo: 'Referências' },
   { id: 'final', titulo: 'Modelo e finalizar' },
 ];
 
@@ -450,6 +451,17 @@ const LISTAS = {
     campos: [
       ['idioma', 'Idioma', 'ex.: Inglês'],
       ['nivel', 'Nível', '', 'nivel'],
+    ],
+  },
+  referencias: {
+    novo: () => ({ nome: '', cargo: '', empresa: '', contacto: '' }),
+    nome: (r) => r.nome || 'Nova referência',
+    botao: '+ Adicionar referência',
+    campos: [
+      ['nome', 'Nome', 'ex.: Dr. João Machava'],
+      ['cargo', 'Cargo', 'ex.: Gerente'],
+      ['empresa', 'Empresa / instituição', 'ex.: Supermercado Central'],
+      ['contacto', 'Contacto (telefone ou e-mail)', 'ex.: 84 123 4567'],
     ],
   },
   extras: {
@@ -512,6 +524,10 @@ function htmlPasso() {
           ${campoTexto('pessoal.email', 'E-mail', p.email, { tipo: 'email', ph: 'ex.: nome@gmail.com' })}
           ${campoTexto('pessoal.localidade', 'Cidade / país', p.localidade, { ph: 'ex.: Maputo, Moçambique' })}
           ${campoTexto('pessoal.linkedin', 'LinkedIn', p.linkedin, { ph: 'opcional', ajuda: '(opcional)' })}
+          ${campoTexto('pessoal.nascimento', 'Data de nascimento', p.nascimento, { ph: 'ex.: 12/03/1998', ajuda: '(opcional)' })}
+          ${campoTexto('pessoal.nacionalidade', 'Nacionalidade', p.nacionalidade, { ph: 'ex.: Moçambicana', ajuda: '(opcional)' })}
+          ${campoTexto('pessoal.estadoCivil', 'Estado civil', p.estadoCivil, { ph: 'ex.: Solteiro', ajuda: '(opcional)' })}
+          ${campoTexto('pessoal.bi', 'Nº do BI', p.bi, { ph: 'só se a vaga pedir', ajuda: '(opcional)' })}
         </div>
         <label class="campo">Foto <small>(opcional, aparece no modelo Moderno e no Clássico)</small></label>
         <div class="foto-campo">
@@ -532,6 +548,10 @@ function htmlPasso() {
       return htmlLista('idiomas');
     case 'extras':
       return `<p class="dica">Cursos, certificados, voluntariado, carta de condução… (opcional)</p>` + htmlLista('extras');
+    case 'referencias':
+      return `<p class="dica">Pessoas que podem falar bem do teu trabalho (pede-lhes autorização antes). Opcional.</p>
+        <label class="marcar"><input type="checkbox" data-c="referenciasDisponiveis" ${cv.referenciasDisponiveis ? 'checked' : ''}> Escrever só “Disponíveis mediante solicitação”</label>
+        ${htmlLista('referencias')}`;
     case 'final':
       return htmlFinal();
     default:
@@ -701,7 +721,7 @@ function definirCaminho(obj, caminho, valor) {
 function aoEscrever(ev) {
   const el = ev.target.closest('[data-c]');
   if (!el) return;
-  let valor = el.value;
+  let valor = el.type === 'checkbox' ? el.checked : el.value;
   if (el.dataset.tipo === 'linhas') valor = valor.split('\n').map((s) => s.trim()).filter(Boolean);
   if (el.dataset.tipo === 'lista') valor = valor.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean).slice(0, 25);
   definirCaminho(E.cv, el.dataset.c, valor);

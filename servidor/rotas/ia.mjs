@@ -47,6 +47,9 @@ export default async (req) => {
       tratar = (r) => {
         const novo = normalizarCV(r);
         novo.pessoal = { ...cv.pessoal, titulo: novo.pessoal.titulo || cv.pessoal.titulo };
+        // Referências são do cliente: a IA não as muda.
+        novo.referencias = cv.referencias;
+        novo.referenciasDisponiveis = cv.referenciasDisponiveis;
         return { cv: novo };
       };
     } else if (corpo.acao === 'carta') {

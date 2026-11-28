@@ -122,11 +122,32 @@ export function resumoCV(R) {
   if (idi) linhas.push(`${idi} ${idi === 1 ? 'idioma' : 'idiomas'}`);
   const extras = (R.cursos || []).length + (R.carta && R.carta !== 'Não tenho' ? 1 : 0);
   if (extras) linhas.push(`${extras} ${extras === 1 ? 'curso ou extra' : 'cursos e extras'}`);
+  const nRefs = referencias(R).length;
+  if (nRefs) linhas.push(`${nRefs} ${nRefs === 1 ? 'referência' : 'referências'}`);
+  else if (R.temRef === 'Disponíveis mediante solicitação') linhas.push('Referências mediante solicitação');
   return linhas;
 }
 
 export function respostasNovas() {
   return { exps: [], competencias: [], fortes: [], linguas: [], cursos: [] };
+}
+
+function ref(R, i) {
+  R.refs = R.refs || [];
+  while (R.refs.length <= i) R.refs.push({});
+  return R.refs[i];
+}
+
+function referencias(R) {
+  if (R.temRef !== 'Sim, quero indicar') return [];
+  const lista = [];
+  for (let i = 0; i < 2; i++) {
+    const r = (R.refs || [])[i];
+    if (!r) break;
+    if (r.nome) lista.push(r);
+    if (r.mais !== 'Sim') break;
+  }
+  return lista;
 }
 
 function exp(R, i) {
@@ -224,6 +245,26 @@ const P = {
   linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: (R) => [...(paisDe(R) === 'AO' ? LINGUAS_AO : LINGUAS_MZ), ...LINGUAS_ESTRANGEIRAS], get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
   carta: { tipo: 'opcoes', pergunta: () => 'Tens carta de condução?', opcoes: () => ['Não tenho', 'Ligeiros', 'Pesados', 'Motociclos'], get: (R) => R.carta, set: (R, v) => { R.carta = v; } },
   cursos: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Fizeste algum curso ou formação extra?', ajuda: 'Só os que fizeste mesmo.', saltar: 'Nenhum', opcoes: () => CURSOS, get: (R) => R.cursos, set: (R, v) => { R.cursos = v; } },
+  // --- dados pessoais opcionais (muito pedidos pelos empregadores em Moçambique e Angola)
+  nascimento: { tipo: 'texto', pergunta: () => 'Qual é a tua data de nascimento?', ajuda: 'Opcional, mas muitos empregadores pedem.', ph: 'ex.: 12/03/1998', saltar: 'Prefiro não pôr',
+    valida: (v) => (/^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$/.test(v) || /^\d{4}$/.test(v) ? '' : 'Escreve no formato dia/mês/ano (ex.: 12/03/1998).'),
+    get: (R) => R.nascimento, set: (R, v) => { R.nascimento = v.replace(/[.-]/g, '/'); } },
+  nacionalidade: { tipo: 'opcoes', outro: true, pergunta: () => 'Qual é a tua nacionalidade?', saltar: 'Prefiro não pôr',
+    opcoes: (R) => (paisDe(R) === 'AO' ? ['Angolana', 'Moçambicana'] : ['Moçambicana', 'Angolana']), get: (R) => R.nacionalidade, set: (R, v) => { R.nacionalidade = v; } },
+  estadoCivil: { tipo: 'opcoes', pergunta: () => 'Qual é o teu estado civil?', saltar: 'Prefiro não pôr',
+    opcoes: (R) => ['Solteiro(a)', 'Casado(a)', 'União de facto', 'Divorciado(a)', 'Viúvo(a)'].map((e) => noGenero(e, R.genero)), get: (R) => R.estadoCivil, set: (R, v) => { R.estadoCivil = v; } },
+  bi: { tipo: 'texto', pergunta: () => 'Queres pôr o número do teu BI?', ajuda: 'Só se a vaga o pedir. Se não, salta: é um dado pessoal sensível.', ph: 'ex.: 110100123456A', saltar: 'Não pôr o BI',
+    get: (R) => R.bi, set: (R, v) => { R.bi = v.toUpperCase(); } },
+  // --- referências
+  temRef: { tipo: 'opcoes', pergunta: () => 'Queres indicar referências?', ajuda: 'Pessoas que podem falar bem do teu trabalho (ex.: um antigo chefe ou professor).',
+    opcoes: () => ['Sim, quero indicar', 'Disponíveis mediante solicitação', 'Não incluir'], get: (R) => R.temRef, set: (R, v) => { R.temRef = v; } },
+  refNome: { tipo: 'texto', pergunta: (R, i) => (i === 0 ? 'Nome da pessoa de referência' : 'Nome da outra pessoa de referência'), ph: 'ex.: Dr. João Machava', obrigatorio: true,
+    get: (R, i) => ref(R, i).nome, set: (R, v, i) => { ref(R, i).nome = v; } },
+  refCargo: { tipo: 'texto', pergunta: (R, i) => `Que cargo tem ${ref(R, i).nome || 'essa pessoa'} e onde trabalha?`, ph: 'ex.: Gerente, Supermercado Central', saltar: 'Saltar',
+    get: (R, i) => ref(R, i).cargo, set: (R, v, i) => { ref(R, i).cargo = v; } },
+  refContacto: { tipo: 'texto', input: 'tel', pergunta: (R, i) => `Qual é o contacto de ${ref(R, i).nome || 'essa pessoa'}?`, ajuda: 'Telefone ou e-mail. Pede-lhe autorização antes de o pores no CV.', ph: (R) => `ex.: ${EXEMPLO_TEL[paisDe(R)]}`, saltar: 'Saltar',
+    get: (R, i) => ref(R, i).contacto, set: (R, v, i) => { ref(R, i).contacto = v; } },
+  refMais: { tipo: 'opcoes', pergunta: () => 'Queres acrescentar outra referência?', opcoes: () => ['Sim', 'Não'], get: (R, i) => ref(R, i).mais, set: (R, v, i) => { ref(R, i).mais = v; if (v === 'Sim') ref(R, i + 1); } },
   foto: { tipo: 'foto', pergunta: () => 'Queres pôr uma foto no CV?', ajuda: 'Uma foto de rosto, com fundo claro, fica melhor. É opcional.', saltar: 'Sem foto' },
   final: { tipo: 'fim' },
 };
@@ -237,7 +278,7 @@ export function sequencia(R) {
   const add = (id, i) => s.push({ id, i });
   ['nome', 'genero', 'area'].forEach((id) => add(id));
   add('objetivo');
-  ['telefone', 'email', 'cidade', 'nivel'].forEach((id) => add(id));
+  ['telefone', 'email', 'cidade', 'nascimento', 'nacionalidade', 'estadoCivil', 'bi', 'nivel'].forEach((id) => add(id));
   if (NIVEIS[R.nivel]?.seccao || NIVEIS[R.nivel]?.curso) add('curso');
   ['escola', 'anoForm', 'temExp'].forEach((id) => add(id));
   if (R.temExp === 'Sim') {
@@ -249,7 +290,15 @@ export function sequencia(R) {
       if ((R.exps || [])[i]?.mais !== 'Sim') break;
     }
   }
-  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos', 'foto', 'final'].forEach((id) => add(id));
+  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos', 'temRef'].forEach((id) => add(id));
+  if (R.temRef === 'Sim, quero indicar') {
+    for (let i = 0; i < 2; i++) {
+      ['refNome', 'refCargo', 'refContacto'].forEach((id) => add(id, i));
+      if (i < 1) add('refMais', i);
+      if ((R.refs || [])[i]?.mais !== 'Sim') break;
+    }
+  }
+  ['foto', 'final'].forEach((id) => add(id));
   return s;
 }
 
@@ -268,14 +317,32 @@ export function compilarCV(R, foto = '') {
   const pais = CIDADES_AO.includes(R.cidade) ? 'Angola' : CIDADES_MZ.includes(R.cidade) ? 'Moçambique' : '';
 
   const frases = [];
+  const artigoCurso = nivel ? `${nivel.artigo} ` : '';
   if (exps.length) {
-    frases.push(`Profissional com experiência como ${juntar([...new Set(exps.map((e) => minuscula(e.cargo)))])}.`);
-    if (cursoTexto) frases.push(`${estudando ? 'Estou a frequentar' : 'Concluí'} ${nivel ? nivel.artigo + ' ' : ''}${cursoTexto}.`);
+    // "Tenho experiência como motorista e ajudante de armazém, desde 2017."
+    const cargos = juntar([...new Set(exps.map((e) => minuscula(e.cargo)))]);
+    const anos = exps.map((e) => Number(e.inicio)).filter((n) => n > 1950);
+    const desde = exps.some((e) => e.atual === 'Sim') && anos.length ? `, desde ${Math.min(...anos)}` : '';
+    frases.push(`Tenho experiência como ${cargos}${desde}.`);
+    if (cursoTexto) frases.push(`${estudando ? 'Estou a frequentar' : 'Concluí'} ${artigoCurso}${cursoTexto}.`);
   } else if (cursoTexto) {
-    frases.push(`${estudando ? 'Estou a frequentar' : 'Concluí'} ${nivel ? nivel.artigo + ' ' : ''}${cursoTexto} e procuro o meu primeiro emprego.`);
+    frases.push(`${estudando ? 'Estou a frequentar' : 'Concluí'} ${artigoCurso}${cursoTexto} e procuro o meu primeiro emprego${R.objetivo ? ` como ${minuscula(R.objetivo)}` : ''}.`);
   }
-  if (R.objetivo) frases.push(`Procuro uma oportunidade como ${minuscula(R.objetivo)}.`);
-  if (R.fortes?.length) frases.push(`Pontos fortes: ${juntar(R.fortes.map(minuscula))}.`);
+  // "Sou uma pessoa pontual e responsável, com facilidade em trabalhar em equipa."
+  // ("pessoa" é feminino: os adjetivos concordam com ela, seja o CV de um homem ou de uma mulher.)
+  const QUALIDADES = {
+    Pontualidade: ['adj', 'pontual'], Organização: ['adj', 'organizada'], Responsabilidade: ['adj', 'responsável'], Honestidade: ['adj', 'honesta'],
+    'Boa comunicação': ['adj', 'comunicativa'], 'Trabalho em equipa': ['com', 'com facilidade em trabalhar em equipa'],
+    'Vontade de aprender': ['com', 'com muita vontade de aprender'], Liderança: ['com', 'com espírito de liderança'],
+  };
+  const fortes = (R.fortes || []).map((f) => QUALIDADES[f] || ['com', `com ${minuscula(f)}`]);
+  const adjetivos = fortes.filter(([t]) => t === 'adj').map(([, x]) => x);
+  const com = fortes.filter(([t]) => t === 'com').map(([, x]) => x);
+  if (adjetivos.length || com.length) {
+    frases.push(`Sou uma pessoa ${[adjetivos.length ? juntar(adjetivos) : '', juntar(com)].filter(Boolean).join(adjetivos.length ? ', ' : '')}.`);
+  }
+  if (R.objetivo && exps.length) frases.push(`Procuro uma oportunidade como ${minuscula(R.objetivo)}, onde possa aplicar a minha experiência e continuar a crescer.`);
+  else if (R.objetivo && !cursoTexto) frases.push(`Procuro uma oportunidade como ${minuscula(R.objetivo)}, onde possa aprender e crescer profissionalmente.`);
 
   const idiomas = [];
   if (R.portugues) idiomas.push({ idioma: 'Português', nivel: R.portugues });
@@ -294,6 +361,10 @@ export function compilarCV(R, foto = '') {
       telefone: R.telefone || '',
       localidade: R.cidade ? (pais ? `${R.cidade}, ${pais}` : R.cidade) : '',
       linkedin: '',
+      nascimento: R.nascimento || '',
+      nacionalidade: R.nacionalidade || '',
+      estadoCivil: R.estadoCivil || '',
+      bi: R.bi || '',
       foto,
     },
     perfil: frases.join(' '),
@@ -309,6 +380,8 @@ export function compilarCV(R, foto = '') {
     competencias: [...(R.competencias || [])],
     idiomas,
     extras,
+    referencias: referencias(R).map((r) => ({ nome: r.nome || '', cargo: r.cargo || '', empresa: '', contacto: r.contacto || '' })),
+    referenciasDisponiveis: R.temRef === 'Disponíveis mediante solicitação',
   };
 }
 
@@ -489,10 +562,11 @@ export function criarAssistente(ctx) {
 
   const SECCOES = {
     nome: 'Dados pessoais', genero: 'Dados pessoais', area: 'Objetivo', objetivo: 'Objetivo', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
+    nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',
     nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
     temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
     competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas',
-    carta: 'Extras', cursos: 'Extras', foto: 'Foto',
+    carta: 'Extras', cursos: 'Extras', temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências', foto: 'Foto',
   };
 
   function desenhar(novaCaixa) {
@@ -534,11 +608,13 @@ export function criarAssistente(ctx) {
     const INCENTIVO = {
       Objetivo: nome ? `Prazer, ${nome}! Agora, o trabalho que procuras.` : 'Agora, o trabalho que procuras.',
       Contactos: 'Boa escolha. Agora os teus contactos.',
-      Formação: 'Contactos guardados. Vamos à tua formação.',
+      'Mais sobre ti': 'Contactos guardados. Agora uns dados opcionais: podes saltar os que quiseres.',
+      Formação: 'Vamos à tua formação.',
       Experiência: 'Formação feita. Agora a parte mais importante: a tua experiência.',
       Competências: 'A parte mais difícil já está feita!',
       Idiomas: 'Estás quase lá.',
       Extras: 'Só mais uns detalhes.',
+      Referências: 'Quase no fim!',
       Foto: 'Última pergunta!',
     };
     const incentivo = posDentro === 0 && iSec > 0 ? INCENTIVO[SECCOES[passo.id]] : '';

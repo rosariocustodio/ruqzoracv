@@ -61,6 +61,11 @@ try {
     await responder('84 000 0001');
     await p.click('[data-saltar]'); // e-mail
     await escolher('Beira');
+    await responder('12/03/1998'); // data de nascimento
+    await escolher('Moçambicana');
+    assert.ok(await p.$('[data-escolha="Solteira"]'), 'estado civil no feminino');
+    await escolher('Solteira');
+    await p.click('[data-saltar]'); // BI
     await escolher('12.ª classe');
     await escolher('Letras');
     await p.click('[data-saltar]'); // escola
@@ -84,6 +89,11 @@ try {
     await p.click('[data-saltar]'); // outras línguas
     await escolher('Não tenho');
     await p.click('[data-saltar]'); // cursos
+    await escolher('Sim, quero indicar');
+    await responder('Dr. João Machava');
+    await responder('Gerente, Loja Central');
+    await responder('84 111 2222');
+    await escolher('Não'); // mais referências
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
     await p.click('[data-saltar]'); // foto
     // Durante as perguntas o CV não aparece (nem no computador)
@@ -134,6 +144,9 @@ try {
     assert.ok(html.includes('Ana &lt;b&gt;Teste&lt;/b&gt;'), 'o nome foi escapado');
     assert.ok(html.includes('Abria e fechava a loja'));
     assert.ok(html.includes('Operadora de caixa'));
+    assert.ok(html.includes('12/03/1998') && html.includes('Moçambicana'), 'dados pessoais no CV');
+    assert.ok(html.includes('Dr. João Machava') && html.includes('Referências'), 'referência no CV');
+    assert.doesNotMatch(html, /Pontos fortes/);
     await p.click('[data-fim="ver"]');
     await p.waitForSelector('#previa-janela canvas.previa-imagem');
     await p.screenshot({ path: `${PASTA}/2d-ecra-inteiro.png` });
