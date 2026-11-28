@@ -184,6 +184,10 @@ function desenharPrevia(alvo, html, maxPaginas, { marcaAgua = false, soPrimeira 
   const largura = Math.min(larguraUtil(alvo), A4_L);
   if (largura <= 0) return null;
   const escala = largura / A4_L;
+  // Antes do pagamento, o CV nunca fica como texto no ecrã: é transformado numa imagem
+  // de baixa resolução com a marca de água gravada (ver rasterizarPrevia).
+  if (marcaAgua) return rasterizarPrevia(alvo, html, maxPaginas, largura, soPrimeira);
+  alvo.classList.remove('previa-protegida');
   alvo.innerHTML = `<div class="escala" style="transform:scale(${escala})">${html}</div>`;
   const el = $('.cv', alvo);
   const r = paginar(el, maxPaginas);
@@ -194,8 +198,108 @@ function desenharPrevia(alvo, html, maxPaginas, { marcaAgua = false, soPrimeira 
   for (let i = 1; i < paginasVisiveis; i++) {
     extra.insertAdjacentHTML('beforeend', `<div class="quebra" style="top:${i * A4_A}px"><span>Página ${i + 1}</span></div>`);
   }
-  if (marcaAgua) alvo.insertAdjacentHTML('beforeend', marcaDeAgua());
   return r;
+}
+
+/** Ocupação da folha (0 a 1) da última página: útil para testes e ajustes. */
+function ocupacaoDaFolha(el, paginas) {
+  let fim = 0;
+  for (const col of el.querySelectorAll('.cv-coluna')) {
+    const u = col.lastElementChild;
+    if (u) fim = Math.max(fim, u.offsetTop + u.offsetHeight);
+  }
+  return (fim - (paginas - 1) * A4_A) / A4_A;
+}
+
+/**
+ * Pré-visualização protegida (antes do pagamento):
+ *  - o CV é montado fora do ecrã e convertido numa imagem com resolução só um pouco acima
+ *    do que o ecrã precisa (lê-se bem no telemóvel; ampliada ou impressa fica desfocada);
+ *  - a marca de água é desenhada DENTRO da imagem (não se apaga no navegador);
+ *  - é um <canvas>: sem texto para selecionar e sem "guardar imagem" no toque longo.
+ * Se a biblioteca não carregar (sem rede), mostra o CV com a marca de água por cima.
+ */
+function rasterizarPrevia(alvo, html, maxPaginas, largura, soPrimeira) {
+  const escala = largura / A4_L;
+  const palco = document.createElement('div');
+  palco.className = 'palco-pdf';
+  palco.innerHTML = html;
+  document.body.appendChild(palco);
+  const el = palco.firstElementChild;
+  const r = paginar(el, maxPaginas);
+  const paginas = soPrimeira ? 1 : r.paginas;
+  alvo.dataset.ocupacao = ocupacaoDaFolha(el, r.paginas).toFixed(3);
+  alvo.dataset.paginas = String(r.paginas);
+  alvo.classList.add('previa-protegida');
+  alvo.style.width = `${largura}px`;
+  alvo.style.height = `${paginas * A4_A * escala}px`;
+  alvo.innerHTML = '<div class="previa-espera"><div class="roda"></div></div>';
+  const versao = (alvo._versao = (alvo._versao || 0) + 1);
+  const resolucao = Math.min(1, (largura * 1.25) / A4_L); // ~25 % acima do tamanho mostrado
+
+  (async () => {
+    try {
+      await carregarScript('/vendor/html2canvas.min.js');
+      // Gera em tamanho normal e reduz numa imagem nova (pedir escala < 1 à biblioteca corta o CV).
+      const inteira = await window.html2canvas(el, { scale: 1, width: A4_L, height: paginas * A4_A, windowWidth: A4_L, backgroundColor: '#ffffff', logging: false });
+      if (alvo._versao !== versao) return; // entretanto foi pedida outra pré-visualização
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(A4_L * resolucao);
+      canvas.height = Math.round(paginas * A4_A * resolucao);
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(inteira, 0, 0, canvas.width, canvas.height);
+      gravarMarcaDeAgua(canvas, paginas);
+      canvas.className = 'previa-imagem';
+      canvas.setAttribute('aria-label', 'Pré-visualização do teu CV com marca de água');
+      alvo.replaceChildren(canvas);
+    } catch {
+      if (alvo._versao !== versao) return;
+      alvo.innerHTML = `<div class="escala" style="transform:scale(${escala})">${html}</div>`;
+      paginar($('.cv', alvo), maxPaginas);
+      alvo.insertAdjacentHTML('beforeend', marcaDeAgua());
+    } finally {
+      palco.remove();
+    }
+  })();
+  return r;
+}
+
+/** Desenha a marca de água dentro da imagem (linhas diagonais desencontradas) e as quebras de página. */
+function gravarMarcaDeAgua(canvas, paginas) {
+  const ctx = canvas.getContext('2d');
+  const k = canvas.width / A4_L;
+  const texto = 'CVCERTO · PRÉ-VISUALIZAÇÃO';
+  ctx.save();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.17)';
+  ctx.font = `600 ${Math.max(7, Math.round(13 * k))}px Helvetica, Arial, sans-serif`;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((-28 * Math.PI) / 180);
+  const passoX = ctx.measureText(texto).width + 46 * k;
+  const passoY = 62 * k;
+  const raio = Math.hypot(canvas.width, canvas.height);
+  for (let y = -raio, linha = 0; y < raio; y += passoY, linha++) {
+    for (let x = -raio - (linha % 2) * (passoX / 2); x < raio; x += passoX) ctx.fillText(texto, x, y);
+  }
+  ctx.restore();
+  for (let i = 1; i < paginas; i++) {
+    const y = Math.round(i * A4_A * k);
+    ctx.save();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.setLineDash([6 * k, 5 * k]);
+    ctx.lineWidth = Math.max(1, 2 * k);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#64748b';
+    ctx.font = `600 ${Math.round(15 * k)}px Arial`;
+    const rotulo = `Página ${i + 1}`;
+    const w = ctx.measureText(rotulo).width + 16 * k;
+    ctx.fillRect(canvas.width - w - 10 * k, y + 6 * k, w, 24 * k);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(rotulo, canvas.width - w - 2 * k, y + 23 * k);
+    ctx.restore();
+  }
 }
 
 let idMarca = 0;
@@ -438,7 +542,7 @@ function htmlPasso() {
 /** Desenha o CV do cliente em miniatura em cada modelo da galeria (só a 1.ª página). */
 function desenharMiniaturas() {
   for (const alvo of $$('[data-mini]')) {
-    desenharPrevia(alvo, htmlCV(E.cv, { modelo: alvo.dataset.mini, cor: E.cor }), paginasPermitidas(), { soPrimeira: true });
+    desenharPrevia(alvo, htmlCV(E.cv, { modelo: alvo.dataset.mini, cor: E.cor }), paginasPermitidas(), { soPrimeira: true, marcaAgua: !pago() });
   }
 }
 
@@ -1169,6 +1273,8 @@ async function carregarConfig() {
 
 function ligarEventos() {
   window.addEventListener('hashchange', mostrarEcra);
+  document.addEventListener('contextmenu', (ev) => { if (ev.target.closest?.('.previa-protegida')) ev.preventDefault(); });
+  document.addEventListener('dragstart', (ev) => { if (ev.target.closest?.('.previa-protegida')) ev.preventDefault(); });
   const f = $('#formulario');
   assistente.ligar(f);
   f.addEventListener('input', aoEscrever);

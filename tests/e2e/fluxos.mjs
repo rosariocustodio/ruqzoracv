@@ -94,30 +94,49 @@ try {
     assert.equal(await p.$('#previa-final .cv'), null, 'o CV ainda não deve estar visível');
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
     await p.click('[data-fim="revelar"]');
-    await p.waitForSelector('#previa-final .cv');
-    assert.ok(await p.$('#previa-final .marca-agua'), 'pré-visualização com marca de água');
+    // Antes do pagamento a pré-visualização é uma IMAGEM com a marca de água gravada:
+    // não há texto do CV no ecrã para copiar nem marca de água para apagar.
+    await p.waitForSelector('#previa-final canvas.previa-imagem');
+    assert.equal(await p.$('#previa-final .cv'), null, 'sem CV em texto antes de pagar');
+    assert.ok(!(await p.textContent('#previa-final')).includes('Operadora'), 'o texto do CV não está no ecrã');
+    assert.equal(await p.$eval('#previa-final', (e) => getComputedStyle(e).userSelect), 'none');
+    const tamanho = await p.$eval('#previa-final canvas', (c) => ({ w: c.width, mostrado: c.getBoundingClientRect().width }));
+    assert.ok(tamanho.w <= tamanho.mostrado * 1.3 + 1 && tamanho.w < 794, `imagem de baixa resolução (${tamanho.w}px para ${Math.round(tamanho.mostrado)}px no ecrã)`);
+    // A imagem tem o CV INTEIRO (não um bocado ampliado): no modelo Moderno, a barra lateral
+    // ocupa ~31 % da largura (250 de 794 px) e há marca de água gravada na zona branca.
+    const analise = await p.$eval('#previa-final canvas', (c) => {
+      const ctx = c.getContext('2d');
+      const y = Math.round(c.height * 0.6);
+      const linha = ctx.getImageData(0, y, c.width, 1).data;
+      let fimLateral = 0;
+      for (let x = 0; x < c.width; x++) { const [r, g, b] = [linha[x * 4], linha[x * 4 + 1], linha[x * 4 + 2]]; if (b > r + 25 && r < 120) fimLateral = x; }
+      const zona = ctx.getImageData(Math.round(c.width * 0.45), Math.round(c.height * 0.75), Math.round(c.width * 0.5), Math.round(c.height * 0.2)).data;
+      let cinzentos = 0;
+      for (let i = 0; i < zona.length; i += 4) if (zona[i] < 245 && zona[i] > 150) cinzentos++;
+      return { lateral: fimLateral / c.width, marca: cinzentos };
+    });
+    assert.ok(analise.lateral > 0.27 && analise.lateral < 0.36, `barra lateral devia ter ~31 % (tem ${Math.round(analise.lateral * 100)} %)`);
+    assert.ok(analise.marca > 50, 'a marca de água está gravada na imagem');
     assert.match(await p.textContent('.revelado-topo'), /Moderno/, 'modelo recomendado para vendas');
     assert.match(await p.textContent('.desbloquear'), /149/, 'plano de 1 página sugerido');
-    await p.waitForSelector('[data-mini="executivo"] .cv');
+    await p.waitForSelector('[data-mini="executivo"] canvas.previa-imagem');
+    assert.equal(await p.$('[data-mini] .cv'), null, 'miniaturas também protegidas antes de pagar');
     // CV com MUITO pouca informação (1 trabalho, 2 tarefas): o código ajusta letra e espaços
     // para a folha não ficar meio vazia. Num CV normal a ocupação passa dos 90 %.
-    const ocupacao = await p.evaluate(() => {
-      const cv = document.querySelector('#previa-final .cv');
-      let fim = 0;
-      for (const col of cv.querySelectorAll('.cv-coluna')) {
-        const u = col.lastElementChild;
-        if (u) fim = Math.max(fim, u.offsetTop + u.offsetHeight);
-      }
-      return fim / 1123;
-    });
+    const ocupacao = Number(await p.getAttribute('#previa-final', 'data-ocupacao'));
     assert.ok(ocupacao >= 0.72 && ocupacao <= 1, `a folha devia estar bem preenchida (ocupação ${Math.round(ocupacao * 100)} %)`);
     await p.screenshot({ path: `${PASTA}/2c-revelado.png`, fullPage: true });
-    await p.click('[data-fim="ver"]');
-    await p.waitForSelector('#previa-janela .cv');
-    const html = await p.innerHTML('#previa-janela .cv');
+    // O texto do cliente é sempre escapado ao montar o CV
+    const html = await p.evaluate(async () => {
+      const { htmlCV } = await import('/cv.js');
+      return htmlCV(JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv, { modelo: 'moderno' });
+    });
     assert.ok(html.includes('Ana &lt;b&gt;Teste&lt;/b&gt;'), 'o nome foi escapado');
     assert.ok(html.includes('Abria e fechava a loja'));
     assert.ok(html.includes('Operadora de caixa'));
+    await p.click('[data-fim="ver"]');
+    await p.waitForSelector('#previa-janela canvas.previa-imagem');
+    await p.screenshot({ path: `${PASTA}/2d-ecra-inteiro.png` });
     await p.click('#btn-fechar-previa');
     await p.click('.desbloquear [data-fim="pagar"]');
   });

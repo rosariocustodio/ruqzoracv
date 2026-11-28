@@ -11,9 +11,9 @@ Legenda: [ ] por fazer · [~] em curso · [x] feito
 
 ### Parte 2 — Pré-visualização à prova de captura de ecrã
 Nota honesta: nenhum site consegue bloquear o botão de captura do telemóvel. O objetivo é que a captura seja inútil.
-- [ ] 2.1 A pré-visualização sem pagamento passa a ser uma imagem de baixa resolução, com a marca de água gravada na imagem (não se apaga no navegador; ampliada ou impressa fica desfocada).
-- [ ] 2.2 Marca de água um pouco mais forte sobre o texto.
-- [ ] 2.3 Sem seleção/cópia de texto nem "guardar imagem" com toque longo na pré-visualização.
+- [x] 2.1 A pré-visualização sem pagamento passa a ser uma imagem de baixa resolução, com a marca de água gravada na imagem (não se apaga no navegador; ampliada ou impressa fica desfocada).
+- [x] 2.2 Marca de água um pouco mais forte sobre o texto.
+- [x] 2.3 Sem seleção/cópia de texto nem "guardar imagem" com toque longo na pré-visualização.
 
 ### Parte 3 — CV com ar mais profissional (sem IA, sem custo)
 - [ ] 3.1 Perfil gerado pelas respostas com frases naturais (acabar com "Pontos fortes: …").
