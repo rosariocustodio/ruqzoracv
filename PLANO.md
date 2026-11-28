@@ -38,3 +38,12 @@ Nota honesta: nenhum site consegue bloquear o botão de captura do telemóvel. O
 - [ ] 7.1 CV em inglês (plano extra) para ONGs e multinacionais.
 - [ ] 7.2 Analisar o contador do percurso (/api/evento) e ajustar onde as pessoas desistem.
 - [ ] 7.3 Ver também `MELHORIAS.md`.
+
+### Parte 8 — Expansão para outros países (a EscalePay aceita Kz, euros e pagamentos locais de Portugal, Angola, África do Sul e Brasil)
+Ordem recomendada: Moçambique → Angola → Portugal → Brasil / África do Sul.
+- [ ] 8.1 Base técnica: preços, moeda e produtos da EscalePay por país (ex.: `PRODUCT_CV1_AO`), escolhidos pelo país do visitante (já detetado pelo IP).
+- [ ] 8.2 Indicativo do telemóvel pelo país do cliente: Portugal (+351) e Angola (+244) têm ambos 9 dígitos a começar por 9 — hoje "9xx xxx xxx" é tratado como Angola.
+- [ ] 8.3 Angola: preços sugeridos 2.500 / 3.500 / 4.500 Kz (rever o câmbio a cada 3 meses); 3 produtos em Kz na EscalePay. Cidades e línguas já feitas.
+- [ ] 8.4 Portugal: preços sugeridos 4,90 € / 6,90 € / 9,90 €; cidades portuguesas; CV ao estilo português (sem BI); política de privacidade (RGPD) e termos; falar com contabilista sobre IVA de vendas digitais na UE.
+- [ ] 8.5 Brasil: versão em português do Brasil (textos e regras de CV); preços de partida R$ 14,90 / 19,90 / 29,90.
+- [ ] 8.6 África do Sul: versão em inglês (junta-se com 7.1); preços de partida R 39 / 59 / 79.
