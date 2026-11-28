@@ -1,7 +1,7 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
-import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais } from './assistente.js';
+import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia } from './assistente.js';
 import { ic } from './icones.js';
 
 // ======================================================================
@@ -704,7 +704,7 @@ function desenharFormulario() {
     <h2>${esc(titulo)}</h2>
     ${htmlPasso()}
     <div class="navegacao">
-      ${E.passo > 0 ? `<button class="btn btn-sec" data-acao="anterior">${ic('voltar')}Anterior</button>` : ''}
+      ${E.passo > 0 ? `<button class="btn btn-sec" data-acao="anterior">${ic('voltar')}Anterior</button>` : `<button class="btn btn-sec" data-acao="sair-formulario">${ic('voltar')}${!pago() && E.assist?.R?.nome ? 'Voltar ao meu CV' : 'Início'}</button>`}
       ${E.passo < PASSOS.length - 1 ? `<button class="btn" data-acao="seguinte">Seguinte${ic('seta')}</button>` : ''}
     </div>`;
   if (passo.id === 'final') requestAnimationFrame(desenharMiniaturas);
@@ -775,6 +775,18 @@ async function aoClicarFormulario(ev) {
     await melhorarComIA();
   } else if (acao === 'ia-inicial') {
     await iaInicial();
+  } else if (acao === 'sair-formulario') {
+    // 1.º passo do formulário: volta ao CV revelado (quem veio das perguntas) ou ao início
+    if (!pago() && E.assist?.R?.nome) {
+      E.assist.ativo = true;
+      E.assist.fase = 'revelado';
+      E.assist.pos = sequencia(E.assist.R).length - 1;
+      guardar();
+      desenharFormulario();
+      window.scrollTo(0, 0);
+    } else {
+      location.hash = '#inicio';
+    }
   } else if (acao === 'assistente') {
     if (!confirm('Vais voltar às perguntas. O que mudaste à mão neste formulário pode ser substituído pelas respostas. Continuar?')) return;
     E.assist.ativo = true;
@@ -1237,6 +1249,7 @@ async function aoClicarCarta(ev) {
 // ======================================================================
 const ECRAS = ['inicio', 'criar', 'melhorar', 'pagar', 'carta'];
 
+let rotaAtual = '';
 function mostrarEcra() {
   let rota = location.hash.slice(1) || 'inicio';
   let ancora = null;
@@ -1255,6 +1268,7 @@ function mostrarEcra() {
   } else {
     window.scrollTo(0, 0);
   }
+  rotaAtual = rota;
   if (rota === 'criar') desenharFormulario();
   if (rota === 'melhorar') desenharMelhorar();
   if (rota === 'pagar') desenharPagar();
@@ -1293,6 +1307,17 @@ async function carregarConfig() {
 
 function ligarEventos() {
   window.addEventListener('hashchange', mostrarEcra);
+  // Botão "voltar" do telemóvel durante as perguntas: volta à pergunta anterior em vez de sair
+  window.addEventListener('popstate', () => {
+    if (rotaAtual === 'criar' && location.hash === '#criar') assistente.aoVoltarNoTelemovel();
+  });
+  // Botões "voltar" no topo dos ecrãs
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-ir]');
+    if (!b) return;
+    if (b.dataset.ir === 'inicio') location.hash = '#inicio';
+    if (b.dataset.ir === 'voltar-pagar') location.hash = !pago() && E.origem === 'melhorar' && !cvTemConteudo() ? '#melhorar' : '#criar';
+  });
   document.addEventListener('contextmenu', (ev) => { if (ev.target.closest?.('.previa-protegida')) ev.preventDefault(); });
   document.addEventListener('dragstart', (ev) => { if (ev.target.closest?.('.previa-protegida')) ev.preventDefault(); });
   const f = $('#formulario');

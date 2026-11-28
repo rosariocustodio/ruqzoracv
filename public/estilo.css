@@ -469,3 +469,4 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .cv-executivo .ex-lado .cv-contacto { color: #374151; }
 .marcar { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--tinta); }
 .marcar input { width: 18px; height: 18px; accent-color: var(--marca); }
+.voltar-topo { margin: 0 0 8px -8px; }

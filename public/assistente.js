@@ -421,8 +421,15 @@ export function criarAssistente(ctx) {
       ctx.evento?.('fim_perguntas');
     }
     ctx.guardar();
+    try { history.pushState({ cvcerto: 'pergunta' }, '', location.hash || '#criar'); } catch { /* sem histórico: não faz mal */ }
     desenhar();
     caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** Botão "Voltar" no ecrã: usa o histórico (para ficar igual ao botão do telemóvel) quando existe. */
+  function voltarNoEcra() {
+    if (history.state?.cvcerto === 'pergunta') history.back(); // o popstate chama voltar()
+    else voltar();
   }
 
   function voltar() {
@@ -626,7 +633,7 @@ export function criarAssistente(ctx) {
       ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
       ${corpo}
       <div class="assist-nav">
-        ${A().pos > 0 ? `<button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar</button>` : '<span></span>'}
+        ${A().pos > 0 ? `<button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar</button>` : `<button class="btn btn-suave btn-peq" data-inicio>${ic('voltar')}Início</button>`}
         ${def.saltar ? `<button class="btn btn-suave btn-peq" data-saltar>${esc(def.saltar)}${ic('seta')}</button>` : ''}
       </div>
       <p class="assist-manual"><button class="ligacao" data-fim="editar">Prefiro preencher o formulário completo</button></p>`;
@@ -660,7 +667,8 @@ export function criarAssistente(ctx) {
       ctx.mudouCV();
       return avancar(passo);
     }
-    if (b.hasAttribute('data-voltar')) return voltar();
+    if (b.hasAttribute('data-voltar')) return voltarNoEcra();
+    if (b.hasAttribute('data-inicio')) { location.hash = '#inicio'; return; }
     if (b.dataset.alternar !== undefined) {
       const sel = [...(def.get(R, passo.i) || [])];
       const v = b.dataset.alternar;
@@ -722,5 +730,12 @@ export function criarAssistente(ctx) {
   }
   const ativo = () => Boolean(A()?.ativo) && caixa?.isConnected && caixa.querySelector('.assist-barra, .assist-fim, .montar');
 
-  return { desenhar, ligar };
+  /** Botão "voltar" do telemóvel: volta uma pergunta (só se já estávamos nas perguntas). */
+  function aoVoltarNoTelemovel() {
+    if (!A()?.ativo || !caixa?.isConnected || A().pos <= 0) return false;
+    voltar();
+    return true;
+  }
+
+  return { desenhar, ligar, aoVoltarNoTelemovel };
 }

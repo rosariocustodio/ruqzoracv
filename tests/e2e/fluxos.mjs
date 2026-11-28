@@ -217,6 +217,45 @@ try {
     await c.close();
   });
 
+  // ---------------- Voltar atrás em cada etapa (ecrã e botão do telemóvel) ----------------
+  await passo('cada etapa tem botão para voltar atrás, e o "voltar" do telemóvel volta à pergunta anterior', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'] });
+    const pg = await c.newPage();
+    await pg.goto(BASE);
+    await pg.click('.heroi >> text=Criar o meu CV');
+    const pergunta = () => pg.textContent('.assist-pergunta');
+    // 1.ª pergunta: "Início" leva à página inicial
+    await pg.click('[data-inicio]');
+    await pg.waitForSelector('#ecra-inicio:not([hidden])');
+    await pg.click('.heroi >> text=Criar o meu CV');
+    await pg.fill('#assist-texto', 'Rui Teste'); await pg.click('[data-continuar-texto]');
+    await pg.click('[data-escolha="Masculino"]');
+    assert.match(await pergunta(), /área/);
+    // botão "Voltar" no ecrã
+    await pg.click('[data-voltar]');
+    assert.match(await pergunta(), /masculino ou no feminino/);
+    await pg.click('[data-escolha="Masculino"]');
+    await pg.click('[data-escolha="vendas"]');
+    assert.match(await pergunta(), /Que trabalho procuras/);
+    // botão "voltar" do telemóvel: volta à pergunta anterior, sem sair do site
+    await pg.goBack();
+    await pg.waitForFunction(() => /área/.test(document.querySelector('.assist-pergunta')?.textContent || ''));
+    assert.ok(await pg.isVisible('#ecra-criar'));
+    await pg.goBack();
+    await pg.waitForFunction(() => /masculino ou no feminino/.test(document.querySelector('.assist-pergunta')?.textContent || ''));
+    // Formulário completo: 1.º passo tem "Voltar ao meu CV"/"Início"
+    await pg.click('[data-fim="editar"]');
+    await pg.waitForSelector('[data-acao="sair-formulario"]');
+    // Melhorar CV antigo e Pagamento têm "voltar" no topo
+    await pg.goto(BASE + '/#melhorar');
+    await pg.click('#ecra-melhorar [data-ir="inicio"]');
+    await pg.waitForSelector('#ecra-inicio:not([hidden])');
+    await pg.goto(BASE + '/#pagar');
+    await pg.click('#ecra-pagar [data-ir="voltar-pagar"]');
+    await pg.waitForSelector('#ecra-criar:not([hidden])');
+    await c.close();
+  });
+
   // ---------------- País pelo IP: um visitante de Angola só vê cidades angolanas ----------------
   await passo('visitante de Angola: cidades e exemplo de telefone de Angola, sem cidades moçambicanas', async () => {
     const c = await navegador.newContext({ ...devices['Pixel 5'], extraHTTPHeaders: { 'x-vercel-ip-country': 'AO' } });
