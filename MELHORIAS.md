@@ -25,7 +25,7 @@ Anotadas durante a construção da v1. Nenhuma está implementada. Escolhe as qu
 - Imagem de partilha (og:image) para os anúncios do Facebook/WhatsApp.
 - Pixel do Facebook/TikTok e eventos de conversão (com aviso de privacidade).
 - Domínio próprio (ex.: cvcerto.co.mz).
-- Versão para Angola: preços em Kz, produtos próprios na EscalePay, textos com ligeiras adaptações.
+- Versão para Angola: preços em Kz, produtos próprios na EscalePay, textos com ligeiras adaptações. (Já feito: cidades, línguas e exemplo de telefone de Angola para visitantes de Angola, pelo IP. Os preços ainda aparecem em MT.)
 - Cupões de desconto.
 
 ## Operação

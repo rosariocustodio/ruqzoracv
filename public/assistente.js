@@ -60,8 +60,18 @@ export const AREAS = {
 const COMPETENCIAS_GERAIS = ['Word', 'Excel', 'Internet e e-mail', 'Trabalho em equipa', 'Atendimento ao público'];
 const FORTES = ['Pontualidade', 'Organização', 'Trabalho em equipa', 'Boa comunicação', 'Responsabilidade', 'Vontade de aprender', 'Honestidade', 'Liderança'];
 const CIDADES_MZ = ['Maputo', 'Matola', 'Beira', 'Nampula', 'Quelimane', 'Tete', 'Chimoio', 'Pemba', 'Xai-Xai', 'Inhambane', 'Lichinga', 'Nacala'];
-const CIDADES_AO = ['Luanda', 'Benguela', 'Huambo', 'Lubango'];
-const LINGUAS = ['Changana', 'Ronga', 'Macua', 'Sena', 'Ndau', 'Chuwabo', 'Xitsua', 'Chope', 'Bitonga', 'Nhungue', 'Yao', 'Maconde', 'Francês', 'Espanhol', 'Kimbundu', 'Umbundu'];
+const CIDADES_AO = ['Luanda', 'Benguela', 'Lobito', 'Huambo', 'Lubango', 'Cabinda', 'Malanje', 'Namibe', 'Soyo', 'Uíge', 'Saurimo', 'Kuito'];
+const LINGUAS_MZ = ['Changana', 'Ronga', 'Macua', 'Sena', 'Ndau', 'Chuwabo', 'Xitsua', 'Chope', 'Bitonga', 'Nhungue', 'Yao', 'Maconde'];
+const LINGUAS_AO = ['Kimbundu', 'Umbundu', 'Kikongo', 'Tchokwe', 'Kwanyama', 'Nhaneca', 'Lingala'];
+const LINGUAS_ESTRANGEIRAS = ['Francês', 'Espanhol'];
+
+// País do cliente (vem do IP, pela Vercel). Moçambique é o mercado principal e o padrão.
+let PAIS = 'MZ';
+export function definirPais(p) {
+  PAIS = p === 'AO' ? 'AO' : 'MZ';
+}
+const paisDe = (R) => (R?.pais === 'AO' || R?.pais === 'MZ' ? R.pais : PAIS);
+const EXEMPLO_TEL = { MZ: '84 123 4567', AO: '923 456 789' };
 const CURSOS = ['Curso de Informática na Óptica do Utilizador', 'Curso de Excel', 'Curso de Inglês', 'Curso de Primeiros Socorros', 'Curso de Contabilidade', 'Curso de Atendimento ao Cliente', 'Curso de Empreendedorismo'];
 const SUGESTOES_CURSO = ['Gestão', 'Contabilidade', 'Informática', 'Administração Pública', 'Direito', 'Economia', 'Enfermagem', 'Engenharia Civil', 'Electricidade', 'Mecânica', 'Recursos Humanos', 'Ensino Básico'];
 
@@ -153,9 +163,9 @@ const P = {
     opcoes: (R) => (AREAS[R.area]?.cargos || []).map((c) => noGenero(c, R.genero)),
     get: (R) => R.objetivo, set: (R, v) => { R.objetivo = v; },
   },
-  telefone: { tipo: 'texto', input: 'tel', pergunta: () => 'Qual é o teu número de telemóvel?', ph: 'ex.: 84 123 4567', obrigatorio: true, valida: (v) => (v.replace(/\D/g, '').length >= 9 ? '' : 'Escreve o número completo (ex.: 84 123 4567).'), get: (R) => R.telefone, set: (R, v) => { R.telefone = v; } },
+  telefone: { tipo: 'texto', input: 'tel', pergunta: () => 'Qual é o teu número de telemóvel?', ph: (R) => `ex.: ${EXEMPLO_TEL[paisDe(R)]}`, obrigatorio: true, valida: (v, R) => (v.replace(/\D/g, '').length >= 9 ? '' : `Escreve o número completo (ex.: ${EXEMPLO_TEL[paisDe(R)]}).`), get: (R) => R.telefone, set: (R, v) => { R.telefone = v; R.pais = paisDe(R); } },
   email: { tipo: 'texto', input: 'email', valida: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Esse e-mail não parece certo. Confirma, ou carrega em “Não tenho e-mail”.'), pergunta: () => 'Qual é o teu e-mail?', ph: 'ex.: nome@gmail.com', saltar: 'Não tenho e-mail', get: (R) => R.email, set: (R, v) => { R.email = v; } },
-  cidade: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que cidade vives?', opcoes: () => [...CIDADES_MZ, ...CIDADES_AO], get: (R) => R.cidade, set: (R, v) => { R.cidade = v; } },
+  cidade: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que cidade vives?', opcoes: (R) => (paisDe(R) === 'AO' ? CIDADES_AO : CIDADES_MZ), get: (R) => R.cidade, set: (R, v) => { R.cidade = v; R.pais = paisDe(R); } },
   nivel: {
     tipo: 'opcoes', pergunta: () => 'Qual é o teu nível de estudos mais alto?', ajuda: 'Se ainda estás a estudar, escolhe o nível que estás a fazer.',
     opcoes: () => Object.keys(NIVEIS), outro: true, get: (R) => R.nivel, set: (R, v) => { R.nivel = v; },
@@ -211,12 +221,15 @@ const P = {
   fortes: { tipo: 'multi', max: 3, pergunta: () => 'Quais são os teus 3 pontos fortes?', opcoes: () => FORTES, get: (R) => R.fortes, set: (R, v) => { R.fortes = v; } },
   portugues: { tipo: 'opcoes', pergunta: () => 'Como é o teu Português?', opcoes: () => ['Nativo', 'Fluente', 'Intermédio', 'Básico'], get: (R) => R.portugues, set: (R, v) => { R.portugues = v; } },
   ingles: { tipo: 'opcoes', pergunta: () => 'E o teu Inglês?', opcoes: () => ['Não falo', 'Básico', 'Intermédio', 'Avançado', 'Fluente'], get: (R) => R.ingles, set: (R, v) => { R.ingles = v; } },
-  linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: () => LINGUAS, get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
+  linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: (R) => [...(paisDe(R) === 'AO' ? LINGUAS_AO : LINGUAS_MZ), ...LINGUAS_ESTRANGEIRAS], get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
   carta: { tipo: 'opcoes', pergunta: () => 'Tens carta de condução?', opcoes: () => ['Não tenho', 'Ligeiros', 'Pesados', 'Motociclos'], get: (R) => R.carta, set: (R, v) => { R.carta = v; } },
   cursos: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Fizeste algum curso ou formação extra?', ajuda: 'Só os que fizeste mesmo.', saltar: 'Nenhum', opcoes: () => CURSOS, get: (R) => R.cursos, set: (R, v) => { R.cursos = v; } },
   foto: { tipo: 'foto', pergunta: () => 'Queres pôr uma foto no CV?', ajuda: 'Uma foto de rosto, com fundo claro, fica melhor. É opcional.', saltar: 'Sem foto' },
   final: { tipo: 'fim' },
 };
+
+/** Só para testes. */
+export const PERGUNTAS = P;
 
 /** Lista de perguntas, que muda conforme as respostas (ex.: só pergunta pela experiência a quem já trabalhou). */
 export function sequencia(R) {
@@ -251,6 +264,7 @@ export function compilarCV(R, foto = '') {
   const nivel = NIVEIS[R.nivel];
   const estudando = R.anoForm === 'Ainda estou a estudar';
   const cursoTexto = R.nivel ? (nivel ? nivel.texto(R.curso) : R.nivel) : '';
+  // Só junta o país quando a cidade veio da lista; uma cidade escrita à mão pode ser de outro país.
   const pais = CIDADES_AO.includes(R.cidade) ? 'Angola' : CIDADES_MZ.includes(R.cidade) ? 'Moçambique' : '';
 
   const frases = [];
@@ -383,7 +397,7 @@ export function criarAssistente(ctx) {
     return `
       ${def.atalhos ? `<div class="op-grelha">${def.atalhos.map((a) => `<button class="op ${a === v ? 'ativa' : ''}" data-escolha="${esc(a)}"><span>${esc(a)}</span><i class="op-marca"></i></button>`).join('')}</div>` : ''}
       <div class="op-texto">
-        <input type="${def.input || 'text'}" id="assist-texto" maxlength="120" value="${esc(def.atalhos?.includes(v) ? '' : v)}" placeholder="${esc(def.ph || '')}" ${def.input === 'tel' ? 'inputmode="tel" autocomplete="tel"' : ''} ${def.input === 'email' ? 'autocomplete="email"' : ''}>
+        <input type="${def.input || 'text'}" id="assist-texto" maxlength="120" value="${esc(def.atalhos?.includes(v) ? '' : v)}" placeholder="${esc((typeof def.ph === 'function' ? def.ph(R) : def.ph) || '')}" ${def.input === 'tel' ? 'inputmode="tel" autocomplete="tel"' : ''} ${def.input === 'email' ? 'autocomplete="email"' : ''}>
         <button class="btn" data-continuar-texto aria-label="Continuar">${ic('seta')}</button>
       </div>`;
   }
@@ -561,7 +575,7 @@ export function criarAssistente(ctx) {
       if (!t && def.obrigatorio) return ctx.toast('Escreve a tua resposta para continuar.', 'erro');
       if (!t && !def.saltar && def.tipo !== 'opcoes') return ctx.toast('Escreve a tua resposta ou volta atrás.', 'erro');
       if (!t) return ctx.toast('Escreve a tua resposta ou escolhe uma opção.', 'erro');
-      const problema = def.valida?.(t);
+      const problema = def.valida?.(t, A().R);
       if (problema) return ctx.toast(problema, 'erro');
       return aplicar(t);
     }

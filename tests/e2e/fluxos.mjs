@@ -185,6 +185,26 @@ try {
     await c.close();
   });
 
+  // ---------------- País pelo IP: um visitante de Angola só vê cidades angolanas ----------------
+  await passo('visitante de Angola: cidades e exemplo de telefone de Angola, sem cidades moçambicanas', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'], extraHTTPHeaders: { 'x-vercel-ip-country': 'AO' } });
+    const pg = await c.newPage();
+    await pg.goto(BASE + '/#criar');
+    await pg.waitForTimeout(500); // deixa chegar o /api/config com o país
+    const r = async (t) => { await pg.fill('#assist-texto', t); await pg.click('[data-continuar-texto]'); };
+    await r('Joana Teste');
+    await pg.click('[data-escolha="Feminino"]');
+    await pg.click('[data-escolha="vendas"]');
+    await pg.click('[data-escolha="Vendedora"]');
+    assert.match(await pg.getAttribute('#assist-texto', 'placeholder'), /923/);
+    await r('923 456 789');
+    await pg.click('[data-saltar]');
+    assert.ok(await pg.$('[data-escolha="Luanda"]'), 'Luanda aparece');
+    assert.equal(await pg.$('[data-escolha="Maputo"]'), null, 'Maputo não aparece');
+    await pg.screenshot({ path: `${PASTA}/angola-cidades.png` });
+    await c.close();
+  });
+
   // ---------------- Segurança: um "pagamento" inventado no telemóvel não desbloqueia o PDF ----------------
   await passo('token falso no navegador não permite descarregar o PDF limpo', async () => {
     const c = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });

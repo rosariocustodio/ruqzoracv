@@ -1,7 +1,7 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
-import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado } from './assistente.js';
+import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais } from './assistente.js';
 import { ic } from './icones.js';
 
 // ======================================================================
@@ -19,7 +19,7 @@ const VANTAGENS = {
   carta: ['Tudo do CV de 2 páginas', 'Carta de candidatura escrita pela IA para a vaga e a empresa que indicares', 'Carta em PDF (A4)'],
 };
 
-let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '' };
+let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '' };
 let E = carregarEstado();
 
 function novaSessao() {
@@ -1156,7 +1156,10 @@ async function carregarConfig() {
     const r = await fetch('/api/config');
     if (r.ok) {
       const c = await r.json();
-      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '' };
+      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '' };
+      // Cidades, línguas e exemplos de telefone do país do cliente (pelo IP)
+      definirPais(c.pais);
+      $('#telefone-pagamento').placeholder = c.pais === 'AO' ? '923 456 789' : '84 123 4567';
     }
   } catch { /* fica com os preços de base */ }
   desenharPrecos();

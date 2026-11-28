@@ -1,8 +1,9 @@
-// GET /api/config → preços, links de checkout e WhatsApp (sem segredos).
+// GET /api/config → preços, links de checkout, WhatsApp e país do visitante (sem segredos).
+// O país vem do IP, dado pela Vercel no cabeçalho x-vercel-ip-country (não guardamos o IP).
 import { PLANOS, linkCheckout } from '../planos.mjs';
 import { json } from '../http.mjs';
 
-export default async () => {
+export default async (req) => {
   const planos = Object.values(PLANOS).map((p) => ({
     id: p.id,
     nome: p.nome,
@@ -12,5 +13,8 @@ export default async () => {
     checkout: linkCheckout(p.id),
   }));
   const whatsapp = String(process.env.SUPPORT_WHATSAPP || '').replace(/\D/g, '');
-  return json(200, { planos, whatsapp, moeda: 'MT' }, { 'cache-control': 'public, max-age=60' });
+  const cabecalho = String(req?.headers?.get('x-vercel-ip-country') || '').toUpperCase();
+  const pais = /^[A-Z]{2}$/.test(cabecalho) ? cabecalho : '';
+  // "private": a resposta muda conforme o país, por isso não pode ficar guardada para todos.
+  return json(200, { planos, whatsapp, moeda: 'MT', pais }, { 'cache-control': 'private, max-age=60', vary: 'x-vercel-ip-country' });
 };

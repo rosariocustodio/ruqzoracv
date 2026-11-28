@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sequencia, compilarCV, respostasNovas, noGenero } from '../public/assistente.js';
+import { sequencia, compilarCV, respostasNovas, noGenero, definirPais, PERGUNTAS } from '../public/assistente.js';
 
 const ids = (R) => sequencia(R).map((p) => p.id + (p.i !== undefined ? p.i : ''));
 
@@ -56,4 +56,29 @@ test('assistente: sem experiência, o perfil fala do primeiro emprego', () => {
   assert.match(cv.perfil, /^Estou a frequentar a Licenciatura em Gestão e procuro o meu primeiro emprego\./);
   assert.equal(cv.formacao[0].fim, 'A frequentar');
   assert.equal(cv.experiencias.length, 0);
+});
+
+test('assistente: cidades e línguas do país do cliente (pelo IP)', () => {
+  const cidades = (R) => PERGUNTAS.cidade.opcoes(R);
+  definirPais('MZ');
+  assert.ok(cidades({}).includes('Maputo'));
+  assert.ok(!cidades({}).includes('Luanda'), 'um moçambicano não vê cidades angolanas');
+  assert.ok(PERGUNTAS.linguas.opcoes({}).includes('Changana'));
+  assert.ok(!PERGUNTAS.linguas.opcoes({}).includes('Kimbundu'));
+  definirPais('AO');
+  assert.ok(cidades({}).includes('Luanda'));
+  assert.ok(!cidades({}).includes('Maputo'), 'um angolano não vê cidades moçambicanas');
+  assert.ok(PERGUNTAS.linguas.opcoes({}).includes('Kimbundu'));
+  assert.match(PERGUNTAS.telefone.ph({}), /923/);
+  definirPais('US'); // país desconhecido → Moçambique
+  assert.ok(cidades({}).includes('Maputo'));
+  // o país fica guardado nas respostas quando o cliente responde
+  definirPais('AO');
+  const R = { ...respostasNovas() };
+  PERGUNTAS.cidade.set(R, 'Luanda');
+  definirPais('MZ');
+  assert.equal(compilarCV(R).pessoal.localidade, 'Luanda, Angola');
+  assert.ok(cidades(R).includes('Luanda'), 'depois de começar, a lista não muda de país');
+  // cidade escrita à mão: não se adivinha o país
+  assert.equal(compilarCV({ ...respostasNovas(), cidade: 'Joanesburgo' }).pessoal.localidade, 'Joanesburgo');
 });

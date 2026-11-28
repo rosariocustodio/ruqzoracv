@@ -232,3 +232,10 @@ test('validar: só um token assinado pelo servidor desbloqueia o PDF (até 30 di
   const velho = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 31 * 24 * 3600 * 1000);
   assert.equal((await validar(post('/api/validar', { token: velho }))).status, 401);
 });
+
+test('config: devolve o país do visitante (cabeçalho da Vercel) e não deixa guardar para todos', async () => {
+  const ao = await config(new Request('http://local/api/config', { headers: { 'x-vercel-ip-country': 'AO' } }));
+  assert.equal((await lerResposta(ao)).pais, 'AO');
+  assert.match(ao.headers.get('cache-control'), /private/);
+  assert.equal((await lerResposta(await config(new Request('http://local/api/config')))).pais, '');
+});
