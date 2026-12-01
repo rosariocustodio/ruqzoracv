@@ -47,6 +47,14 @@ try {
     assert.deepEqual(precos, ['149 MT', '199 MT', '249 MT']);
     assert.ok(await p.$('#previa-exemplo .cv'));
     assert.ok(await p.isVisible('[data-whatsapp]'));
+    // avaliações reais: 4 cartões, primeiro nome + cidade, sem números de telefone
+    assert.equal(await p.$$eval('#avaliacoes .avaliacao', (e) => e.length), 4);
+    assert.doesNotMatch(await p.textContent('#avaliacoes'), /\d{6,}/, 'sem números de telefone nas avaliações');
+    assert.ok(!(await p.$eval('.whats-flutuante', (e) => e.classList.contains('visivel'))), 'no topo não tapa o exemplo');
+    await p.$eval('#avaliacoes', (e) => e.scrollIntoView());
+    await p.waitForSelector('.whats-flutuante.visivel');
+    assert.match(await p.getAttribute('.whats-flutuante', 'href'), /^https:\/\/wa\.me\/258840000000/);
+    await p.evaluate(() => window.scrollTo(0, 0));
     // a página nunca desliza para o lado no telemóvel
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal da página');
     // exemplo: CV e, ao deslizar, a carta no mesmo modelo (Azul Executivo)

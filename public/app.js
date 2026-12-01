@@ -145,6 +145,17 @@ function atualizarWhatsApp() {
   const link = linkWhatsApp();
   $$('[data-whatsapp]').forEach((a) => { a.hidden = !link; if (link) a.href = link; });
   $$('[data-whatsapp-nota]').forEach((n) => { n.hidden = !link; });
+  const flut = $('.whats-flutuante');
+  if (flut && link) flut.href = linkWhatsApp('Olá! Vim do site CVCerto e tenho uma dúvida.');
+}
+
+/** Botão "Dúvidas?" do WhatsApp: só aparece depois de passar o topo, para não tapar o exemplo. */
+function ligarWhatsFlutuante() {
+  const flut = $('.whats-flutuante');
+  if (!flut) return;
+  const ver = () => flut.classList.toggle('visivel', window.scrollY > 500);
+  window.addEventListener('scroll', ver, { passive: true });
+  ver();
 }
 
 function atualizarTopo() {
@@ -1503,6 +1514,7 @@ function ligarEventos() {
 
 ligarEventos();
 ligarExemplo();
+ligarWhatsFlutuante();
 desenharPrecos();
 atualizarTopo();
 mostrarEcra();
