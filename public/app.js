@@ -388,7 +388,7 @@ function fecharJanela() {
 // ======================================================================
 // Exemplo da página de vendas: modelo "Azul Executivo" (validado na Curriculum Certo), pessoa fictícia.
 const EXEMPLO = {
-  pessoal: { nome: 'Pedro Langa', titulo: 'Gestor Administrativo e Financeiro', telefone: '+258 84 000 1234', email: 'pedro.langa@email.com', localidade: 'Bairro Central, Maputo', linkedin: '', foto: '' },
+  pessoal: { nome: 'Pedro Langa', titulo: 'Gestor Administrativo e Financeiro', telefone: '+258 84 000 1234', email: 'pedro.langa@email.com', localidade: 'Bairro Central, Maputo', linkedin: '', foto: '/img/exemplo-pedro.jpg' },
   perfil: 'Licenciado em Gestão, com 8 anos de experiência em administração, tesouraria e controlo orçamental. Giro equipas, otimizo processos e preparo relatórios financeiros claros para a administração. Procuro uma posição de responsabilidade numa empresa em crescimento.',
   experiencias: [
     { cargo: 'Gestor Administrativo e Financeiro', empresa: 'Grupo Bom Futuro, Lda.', local: 'Maputo', inicio: '2020', fim: 'Presente', tarefas: ['Coordeno a tesouraria, a faturação e as compras de 4 empresas do grupo.', 'Reduzi em 12% as despesas gerais com a renegociação de contratos.', 'Preparo o orçamento anual e os relatórios mensais para a administração.', 'Giro uma equipa de 5 pessoas.'] },

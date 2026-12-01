@@ -11,7 +11,7 @@ export function esc(v) {
 
 const tem = (v) => String(v ?? '').trim() !== '';
 const periodo = (a, b) => [a, b].filter(tem).map(esc).join(' – ');
-const fotoSegura = (f) => (typeof f === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : '');
+const fotoSegura = (f) => (typeof f === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) || /^\/img\/[a-z0-9-]+\.(jpg|png|webp)$/.test(f)) ? f : '');
 
 export const CORES = ['#1e3a5f', '#0f4c45', '#334155', '#5b2333', '#3730a3'];
 
@@ -271,18 +271,29 @@ function clarear(hex, t) {
   return `rgb(${c.join(',')})`;
 }
 
-const iniciais = (nome) => String(nome || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
 
+/** Cores do Azul Executivo: a paleta original (azul-petróleo) com a cor padrão; senão, a cor escolhida. */
+function coresAzul(cor) {
+  if (!cor || cor === CORES[0]) return { faixa: '#1b2e3a', lado: '#3e6475' };
+  return { faixa: cor, lado: clarear(cor, 0.22) };
+}
+
+/**
+ * Topo do Azul Executivo. Com foto: foto GRANDE na coluna da esquerda, a meio caminho entre a faixa
+ * escura e a barra lateral (como no modelo original). Sem foto: a faixa fica mais baixa e o nome
+ * passa para a esquerda — o modelo adapta-se, sem círculo vazio.
+ */
 function azTopo(p) {
   const foto = fotoSegura(p.foto);
   return `
+    <div class="az-tira"></div>
     <header class="az-topo">
-      <div class="az-foto-cel">${foto ? `<img class="cv-foto" src="${foto}" alt="">` : `<div class="az-iniciais">${esc(iniciais(p.nome)) || 'CV'}</div>`}</div>
       <div class="az-nome">
         <h1>${esc(p.nome) || 'O teu nome'}</h1>
         ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
       </div>
-    </header>`;
+    </header>
+    ${foto ? `<img class="az-foto" src="${foto}" alt="">` : ''}`;
 }
 
 /** Barra lateral do Azul Executivo: contactos, dados, competências, formação e línguas. */
@@ -296,7 +307,7 @@ function azLado(cv) {
     ${blocoDadosLateral(p)}
     ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
     ${forms.length ? `<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
-      <div class="cv-q az-form"><strong>${esc(f.curso)}</strong>${tem(f.instituicao) || tem(f.inicio) || tem(f.fim) ? `<div class="az-inst">${[esc(f.instituicao), periodo(f.inicio, f.fim)].filter(Boolean).join(' · ')}</div>` : ''}</div>`).join('')}` : ''}
+      <div class="cv-q az-form"><div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>${tem(f.instituicao) ? `<div class="az-inst">${esc(f.instituicao)}</div>` : ''}</div>`).join('')}` : ''}
     ${idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}`;
 }
 
@@ -305,7 +316,7 @@ function azLado(cv) {
 function modeloAzul(cv, cor) {
   const p = cv.pessoal || {};
   return `
-  <div class="cv cv-azul" style="--cor:${esc(cor)};--cor-lado:${clarear(cor, 0.2)}">
+  <div class="cv cv-azul ${fotoSegura(p.foto) ? 'com-foto' : 'sem-foto'}" style="--cor:${coresAzul(cor).faixa};--cor-lado:${coresAzul(cor).lado}">
     ${azTopo(p)}
     <div class="az-corpo">
       <aside class="cv-coluna az-lado">${azLado(cv)}</aside>
@@ -318,7 +329,7 @@ function modeloAzul(cv, cor) {
 function cartaAzul(cv, c, { cor, data }) {
   const p = cv.pessoal || {};
   return `
-  <div class="cv cv-azul cv-carta-azul" style="--cor:${esc(cor)};--cor-lado:${clarear(cor, 0.2)}">
+  <div class="cv cv-azul cv-carta-azul ${fotoSegura(p.foto) ? 'com-foto' : 'sem-foto'}" style="--cor:${coresAzul(cor).faixa};--cor-lado:${coresAzul(cor).lado}">
     ${azTopo(p)}
     <div class="az-corpo">
       <aside class="cv-coluna az-lado">${azLado(cv)}</aside>

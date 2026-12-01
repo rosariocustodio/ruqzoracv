@@ -48,7 +48,7 @@ for (const nome of ['config', 'webhook', 'verificar', 'diagnostico', 'ia', 'even
   const m = await import(`../servidor/rotas/${nome}.mjs`);
   rotas[`/api/${nome}`] = m.default;
 }
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TIPOS = { '.jpg': 'image/jpeg', '.webp': 'image/webp', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 
 http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${porta}`);
