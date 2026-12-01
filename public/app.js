@@ -15,8 +15,8 @@ const PLANOS_PADRAO = [
   { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, checkout: '' },
 ];
 const VANTAGENS = {
-  cv1: ['CV de 1 página em PDF (A4)', 'A IA organiza e melhora os textos', 'Modelo Moderno ou Clássico', 'Revês e editas antes de descarregar'],
-  cv2: ['CV até 2 páginas em PDF (A4)', 'Ideal para quem tem mais experiência', 'A IA organiza e melhora os textos', 'Modelo Moderno ou Clássico'],
+  cv1: ['CV de 1 página em PDF (A4)', 'A IA organiza e melhora os textos', 'Escolhes entre vários estilos profissionais', 'Revês e editas antes de descarregar'],
+  cv2: ['CV até 2 páginas em PDF (A4)', 'Ideal para quem tem mais experiência', 'A IA organiza e melhora os textos', 'Escolhes entre vários estilos profissionais'],
   carta: ['Tudo do CV de 2 páginas', 'Carta de candidatura escrita pela IA para a vaga e a empresa que indicares', 'Carta em PDF (A4)'],
 };
 
