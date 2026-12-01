@@ -48,6 +48,7 @@ function estadoNovo() {
     passo: 0,
     aguardar: null,
     modeloEscolhido: false,
+    semFoto: false,
     funil: {},
     assist: { R: respostasNovas(), pos: 0, ativo: true },
   };
@@ -668,6 +669,15 @@ function htmlFaixaPago() {
     </div>`;
 }
 
+/**
+ * Na pré-visualização antes de pagar, quem ainda não decidiu sobre a foto vê o CV com a silhueta
+ * "A tua foto aqui" (para ver como fica bonito com foto). Nunca vai para o PDF.
+ */
+function cvComSilhueta() {
+  if (pago() || E.cv.pessoal.foto || E.semFoto) return E.cv;
+  return { ...E.cv, pessoal: { ...E.cv.pessoal, foto: '/img/silhueta-foto.png' } };
+}
+
 const modoAssistente = () => !pago() && E.origem === 'criar' && Boolean(E.assist?.ativo);
 
 const assistente = criarAssistente({
@@ -690,7 +700,15 @@ const assistente = criarAssistente({
   htmlGaleria: () => htmlEscolhaModelo(),
   htmlCores: () => htmlCores(),
   mostrarPreviaEstilo(alvo, modelo) {
-    return desenharPrevia(alvo, htmlCV(E.cv, { modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true, soPrimeira: true });
+    return desenharPrevia(alvo, htmlCV(cvComSilhueta(), { modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true, soPrimeira: true });
+  },
+  estadoFoto: () => ({ tem: Boolean(E.cv.pessoal.foto), sem: Boolean(E.semFoto) }),
+  definirSemFoto(v) {
+    E.semFoto = Boolean(v);
+    if (v) registarEvento('sem_foto');
+  },
+  tirarFoto() {
+    E.cv.pessoal.foto = '';
   },
   escolherModelo(id) {
     if (!MODELOS.some((m) => m.id === id)) return;
@@ -703,7 +721,7 @@ const assistente = criarAssistente({
   },
   desenharMiniaturas,
   mostrarPrevia(alvo) {
-    const r = desenharPrevia(alvo, htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true });
+    const r = desenharPrevia(alvo, htmlCV(cvComSilhueta(), { modelo: E.modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true });
     if (r) ultimaMedicao = r;
     return r;
   },
@@ -891,12 +909,17 @@ function reduzirFoto(ficheiro) {
     const url = URL.createObjectURL(ficheiro);
     const img = new Image();
     img.onload = () => {
-      const max = 360;
-      const r = Math.min(1, max / Math.max(img.width, img.height));
+      // Recorte automático: fotos muito altas (selfies) ficam em 4:5, guardando a parte de cima
+      // (a cara); fotos muito largas ficam centradas. Assim a cara aparece bem no círculo/oval.
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (sh > sw * 1.25) { sh = Math.round(sw * 1.25); sy = Math.round((img.height - sh) * 0.15); }
+      else if (sw > sh * 1.1) { sw = Math.round(sh * 1.1); sx = Math.round((img.width - sw) / 2); }
+      const max = 420;
+      const r = Math.min(1, max / Math.max(sw, sh));
       const c = document.createElement('canvas');
-      c.width = Math.round(img.width * r);
-      c.height = Math.round(img.height * r);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.width = Math.round(sw * r);
+      c.height = Math.round(sh * r);
+      c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
       ok(c.toDataURL('image/jpeg', 0.82));
     };

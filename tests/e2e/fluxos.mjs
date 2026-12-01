@@ -108,7 +108,7 @@ try {
     await responder('84 111 2222');
     await escolher('Não'); // mais referências
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
-    await p.click('[data-saltar]'); // foto
+    // a foto já não é pergunta: é pedida depois de ver o CV
     // Durante as perguntas o CV não aparece. No fim: "pronto" (resumo) → botão para ver
     await p.waitForSelector('text=o teu CV está pronto!', { timeout: 10000 });
     assert.ok(await p.isVisible('.resumo >> text=1 experiência profissional'));
@@ -143,6 +143,19 @@ try {
     assert.equal(await p.$eval('#previa-final', (e) => getComputedStyle(e).userSelect), 'none');
     const tamanho = await p.$eval('#previa-final canvas', (c) => ({ w: c.width, mostrado: c.getBoundingClientRect().width }));
     assert.ok(tamanho.w <= tamanho.mostrado * 1.3 + 1 && tamanho.w < 794, `imagem de baixa resolução (${tamanho.w}px para ${Math.round(tamanho.mostrado)}px no ecrã)`);
+    // Foto: o cartão aparece depois de ver o CV, com as respostas aos receios
+    assert.match(await p.textContent('.cartao-foto'), /Com foto, o teu CV fica assim/);
+    assert.match(await p.textContent('.cartao-foto'), /fica só neste telemóvel/);
+    await p.setInputFiles('#assist-foto', 'public/img/exemplo-rita.jpg');
+    await p.waitForSelector('.cartao-foto.feito >> text=A tua foto está no CV');
+    assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv.pessoal.foto.startsWith('data:image/jpeg')), 'foto guardada só no telemóvel');
+    await p.click('[data-foto-tirar]');
+    await p.waitForSelector('[data-foto-sem]');
+    await p.click('[data-foto-sem]');
+    await p.waitForSelector('.cartao-foto.feito >> text=CV sem foto');
+    const est = await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')));
+    assert.equal(est.semFoto, true);
+    assert.equal(est.cv.pessoal.foto, '', 'a silhueta nunca entra no CV');
     // "Mudar de estilo" volta ao carrossel; escolhe o Moderno (1.º)
     await p.click('[data-fim="trocar"]');
     await p.waitForSelector('#carrossel [data-estilo="moderno"] canvas.previa-imagem');

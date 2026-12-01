@@ -329,7 +329,7 @@ export function sequencia(R) {
       if ((R.refs || [])[i]?.mais !== 'Sim') break;
     }
   }
-  ['foto', 'final'].forEach((id) => add(id));
+  add('final');
   return s;
 }
 
@@ -609,6 +609,32 @@ export function criarAssistente(ctx) {
     }, { passive: true });
   }
 
+  // A foto é pedida DEPOIS de a pessoa ver o CV bonito (com a silhueta "A tua foto aqui"),
+  // com respostas aos receios mais comuns. Ninguém é obrigado: "Continuar sem foto" adapta o modelo.
+  function htmlCartaoFoto() {
+    const f = ctx.estadoFoto?.() || {};
+    if (f.tem) {
+      return `<div class="cartao-foto feito">${ic('check')}<span>A tua foto está no CV.</span>
+        <label class="ligacao">Trocar<input type="file" accept="image/*" id="assist-foto" hidden></label>
+        <button class="ligacao" data-foto-tirar>Tirar</button></div>`;
+    }
+    if (f.sem) {
+      return `<div class="cartao-foto feito">${ic('check')}<span>CV sem foto.</span>
+        <button class="ligacao" data-foto-com>Afinal, quero pôr foto</button></div>`;
+    }
+    return `
+      <div class="cartao-foto">
+        <strong>Com foto, o teu CV fica assim. Queres pôr a tua?</strong>
+        <ul class="foto-receios">
+          <li>${ic('cadeado')}<span>A tua foto fica só neste telemóvel. Não a guardamos.</span></li>
+          <li>${ic('camara')}<span>Uma selfie serve: de frente, fundo claro, roupa formal.</span></li>
+          <li>${ic('desfazer')}<span>Podes trocá-la ou tirá-la quando quiseres.</span></li>
+        </ul>
+        <label class="btn btn-bloco btn-grande">${ic('camara')}Adicionar a minha foto<input type="file" accept="image/*" id="assist-foto" hidden></label>
+        <button class="btn btn-sec btn-bloco" style="margin-top:8px" data-foto-sem>Continuar sem foto</button>
+      </div>`;
+  }
+
   // 4) O estilo escolhido, em grande, com o preço e o pedido personalizado.
   function htmlRevelado() {
     const plano = ctx.sugerirPlano?.() || { nome: '', preco: '', paginas: 1 };
@@ -625,6 +651,7 @@ export function criarAssistente(ctx) {
           <div class="previa-cabeca"><span>O teu CV</span><button class="ligacao" style="font-size:13px" data-fim="ver">Ver em ecrã inteiro</button></div>
           <div class="previa" id="previa-final"></div>
         </div>
+        ${htmlCartaoFoto()}
         ${ctx.htmlCores?.() || ''}
         <div id="aviso-revelado"></div>
         <div class="desbloquear">
@@ -652,7 +679,7 @@ export function criarAssistente(ctx) {
     competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas',
     carta: 'Extras', cursos: 'Extras',
     nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',
-    temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências', foto: 'Foto',
+    temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências',
   };
 
   function desenhar(novaCaixa) {
@@ -720,7 +747,7 @@ export function criarAssistente(ctx) {
       Competências: 'A parte mais difícil já está feita!',
       Idiomas: 'Estás quase lá.',
       Extras: 'Só mais uns detalhes.',
-      Referências: 'Quase no fim!',
+      Referências: 'Última parte!',
       Foto: 'Última pergunta!',
     };
     const incentivo = posDentro === 0 && iSec > 0 ? INCENTIVO[SECCOES[passo.id]] : '';
@@ -800,6 +827,12 @@ export function criarAssistente(ctx) {
       if (fim !== 'Atual' && Number(fim) < Number(inicio)) return ctx.toast('O ano de saída não pode ser antes do ano de início.', 'erro');
       return aplicar({ inicio, fim });
     }
+    if (b.hasAttribute('data-foto-sem') || b.hasAttribute('data-foto-com') || b.hasAttribute('data-foto-tirar')) {
+      if (b.hasAttribute('data-foto-tirar')) ctx.tirarFoto?.();
+      ctx.definirSemFoto?.(b.hasAttribute('data-foto-sem'));
+      ctx.guardar();
+      return desenhar();
+    }
     if (b.hasAttribute('data-escolher-estilo')) {
       const ids = modelosParaEscolher(A().R);
       ctx.escolherModelo?.(ids[indiceSlide] || ids[0]);
@@ -830,6 +863,8 @@ export function criarAssistente(ctx) {
     if (!f) return;
     try {
       ctx.estado().cv.pessoal.foto = await ctx.reduzirFoto(f);
+      ctx.definirSemFoto?.(false);
+      ctx.evento?.('adicionou_foto');
       ctx.mudouCV();
       ctx.guardar();
       desenhar();
