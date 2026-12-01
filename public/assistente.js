@@ -59,8 +59,8 @@ export const AREAS = {
 
 const COMPETENCIAS_GERAIS = ['Word', 'Excel', 'Internet e e-mail', 'Trabalho em equipa', 'Atendimento ao público'];
 const FORTES = ['Pontualidade', 'Organização', 'Trabalho em equipa', 'Boa comunicação', 'Responsabilidade', 'Vontade de aprender', 'Honestidade', 'Liderança'];
-const CIDADES_MZ = ['Maputo', 'Matola', 'Beira', 'Nampula', 'Quelimane', 'Tete', 'Chimoio', 'Pemba', 'Xai-Xai', 'Inhambane', 'Lichinga', 'Nacala'];
-const CIDADES_AO = ['Luanda', 'Benguela', 'Lobito', 'Huambo', 'Lubango', 'Cabinda', 'Malanje', 'Namibe', 'Soyo', 'Uíge', 'Saurimo', 'Kuito'];
+export const CIDADES_MZ = ['Maputo', 'Matola', 'Beira', 'Nampula', 'Quelimane', 'Tete', 'Chimoio', 'Pemba', 'Xai-Xai', 'Inhambane', 'Lichinga', 'Nacala'];
+export const CIDADES_AO = ['Luanda', 'Benguela', 'Lobito', 'Huambo', 'Lubango', 'Cabinda', 'Malanje', 'Namibe', 'Soyo', 'Uíge', 'Saurimo', 'Kuito'];
 const LINGUAS_MZ = ['Changana', 'Ronga', 'Macua', 'Sena', 'Ndau', 'Chuwabo', 'Xitsua', 'Chope', 'Bitonga', 'Nhungue', 'Yao', 'Maconde'];
 const LINGUAS_AO = ['Kimbundu', 'Umbundu', 'Kikongo', 'Tchokwe', 'Kwanyama', 'Nhaneca', 'Lingala'];
 const LINGUAS_ESTRANGEIRAS = ['Francês', 'Espanhol'];
@@ -398,7 +398,7 @@ export function compilarCV(R, foto = '') {
       bi: R.bi || '',
       foto,
     },
-    perfil: frases.join(' '),
+    perfil: R.perfilImportado || frases.join(' '),
     experiencias: exps.map((e) => ({
       cargo: e.cargo,
       empresa: e.empresa || '',
@@ -407,7 +407,10 @@ export function compilarCV(R, foto = '') {
       fim: e.atual === 'Sim' ? 'Atual' : e.fim || '',
       tarefas: [...(e.tarefas || [])],
     })),
-    formacao: cursoTexto ? [{ curso: cursoTexto, instituicao: R.escola || '', local: '', inicio: '', fim: estudando ? 'A frequentar' : R.anoForm || '', detalhes: '' }] : [],
+    formacao: [
+      ...(cursoTexto ? [{ curso: cursoTexto, instituicao: R.escola || '', local: '', inicio: '', fim: estudando ? 'A frequentar' : R.anoForm || '', detalhes: '' }] : []),
+      ...(R.formacoesExtra || []).map((f) => ({ curso: f.curso || '', instituicao: f.instituicao || '', local: '', inicio: '', fim: f.fim || '', detalhes: '' })),
+    ],
     competencias: [...(R.competencias || [])],
     idiomas,
     extras,
@@ -493,7 +496,8 @@ export function criarAssistente(ctx) {
 
   function htmlMulti(def, passo, R) {
     const sel = def.get(R, passo.i) || [];
-    const ops = [...new Set([...def.opcoes(R, passo.i), ...sel])];
+    const sugestoes = def.opcoes(R, passo.i);
+    const ops = [...new Set([...sel.filter((x) => !sugestoes.includes(x)), ...sugestoes])];
     return `
       <div class="op-grelha op-multi ${curtas(ops) ? 'curtas' : ''}">
         ${ops.map((o) => `<button class="op ${sel.includes(o) ? 'ativa' : ''}" role="checkbox" aria-checked="${sel.includes(o)}" data-alternar="${esc(o)}"><span>${esc(o)}</span><i class="op-marca"></i></button>`).join('')}
@@ -511,6 +515,13 @@ export function criarAssistente(ctx) {
         <input type="${def.input || 'text'}" id="assist-texto" maxlength="120" value="${esc(def.atalhos?.includes(v) ? '' : v)}" placeholder="${esc((typeof def.ph === 'function' ? def.ph(R) : def.ph) || '')}" ${def.input === 'tel' ? 'inputmode="tel" autocomplete="tel"' : ''} ${def.input === 'email' ? 'autocomplete="email"' : ''}>
         <button class="btn" data-continuar-texto aria-label="Continuar">${ic('seta')}</button>
       </div>`;
+  }
+
+  /** O que foi lido do CV, em poucas palavras, para a pessoa saber o que está a confirmar. */
+  function resumoValor(def, v) {
+    if (def.tipo === 'periodo') return `${v.inicio || '?'} – ${v.atual === 'Sim' ? 'atualmente' : v.fim || '?'}`;
+    if (Array.isArray(v)) return v.length > 3 ? `${v.slice(0, 3).join(' · ')} (+${v.length - 3})` : v.join(' · ');
+    return String(v);
   }
 
   function htmlPeriodo(def, passo, R) {
@@ -751,12 +762,21 @@ export function criarAssistente(ctx) {
       Foto: 'Última pergunta!',
     };
     const incentivo = posDentro === 0 && iSec > 0 ? INCENTIVO[SECCOES[passo.id]] : '';
+    // Resposta lida do CV antigo: mostrar de onde veio e pedir só uma confirmação
+    const chave = `${passo.id}${passo.i ?? ''}`;
+    const valorAtual = def.get?.(R, passo.i);
+    const temValor = Array.isArray(valorAtual) ? valorAtual.length > 0 : def.tipo === 'periodo' ? Boolean(valorAtual?.inicio) : Boolean(valorAtual);
+    const doCV = (R._import || []).includes(chave) && temValor;
+    const introImport = A().pos === 0 && (R._import || []).length > 0
+      ? 'Lemos o teu CV e já preenchemos as respostas. Em cada pergunta, carrega em «Está certo» ou corrige.' : '';
     caixa.innerHTML = `
       <div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>Parte ${iSec + 1} de ${ordem.length}</span></div>
       <div class="assist-barra"><i style="width:${pct}%"></i></div>
-      ${incentivo ? `<p class="incentivo">${ic('check')}<span>${incentivo}</span></p>` : ''}
+      ${introImport || incentivo ? `<p class="incentivo">${ic('check')}<span>${introImport || incentivo}</span></p>` : ''}
+      ${doCV ? `<div class="do-cv">${ic('ficheiro')}<div><small>Encontrado no teu CV</small><strong>${esc(resumoValor(def, valorAtual))}</strong></div></div>` : ''}
       <h2 class="assist-pergunta">${esc(def.pergunta(R, passo.i))}</h2>
       ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
+      ${doCV ? `<button class="btn btn-grande btn-bloco btn-confirmar" data-confirmar>${ic('check')}Está certo</button>` : ''}
       ${corpo}
       <div class="assist-nav">
         ${A().pos > 0 ? `<button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar</button>` : `<button class="btn btn-suave btn-peq" data-inicio>${ic('voltar')}Início</button>`}
@@ -819,6 +839,15 @@ export function criarAssistente(ctx) {
       return desenhar();
     }
     if (b.hasAttribute('data-continuar-multi') || b.hasAttribute('data-continuar-foto')) return avancar(passo);
+    if (b.hasAttribute('data-confirmar')) {
+      if (def.tipo === 'texto' || (def.tipo === 'opcoes' && caixa.querySelector('#assist-texto'))) {
+        const t = textoDigitado();
+        return t ? aplicar(t) : aplicar(def.get(R, passo.i));
+      }
+      if (def.tipo === 'periodo') return caixa.querySelector('[data-continuar-periodo]').click();
+      if (def.tipo === 'multi') return avancar(passo);
+      return aplicar(def.get(R, passo.i));
+    }
     if (b.hasAttribute('data-continuar-periodo')) {
       const inicio = caixa.querySelector('#periodo-inicio').value;
       const fim = caixa.querySelector('#periodo-fim').value;

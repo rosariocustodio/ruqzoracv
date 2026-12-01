@@ -27,6 +27,11 @@ Nota honesta: nenhum site consegue bloquear o botão de captura do telemóvel. O
 - [x] 3B.4 Marca de água quase invisível (o topo e o nome ficam limpos).
 - [x] 3B.5 Contador: que estilo cada pessoa escolhe (`modelo_…`).
 
+### Parte 3C — Modelos validados, foto e CV antigo sem IA (pedido do dono)
+- [x] 3C.1 Modelos Petróleo e Cobre, Ardósia com Oval e Terracota, fiéis aos originais, com versão sem foto (9 modelos; no máximo 5 por área).
+- [x] 3C.2 Foto pedida depois de ver o CV (silhueta "A tua foto aqui", respostas aos receios, "Continuar sem foto").
+- [x] 3C.3 CV antigo organizado SEM IA (só muda de sítio o que lá está) + diagnóstico por regras na hora + "Está certo" em cada resposta.
+
 ### Parte 4 — Validação com quem contrata
 - [ ] 4.1 Gerar PDFs de exemplo de perfis diferentes (motorista, contabilista, recém-formado, enfermeira) para o dono mostrar a pessoas de RH.
 - [ ] 4.2 Ajustar o que os recrutadores apontarem.

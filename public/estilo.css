@@ -643,3 +643,17 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .cartao-foto.feito > .ic { color: var(--ok); }
 .cartao-foto.feito span { flex: 1; }
 .cartao-foto label.ligacao { cursor: pointer; }
+
+/* ---------- CV antigo lido sem IA ---------- */
+.do-cv { display: flex; align-items: flex-start; gap: 10px; margin: -6px 0 12px; color: #1d4ed8; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 8px; padding: 9px 12px; }
+.do-cv small { display: block; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.do-cv strong { display: block; color: var(--tinta); font-size: 15px; font-weight: 600; margin-top: 2px; }
+.do-cv .ic { margin-top: 2px; }
+.do-cv .ic { width: 16px; height: 16px; }
+.btn-confirmar { margin-top: 14px; }
+.diag-topo { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+.diag-topo h2 { margin: 0 0 4px; }
+.diag-topo p { margin: 0; color: var(--suave); }
+.diag-nota { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--marca); display: grid; place-items: center; flex-shrink: 0; text-align: center; line-height: 1; }
+.diag-nota strong { font-size: 26px; color: var(--tinta); display: block; }
+.diag-nota small { color: var(--suave); font-size: 12px; }

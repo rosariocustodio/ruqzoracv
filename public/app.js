@@ -3,6 +3,7 @@
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia } from './assistente.js';
 import { ic } from './icones.js';
+import { lerCV, diagnosticar } from './importar.js';
 
 // ======================================================================
 // Estado
@@ -971,38 +972,48 @@ function desenharDiagnostico(erro = '') {
   caixa.hidden = false;
   caixa.innerHTML = `
     ${erro ? aviso('atencao', esc(erro)) : ''}
-    ${d ? `<div class="diag"><h2>O teu diagnóstico grátis</h2>
-      ${d.resumo ? `<p>${esc(d.resumo)}</p>` : ''}
+    ${d ? `<div class="diag">
+      <div class="diag-topo"><div class="diag-nota"><strong>${esc(d.nota ?? '')}</strong><small>/10</small></div><div><h2>O teu diagnóstico grátis</h2>${d.resumo ? `<p>${esc(d.resumo)}</p>` : ''}</div></div>
       ${lista('O que encontrámos', d.encontrado, 'bom')}
       ${lista('O que falta', d.falta, 'falta')}
       ${lista('O que melhorar', d.melhorar, 'melhorar')}</div>` : ''}
-    <p class="dica">Ao continuar, a IA organiza o teu CV com tudo isto em conta, sem inventar nada. Depois revês e descarregas o PDF.</p>
+    <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirma cada resposta com um toque e completa o que falta.</p>
     <div class="navegacao" style="flex-direction:column">
-      <a class="btn" href="#pagar">Quero que a IA organize o meu CV</a>
+      <button class="btn btn-grande" data-organizar>Organizar o meu CV${ic('seta')}</button>
       <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
     </div>`;
 }
 
-async function pedirDiagnostico() {
+/**
+ * Diagnóstico grátis, NA HORA e SEM IA: o código lê o CV (só muda de sítio o que lá está)
+ * e verifica factos (o que tem e o que falta). Sem limite diário e sem custo.
+ */
+function pedirDiagnostico() {
   const texto = ($('#texto-cv').value || '').trim();
   E.texto = texto.slice(0, 20000);
-  guardar();
   if (texto.length < 80) {
+    guardar();
     toast('Carrega o teu CV ou cola um pouco mais de texto (nome, experiência, formação…).', 'erro');
     return;
   }
-  carregando('A analisar o teu CV…', 'Pode levar até 20 segundos.');
-  try {
-    const r = await postar('/api/diagnostico', { texto: texto.slice(0, 12000) });
-    E.diagnostico = r.diagnostico;
-    guardar();
-    desenharDiagnostico();
-  } catch (e) {
-    desenharDiagnostico(e.message);
-  } finally {
-    carregando(false);
-    $('#resultado-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
+  const { R } = lerCV(E.texto);
+  E.importado = R;
+  E.diagnostico = diagnosticar(E.texto, R);
+  guardar();
+  desenharDiagnostico();
+  $('#resultado-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** Leva o CV lido para as perguntas, já preenchidas: a pessoa confirma ("Está certo ✓") ou corrige. */
+function organizarImportado() {
+  const R = E.importado || lerCV(E.texto || '').R;
+  E.assist = { R: { ...respostasNovas(), ...R }, pos: 0, ativo: true, fase: null };
+  E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
+  E.origem = 'criar';
+  E.modeloEscolhido = false;
+  registarEvento('importou_cv');
+  guardar();
+  location.hash = '#criar';
 }
 
 // ======================================================================
@@ -1457,6 +1468,7 @@ function ligarEventos() {
     }
   });
   $('#btn-diagnostico').addEventListener('click', pedirDiagnostico);
+  $('#resultado-diagnostico').addEventListener('click', (ev) => { if (ev.target.closest('[data-organizar]')) organizarImportado(); });
 
   // pagar
   $('#planos-escolha').addEventListener('change', (ev) => {

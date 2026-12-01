@@ -364,32 +364,73 @@ try {
   const q = await ctx2.newPage();
   q.on('pageerror', (e) => erros.push('erro JS: ' + e.message));
   // cria um PDF com texto para carregar
-  await q.setContent('<h1>Carlos Exemplo</h1><p>Telefone 84 000 0002</p><p>Experiencia: motorista na Empresa Y de 2018 a 2022, fazia entregas.</p><p>Formacao: 12 classe, Escola Z</p>');
+  const cvAntigo = (await readFile('tests/cvs/cv4-word.txt', 'utf8')).split('\n').map((l) => `<p style="margin:2px 0">${l.replace(/</g, '&lt;') || '&nbsp;'}</p>`).join('');
+  await q.setContent(`<div style="font-family:Arial;font-size:12px">${cvAntigo}</div>`);
   const pdfAntigo = `${PASTA}/cv-antigo.pdf`;
   await q.pdf({ path: pdfAntigo });
 
   await q.goto(BASE);
-  await passo('melhorar: ler PDF, diagnóstico grátis', async () => {
+  await passo('melhorar: ler PDF, diagnóstico grátis SEM IA (na hora, com nota)', async () => {
     await q.click('text=Melhorar o meu CV antigo');
     await q.setInputFiles('#ficheiro-cv', pdfAntigo);
     await q.waitForSelector('#estado-ficheiro .aviso.ok', { timeout: 20000 });
-    assert.match(await q.inputValue('#texto-cv'), /motorista/);
+    assert.match(await q.inputValue('#texto-cv'), /Banco Exemplo/);
     await q.click('#btn-diagnostico');
     await q.waitForSelector('#resultado-diagnostico >> text=O teu diagnóstico grátis');
+    assert.match(await q.textContent('.diag-nota'), /\d+\/10/);
+    assert.match(await q.textContent('#resultado-diagnostico'), /Formação académica/);
     await q.screenshot({ path: `${PASTA}/5-diagnostico.png`, fullPage: true });
   });
 
-  await passo('melhorar: pagar plano com carta, IA organiza, carta e PDF', async () => {
-    await q.click('text=Quero que a IA organize o meu CV');
+  await passo('melhorar: o código organiza o CV sem IA; a pessoa confirma com "Está certo"', async () => {
+    await q.click('[data-organizar]');
+    await q.waitForSelector('.assist-pergunta');
+    // 1.ª pergunta já preenchida com o nome lido do CV
+    assert.equal(await q.inputValue('#assist-texto'), 'Ana Lúcia Macamo');
+    assert.ok(await q.isVisible('.do-cv'), 'mostra "Encontrado no teu CV"');
+    await q.screenshot({ path: `${PASTA}/5b-organizado.png` });
+    // percorre as perguntas: confirma o que veio do CV e responde ao resto
+    let confirmacoes = 0;
+    for (let i = 0; i < 90; i++) {
+      if (await q.$('[data-fim="revelar"]')) break;
+      if (await q.$('[data-confirmar]')) { await q.click('[data-confirmar]'); confirmacoes++; continue; }
+      if (await q.$('#periodo-inicio')) { await q.selectOption('#periodo-inicio', '2019'); await q.selectOption('#periodo-fim', 'Atual'); await q.click('[data-continuar-periodo]'); continue; }
+      if (await q.$('[data-continuar-multi]')) {
+        if (await q.$('[data-continuar-multi][disabled]')) await q.click('[data-alternar] >> nth=0');
+        await q.click('[data-continuar-multi]'); continue;
+      }
+      if (await q.$('[data-escolha]')) { await q.click('[data-escolha] >> nth=0'); continue; }
+      if (await q.$('[data-saltar]')) { await q.click('[data-saltar]'); continue; }
+      if (await q.$('#assist-texto')) { await q.fill('#assist-texto', 'Teste'); await q.click('[data-continuar-texto]'); continue; }
+      throw new Error('pergunta sem resposta possível: ' + await q.textContent('.assist-pergunta'));
+    }
+    assert.ok(confirmacoes >= 10, `muitas respostas vieram do CV (${confirmacoes} confirmadas)`);
+    // o CV montado tem os dados do CV antigo (e nada inventado)
+    const cv = await q.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv);
+    assert.equal(cv.pessoal.email, 'anamacamo@gmail.com');
+    assert.equal(cv.experiencias[0].empresa, 'Banco Exemplo');
+    assert.deepEqual(cv.experiencias[0].tarefas, ['Atendi clientes ao balcão e por telefone', 'Organizei o arquivo físico e digital', 'Redigi cartas e ofícios']);
+    assert.match(cv.perfil, /^Assistente administrativa organizada/, 'perfil com as palavras da própria pessoa');
+    assert.ok(cv.formacao.some((f) => /12\.ª classe/.test(f.curso)), 'a 2.ª formação não se perdeu');
+    await q.click('[data-fim="revelar"]');
+    await q.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 });
+    assert.equal(await q.textContent('#carrossel .slide-topo strong'), 'Petróleo e Cobre', 'administração → Petróleo e Cobre');
+    await q.click('[data-escolher-estilo]');
+    await q.waitForSelector('.desbloquear');
+    await q.click('.desbloquear [data-fim="pagar"]');
+  });
+
+  await passo('melhorar: pagar plano com carta, IA melhora, carta e PDF', async () => {
+    await q.waitForSelector('#planos-escolha .plano-op');
     await q.check('input[name=plano][value=carta]');
     await q.fill('#telefone-pagamento', '+258 84 000 0002');
     await pagar('PEDIDO-B', '840000002', '1003');
     await q.click('#btn-ja-paguei');
     await q.waitForSelector('#faixa-pago >> text=CV + Carta', { timeout: 20000 });
     await q.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
-    assert.equal(await q.inputValue('[data-c="pessoal.nome"]'), 'Nome Importado');
+    assert.equal(await q.inputValue('[data-c="pessoal.nome"]'), 'Ana Lúcia Macamo', 'a IA não muda o nome nem os contactos');
     await q.goto(BASE + '/#carta');
-    await q.fill('[data-carta="vaga"]', 'Motorista');
+    await q.fill('[data-carta="vaga"]', 'Assistente Administrativa');
     await q.fill('[data-carta="empresa"]', 'Empresa Exemplo');
     await q.click('text=Escrever a carta com IA');
     await q.waitForSelector('[data-texto="paragrafos"]', { timeout: 20000 });
