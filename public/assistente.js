@@ -105,7 +105,7 @@ function areaDoCargo(cargo, R) {
 
 /** Modelo de CV que combina com a área profissional escolhida. */
 export function modeloRecomendado(R) {
-  const mapa = { administracao: 'executivo', financas: 'executivo', vendas: 'moderno', logistica: 'moderno', tecnico: 'moderno', hotelaria: 'moderno', educacao_saude: 'classico', informatica: 'minimalista' };
+  const mapa = { administracao: 'azul', financas: 'azul', vendas: 'moderno', logistica: 'moderno', tecnico: 'moderno', hotelaria: 'moderno', educacao_saude: 'classico', informatica: 'minimalista' };
   return mapa[R?.area] || 'elegante';
 }
 
@@ -114,12 +114,13 @@ export function modeloRecomendado(R) {
  * Primeiro o recomendado para a área; depois, pela ordem em que achamos que vendem melhor para essa área.
  */
 const PREFERENCIA_POR_AREA = {
-  administracao: ['executivo', 'elegante', 'moderno', 'minimalista', 'classico'],
-  financas: ['executivo', 'classico', 'minimalista', 'moderno', 'elegante'],
-  educacao_saude: ['classico', 'elegante', 'moderno', 'executivo', 'minimalista'],
-  informatica: ['minimalista', 'moderno', 'executivo', 'elegante', 'classico'],
+  // "azul" = Azul Executivo, modelo validado da Curriculum Certo (indicado para gestão, finanças e administração)
+  administracao: ['azul', 'executivo', 'elegante', 'moderno', 'classico'],
+  financas: ['azul', 'executivo', 'classico', 'minimalista', 'moderno'],
+  educacao_saude: ['classico', 'elegante', 'azul', 'moderno', 'executivo'],
+  informatica: ['minimalista', 'moderno', 'azul', 'executivo', 'elegante'],
 };
-const PREFERENCIA_GERAL = ['moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
+const PREFERENCIA_GERAL = ['moderno', 'azul', 'executivo', 'elegante', 'minimalista', 'classico'];
 export const MAX_ESTILOS = 5;
 export function modelosParaEscolher(R) {
   const existentes = new Set(MODELOS.map((m) => m.id));

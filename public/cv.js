@@ -263,7 +263,80 @@ function modeloElegante(cv, cor) {
   </div>`;
 }
 
+/** Mistura a cor com branco (t = 0..1) para a barra lateral do Azul Executivo. */
+function clarear(hex, t) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+  const n = m ? parseInt(m[1], 16) : 0x1e3a5f;
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * t));
+  return `rgb(${c.join(',')})`;
+}
+
+const iniciais = (nome) => String(nome || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join('');
+
+function azTopo(p) {
+  const foto = fotoSegura(p.foto);
+  return `
+    <header class="az-topo">
+      <div class="az-foto-cel">${foto ? `<img class="cv-foto" src="${foto}" alt="">` : `<div class="az-iniciais">${esc(iniciais(p.nome)) || 'CV'}</div>`}</div>
+      <div class="az-nome">
+        <h1>${esc(p.nome) || 'O teu nome'}</h1>
+        ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+      </div>
+    </header>`;
+}
+
+/** Barra lateral do Azul Executivo: contactos, dados, competências, formação e línguas. */
+function azLado(cv) {
+  const p = cv.pessoal || {};
+  const comp = (cv.competencias || []).filter(tem);
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  const forms = (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao));
+  return `
+    ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q az-contactos">${contactos(p).map(([, v]) => `<div>${valorContacto(v)}</div>`).join('')}</div>` : ''}
+    ${blocoDadosLateral(p)}
+    ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
+    ${forms.length ? `<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
+      <div class="cv-q az-form"><strong>${esc(f.curso)}</strong>${tem(f.instituicao) || tem(f.inicio) || tem(f.fim) ? `<div class="az-inst">${[esc(f.instituicao), periodo(f.inicio, f.fim)].filter(Boolean).join(' · ')}</div>` : ''}</div>`).join('')}` : ''}
+    ${idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}`;
+}
+
+// Azul Executivo (modelo validado da Curriculum Certo): faixa de topo azul-escura com foto e nome,
+// barra lateral azul com contactos/competências/formação/línguas, experiência com marcadores.
+function modeloAzul(cv, cor) {
+  const p = cv.pessoal || {};
+  return `
+  <div class="cv cv-azul" style="--cor:${esc(cor)};--cor-lado:${clarear(cor, 0.2)}">
+    ${azTopo(p)}
+    <div class="az-corpo">
+      <aside class="cv-coluna az-lado">${azLado(cv)}</aside>
+      <div class="cv-coluna az-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}</div>
+    </div>
+  </div>`;
+}
+
+/** Carta de candidatura no estilo Azul Executivo (igual ao CV, para irem juntos). */
+function cartaAzul(cv, c, { cor, data }) {
+  const p = cv.pessoal || {};
+  return `
+  <div class="cv cv-azul cv-carta-azul" style="--cor:${esc(cor)};--cor-lado:${clarear(cor, 0.2)}">
+    ${azTopo(p)}
+    <div class="az-corpo">
+      <aside class="cv-coluna az-lado">${azLado(cv)}</aside>
+      <div class="cv-coluna az-principal">
+        ${tem(data) ? `<p class="cv-q carta-data">${esc(data)}</p>` : ''}
+        ${tem(c.empresa) ? `<p class="cv-q az-dest"><strong>Direção de Recursos Humanos</strong><br>${esc(c.empresa)}</p>` : ''}
+        ${tem(c.assunto) ? `<p class="cv-q az-assunto"><strong>Assunto: ${esc(c.assunto.replace(/^assunto:\s*/i, ''))}</strong></p>` : ''}
+        ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
+        ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
+        ${tem(c.despedida) ? `<p class="cv-q carta-fim">${esc(c.despedida)}</p>` : ''}
+        <div class="cv-q az-assinatura"><div class="az-rubrica">${esc(p.nome)}</div><small>${[p.telefone, p.email].filter(tem).map(esc).join(' · ')}</small></div>
+      </div>
+    </div>
+  </div>`;
+}
+
 export const MODELOS = [
+  { id: 'azul', nome: 'Azul Executivo', descricao: 'Faixa azul-escura e barra lateral azul' },
   { id: 'moderno', nome: 'Moderno', descricao: 'Barra lateral colorida' },
   { id: 'executivo', nome: 'Executivo', descricao: 'Faixa de topo, duas colunas' },
   { id: 'elegante', nome: 'Elegante', descricao: 'Lateral clara à direita' },
@@ -277,13 +350,15 @@ export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
     case 'executivo': return modeloExecutivo(cv, cor);
     case 'minimalista': return modeloMinimalista(cv, cor);
     case 'elegante': return modeloElegante(cv, cor);
+    case 'azul': return modeloAzul(cv, cor);
     default: return modeloModerno(cv, cor);
   }
 }
 
-export function htmlCarta(cv, carta, { cor = CORES[0], data = '' } = {}) {
+export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '' } = {}) {
   const p = cv.pessoal || {};
   const c = carta || {};
+  if (modelo === 'azul') return cartaAzul(cv, c, { cor, data });
   return `
   <div class="cv cv-carta" style="--cor:${esc(cor)}">
     <div class="cv-coluna">

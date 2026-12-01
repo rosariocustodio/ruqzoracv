@@ -47,6 +47,14 @@ try {
     assert.deepEqual(precos, ['149 MT', '199 MT', '249 MT']);
     assert.ok(await p.$('#previa-exemplo .cv'));
     assert.ok(await p.isVisible('[data-whatsapp]'));
+    // a página nunca desliza para o lado no telemóvel
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal da página');
+    // exemplo: CV e, ao deslizar, a carta no mesmo modelo (Azul Executivo)
+    assert.ok(await p.$('#previa-exemplo .cv-azul'), 'CV de exemplo no modelo Azul Executivo');
+    assert.ok(await p.$('#previa-exemplo-carta .cv-carta-azul'), 'carta de exemplo no mesmo modelo');
+    await p.$eval('#ex-carrossel', (c) => c.scrollTo({ left: c.clientWidth }));
+    await p.waitForFunction(() => document.querySelector('.ex-aba.ativa')?.dataset.ex === '1');
+    await p.$eval('#ex-carrossel', (c) => c.scrollTo({ left: 0 }));
     await p.screenshot({ path: `${PASTA}/1-inicio.png`, fullPage: true });
   });
 
@@ -122,7 +130,7 @@ try {
     await p.screenshot({ path: `${PASTA}/2c-escolher.png` });
     // desliza para o 2.º estilo e escolhe-o
     await p.$eval('#carrossel', (c) => c.scrollTo({ left: c.querySelectorAll('.slide')[1].offsetLeft - 18 }));
-    await p.waitForFunction(() => document.querySelectorAll('.pontos i')[1]?.classList.contains('ativo'));
+    await p.waitForFunction(() => document.querySelectorAll('.escolher .pontos i')[1]?.classList.contains('ativo'));
     await p.click('[data-escolher-estilo]');
     // O estilo escolhido em grande, com o preço e o pedido com o nome da cliente
     await p.waitForSelector('#previa-final canvas.previa-imagem');
@@ -210,7 +218,7 @@ try {
   await ctx.close();
 
   // ---------------- Regressão: 2.ª página quase vazia (arredondamento para cima) ----------------
-  await passo('1200 CVs de tamanhos diferentes nos 5 modelos: nunca há uma página extra quase vazia', async () => {
+  await passo('1440 CVs de tamanhos diferentes nos 6 modelos: nunca há uma página extra quase vazia', async () => {
     const c = await navegador.newContext({ viewport: { width: 1200, height: 900 } });
     const pg = await c.newPage();
     await pg.goto(BASE);
@@ -218,7 +226,7 @@ try {
       const { htmlCV, paginar } = await import('/cv.js');
       const tarefa = 'Fiz entregas de mercadoria a clientes em várias zonas da cidade com cuidado';
       const problemas = [];
-      for (const modelo of ['moderno', 'classico', 'executivo', 'minimalista', 'elegante']) for (let nexp = 0; nexp <= 7; nexp++) for (let nt = 1; nt <= 5; nt++) for (const nform of [1, 2, 3]) for (const max of [1, 2]) {
+      for (const modelo of ['moderno', 'classico', 'executivo', 'minimalista', 'elegante', 'azul']) for (let nexp = 0; nexp <= 7; nexp++) for (let nt = 1; nt <= 5; nt++) for (const nform of [1, 2, 3]) for (const max of [1, 2]) {
         const cv = { pessoal: { nome: 'Carlos Alberto Mondlane', titulo: 'Motorista', email: 'carlos.mondlane@gmail.com', telefone: '84 765 4321', localidade: 'Matola, Moçambique' },
           perfil: 'Profissional com experiência como motorista e ajudante de armazém. Concluí o Curso Técnico Médio de Mecânica.',
           experiencias: Array.from({ length: nexp }, (_, i) => ({ cargo: 'Motorista ' + i, empresa: 'Empresa ' + i, inicio: '2019', fim: 'Atual', tarefas: Array(nt).fill(tarefa) })),

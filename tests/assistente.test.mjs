@@ -136,7 +136,7 @@ test('assistente: no máximo 5 estilos para escolher, o recomendado primeiro', a
   const { modelosParaEscolher, MAX_ESTILOS } = await import('../public/assistente.js');
   assert.equal(MAX_ESTILOS, 5);
   const fin = modelosParaEscolher({ area: 'financas' });
-  assert.equal(fin[0], 'executivo');
+  assert.equal(fin[0], 'azul', 'Azul Executivo recomendado para finanças');
   assert.ok(fin.length <= 5);
   assert.equal(new Set(fin).size, fin.length, 'sem repetidos');
   assert.equal(modelosParaEscolher({ area: 'educacao_saude' })[0], 'classico');

@@ -45,8 +45,23 @@
             </ul>
           </div>
           <figure class="exemplo">
-            <div class="papel"><div class="previa" id="previa-exemplo" aria-label="CV de exemplo de uma pessoa fictícia"></div></div>
-            <figcaption>Exemplo de CV no modelo Moderno (pessoa fictícia)</figcaption>
+            <div class="ex-topo">
+              <span class="ex-etiqueta">Exemplo</span>
+              <div class="ex-abas" role="tablist">
+                <button class="ex-aba ativa" role="tab" aria-selected="true" data-ex="0">CV</button>
+                <button class="ex-aba" role="tab" aria-selected="false" data-ex="1">Carta<span class="so-largo-txt"> de candidatura</span></button>
+              </div>
+            </div>
+            <div class="ex-carrossel" id="ex-carrossel">
+              <div class="ex-slide"><div class="papel"><div class="previa" id="previa-exemplo" aria-label="CV de exemplo (pessoa fictícia)"></div></div></div>
+              <div class="ex-slide"><div class="papel"><div class="previa" id="previa-exemplo-carta" aria-label="Carta de candidatura de exemplo (pessoa fictícia)"></div></div></div>
+            </div>
+            <div class="ex-nav">
+              <button class="ex-seta" data-ex-seta="-1" aria-label="Anterior"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+              <div class="pontos" aria-hidden="true"><i class="ativo"></i><i></i></div>
+              <button class="ex-seta" data-ex-seta="1" aria-label="Seguinte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+            </div>
+            <figcaption><span class="so-toque">Desliza para ver a carta →<br></span>Modelo Azul Executivo: CV e carta de candidatura a combinar (pessoa fictícia)</figcaption>
           </figure>
         </div>
       </div>

@@ -386,22 +386,59 @@ function fecharJanela() {
 // ======================================================================
 // Exemplo e preços na página de vendas
 // ======================================================================
+// Exemplo da página de vendas: modelo "Azul Executivo" (validado na Curriculum Certo), pessoa fictícia.
 const EXEMPLO = {
-  pessoal: { nome: 'Marta Sitoe', titulo: 'Assistente Administrativa', telefone: '84 000 0000', email: 'marta.exemplo@email.com', localidade: 'Maputo, Moçambique', linkedin: '', foto: '' },
-  perfil: 'Assistente administrativa com experiência em atendimento ao público, organização de documentos e apoio à contabilidade. Pessoa organizada, pontual e com facilidade em trabalhar em equipa.',
+  pessoal: { nome: 'Pedro Langa', titulo: 'Gestor Administrativo e Financeiro', telefone: '+258 84 000 1234', email: 'pedro.langa@email.com', localidade: 'Bairro Central, Maputo', linkedin: '', foto: '' },
+  perfil: 'Licenciado em Gestão, com 8 anos de experiência em administração, tesouraria e controlo orçamental. Giro equipas, otimizo processos e preparo relatórios financeiros claros para a administração. Procuro uma posição de responsabilidade numa empresa em crescimento.',
   experiencias: [
-    { cargo: 'Assistente Administrativa', empresa: 'Empresa Exemplo, Lda.', local: 'Maputo', inicio: '2021', fim: 'Atual', tarefas: ['Atendi clientes e fornecedores, presencialmente e por telefone.', 'Organizei o arquivo físico e digital da empresa.', 'Apoiei a preparação de faturas e recibos.'] },
-    { cargo: 'Operadora de Caixa', empresa: 'Loja Exemplo', local: 'Matola', inicio: '2019', fim: '2021', tarefas: ['Registei vendas e fiz o fecho diário do caixa.', 'Atendi clientes e esclareci dúvidas sobre produtos.'] },
+    { cargo: 'Gestor Administrativo e Financeiro', empresa: 'Grupo Bom Futuro, Lda.', local: 'Maputo', inicio: '2020', fim: 'Presente', tarefas: ['Coordeno a tesouraria, a faturação e as compras de 4 empresas do grupo.', 'Reduzi em 12% as despesas gerais com a renegociação de contratos.', 'Preparo o orçamento anual e os relatórios mensais para a administração.', 'Giro uma equipa de 5 pessoas.'] },
+    { cargo: 'Contabilista Sénior', empresa: 'Escritório Contas Certas', local: '', inicio: '2016', fim: '2020', tarefas: ['Fiz a contabilidade de 25 clientes e as declarações fiscais.', 'Formei novos colaboradores no Primavera.'] },
+    { cargo: 'Assistente Administrativo', empresa: 'Comercial Boa Venda, Lda.', local: '', inicio: '2014', fim: '2016', tarefas: ['Tratei da faturação, do arquivo e do apoio à gerência.'] },
   ],
-  formacao: [{ curso: 'Técnico Médio de Contabilidade', instituicao: 'Instituto Médio Exemplo', local: 'Maputo', inicio: '2016', fim: '2018', detalhes: '' }],
-  competencias: ['Word e Excel', 'Atendimento ao cliente', 'Gestão de arquivo', 'Faturação', 'Trabalho em equipa'],
-  idiomas: [{ idioma: 'Português', nivel: 'Nativo' }, { idioma: 'Inglês', nivel: 'Intermédio' }],
-  extras: [{ titulo: 'Curso de Informática na Óptica do Utilizador', entidade: 'Centro de Formação Exemplo', ano: '2020', detalhes: '' }],
+  formacao: [
+    { curso: 'Licenciatura em Gestão de Empresas', instituicao: 'Universidade de Maputo', local: '', inicio: '2010', fim: '2014', detalhes: '' },
+    { curso: 'Pós-graduação em Finanças Empresariais', instituicao: 'Instituto Superior de Gestão', local: '', inicio: '', fim: '2018', detalhes: '' },
+  ],
+  competencias: ['Gestão orçamental', 'Tesouraria', 'Contabilidade', 'Liderança de equipas', 'Análise financeira', 'Primavera ERP', 'Excel avançado', 'Power BI'],
+  idiomas: [{ idioma: 'Português', nivel: 'Nativo' }, { idioma: 'Inglês', nivel: 'Avançado' }, { idioma: 'Francês', nivel: 'Básico' }],
+  extras: [],
+  referencias: [{ nome: 'Eng.ª Rosa Malevele', cargo: 'Administradora', empresa: 'Grupo Bom Futuro', contacto: '+258 84 000 1415' }],
+  referenciasDisponiveis: false,
+};
+const CARTA_EXEMPLO = {
+  empresa: 'Banco Atlântico de Moçambique',
+  assunto: 'Candidatura a Gestor Administrativo e Financeiro',
+  saudacao: 'Exmo.(a) Senhor(a),',
+  paragrafos: [
+    'Dirijo-me a V. Exa. para apresentar a minha candidatura ao cargo de Gestor Administrativo e Financeiro. Sou licenciado em Gestão de Empresas, com pós-graduação em Finanças Empresariais, e tenho oito anos de experiência em administração e contabilidade.',
+    'No Grupo Bom Futuro coordeno a tesouraria, a faturação e as compras de quatro empresas e reduzi em 12% as despesas gerais com a renegociação de contratos. Giro uma equipa de cinco pessoas e preparo o orçamento anual e os relatórios mensais da administração.',
+    'Acredito que a minha experiência e o meu rigor podem contribuir para os vossos objetivos. Agradeço a atenção e fico disponível para uma entrevista.',
+  ],
+  despedida: 'Com os melhores cumprimentos,',
 };
 
 function desenharExemplo() {
-  const alvo = $('#previa-exemplo');
-  if (alvo.offsetParent) desenharPrevia(alvo, htmlCV(EXEMPLO, { modelo: 'moderno', cor: CORES[0] }), 1, { soPrimeira: true });
+  const cv = $('#previa-exemplo');
+  const carta = $('#previa-exemplo-carta');
+  if (cv.offsetParent) desenharPrevia(cv, htmlCV(EXEMPLO, { modelo: 'azul', cor: CORES[0] }), 1, { soPrimeira: true });
+  if (carta.offsetParent) desenharPrevia(carta, htmlCarta(EXEMPLO, CARTA_EXEMPLO, { modelo: 'azul', cor: CORES[0], data: 'Maputo, 6 de novembro de 2026' }), 1, { soPrimeira: true });
+}
+
+/** CV e carta no exemplo: deslizar (telemóvel), separadores e setas (computador). */
+function ligarExemplo() {
+  const c = $('#ex-carrossel');
+  const ir = (i) => c.scrollTo({ left: i * c.clientWidth, behavior: 'smooth' });
+  const marcar = (i) => {
+    $$('.ex-aba').forEach((b, k) => { b.classList.toggle('ativa', k === i); b.setAttribute('aria-selected', String(k === i)); });
+    $$('.ex-nav .pontos i').forEach((p, k) => p.classList.toggle('ativo', k === i));
+    $$('.ex-seta').forEach((b) => { b.disabled = (b.dataset.exSeta === '-1' && i === 0) || (b.dataset.exSeta === '1' && i === 1); });
+    const dica = $('.exemplo .so-toque');
+    if (dica) dica.innerHTML = i === 0 ? 'Desliza para ver a carta →<br>' : '← Desliza para voltar ao CV<br>';
+  };
+  marcar(0);
+  c.addEventListener('scroll', () => marcar(Math.round(c.scrollLeft / Math.max(1, c.clientWidth))), { passive: true });
+  $$('.ex-aba').forEach((b) => b.addEventListener('click', () => ir(Number(b.dataset.ex))));
+  $$('.ex-seta').forEach((b) => b.addEventListener('click', () => ir(Math.max(0, Math.min(1, Math.round(c.scrollLeft / c.clientWidth) + Number(b.dataset.exSeta))))));
 }
 
 function desenharPrecos() {
@@ -1196,7 +1233,7 @@ function dataHoje() {
 
 function cartaParaHTML() {
   const t = E.carta.texto || {};
-  return htmlCarta(E.cv, { ...t, empresa: E.carta.empresa }, { cor: E.cor, data: dataHoje() });
+  return htmlCarta(E.cv, { ...t, empresa: E.carta.empresa }, { cor: E.cor, data: dataHoje(), modelo: E.modelo });
 }
 
 function desenharCarta() {
@@ -1430,6 +1467,7 @@ function ligarEventos() {
 }
 
 ligarEventos();
+ligarExemplo();
 desenharPrecos();
 atualizarTopo();
 mostrarEcra();
