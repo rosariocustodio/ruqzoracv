@@ -139,5 +139,8 @@ test('assistente: no máximo 5 estilos para escolher, o recomendado primeiro', a
   assert.equal(fin[0], 'azul', 'Azul Executivo recomendado para finanças');
   assert.ok(fin.length <= 5);
   assert.equal(new Set(fin).size, fin.length, 'sem repetidos');
-  assert.equal(modelosParaEscolher({ area: 'educacao_saude' })[0], 'classico');
+  assert.equal(modelosParaEscolher({ area: 'educacao_saude' })[0], 'ardosia', 'Ardósia com Oval para saúde');
+  assert.equal(modelosParaEscolher({ area: 'administracao' })[0], 'petroleo', 'Petróleo e Cobre para administração');
+  assert.equal(modelosParaEscolher({ area: 'vendas' })[0], 'terracota', 'Terracota para comércio');
+  assert.equal(modelosParaEscolher({}).length, 5, 'mesmo com 9 modelos, no máximo 5');
 });

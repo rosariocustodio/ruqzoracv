@@ -122,7 +122,8 @@ try {
     await p.waitForSelector('#carrossel [data-estilo="moderno"] canvas.previa-imagem', { timeout: 15000 });
     const slides = await p.$$eval('#carrossel .slide-topo strong', (e) => e.map((x) => x.textContent));
     assert.equal(slides.length, 5, 'no máximo 5 estilos');
-    assert.equal(slides[0], 'Moderno', 'recomendado para vendas aparece primeiro');
+    assert.equal(slides[0], 'Terracota', 'recomendado para vendas (comércio) aparece primeiro');
+    assert.equal(slides[1], 'Moderno');
     assert.ok(await p.isVisible('#carrossel .selo-rec'));
     assert.equal(await p.$('#previa-final'), null, 'ainda sem preço antes de escolher');
     assert.equal(await p.$('.desbloquear'), null, 'o preço só aparece depois de escolher');
@@ -134,7 +135,7 @@ try {
     await p.click('[data-escolher-estilo]');
     // O estilo escolhido em grande, com o preço e o pedido com o nome da cliente
     await p.waitForSelector('#previa-final canvas.previa-imagem');
-    assert.match(await p.textContent('.revelado-topo'), /Executivo/, 'o estilo escolhido');
+    assert.match(await p.textContent('.revelado-topo'), /Moderno/, 'o estilo escolhido (o 2.º)');
     assert.match(await p.textContent('.desbloquear'), /Desbloquear o CV da Ana/);
     assert.match(await p.textContent('.desbloquear'), /149/, 'plano de 1 página sugerido');
     assert.match(await p.textContent('.desbloquear'), /guardado neste telemóvel/);
@@ -145,6 +146,8 @@ try {
     // "Mudar de estilo" volta ao carrossel; escolhe o Moderno (1.º)
     await p.click('[data-fim="trocar"]');
     await p.waitForSelector('#carrossel [data-estilo="moderno"] canvas.previa-imagem');
+    await p.$eval('#carrossel', (c) => c.scrollTo({ left: c.querySelectorAll('.slide')[1].offsetLeft - 18 }));
+    await p.waitForFunction(() => document.querySelectorAll('.escolher .pontos i')[1]?.classList.contains('ativo'));
     await p.click('[data-escolher-estilo]');
     await p.waitForSelector('#previa-final canvas.previa-imagem');
     assert.match(await p.textContent('.revelado-topo'), /Moderno/);
@@ -218,7 +221,7 @@ try {
   await ctx.close();
 
   // ---------------- Regressão: 2.ª página quase vazia (arredondamento para cima) ----------------
-  await passo('1440 CVs de tamanhos diferentes nos 6 modelos: nunca há uma página extra quase vazia', async () => {
+  await passo('2160 CVs de tamanhos diferentes nos 9 modelos: nunca há uma página extra quase vazia', async () => {
     const c = await navegador.newContext({ viewport: { width: 1200, height: 900 } });
     const pg = await c.newPage();
     await pg.goto(BASE);
@@ -226,7 +229,7 @@ try {
       const { htmlCV, paginar } = await import('/cv.js');
       const tarefa = 'Fiz entregas de mercadoria a clientes em várias zonas da cidade com cuidado';
       const problemas = [];
-      for (const modelo of ['moderno', 'classico', 'executivo', 'minimalista', 'elegante', 'azul']) for (let nexp = 0; nexp <= 7; nexp++) for (let nt = 1; nt <= 5; nt++) for (const nform of [1, 2, 3]) for (const max of [1, 2]) {
+      for (const modelo of ['moderno', 'classico', 'executivo', 'minimalista', 'elegante', 'azul', 'petroleo', 'ardosia', 'terracota']) for (let nexp = 0; nexp <= 7; nexp++) for (let nt = 1; nt <= 5; nt++) for (const nform of [1, 2, 3]) for (const max of [1, 2]) {
         const cv = { pessoal: { nome: 'Carlos Alberto Mondlane', titulo: 'Motorista', email: 'carlos.mondlane@gmail.com', telefone: '84 765 4321', localidade: 'Matola, Moçambique' },
           perfil: 'Profissional com experiência como motorista e ajudante de armazém. Concluí o Curso Técnico Médio de Mecânica.',
           experiencias: Array.from({ length: nexp }, (_, i) => ({ cargo: 'Motorista ' + i, empresa: 'Empresa ' + i, inicio: '2019', fim: 'Atual', tarefas: Array(nt).fill(tarefa) })),

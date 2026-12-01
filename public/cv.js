@@ -51,10 +51,10 @@ function blocoFormacao(cv) {
     </div>`).join('');
 }
 
-function blocoExtras(cv) {
+function blocoExtras(cv, titulo = 'Cursos e outras atividades') {
   const itens = (cv.extras || []).filter((x) => tem(x.titulo));
   if (!itens.length) return '';
-  return `<h2 class="cv-h">Cursos e outras atividades</h2>` + itens.map((x) => `
+  return `<h2 class="cv-h">${titulo}</h2>` + itens.map((x) => `
     <div class="cv-q cv-item cv-extra">
       <div class="cv-linha"><strong>${esc(x.titulo)}</strong><span class="cv-data">${esc(x.ano)}</span></div>
       ${tem(x.entidade) ? `<div class="cv-sub">${esc(x.entidade)}</div>` : ''}
@@ -346,8 +346,130 @@ function cartaAzul(cv, c, { cor, data }) {
   </div>`;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Modelos validados da Curriculum Certo (reproduzidos com as proporções das imagens do dono).
+// Todos têm versão SEM foto pensada de propósito (sem círculos vazios).
+// ---------------------------------------------------------------------------------------------
+
+/** "Rita Macuácua" → ["Rita", "Macuácua"] (primeiro nome e o resto). */
+function partirNome(nome) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  return [partes[0] || 'O teu', partes.slice(1).join(' ') || (partes.length ? '' : 'nome')];
+}
+
+function listaSimples(titulo, itens, classe = 'cv-comp') {
+  return itens.length ? `<h3 class="cv-h">${titulo}</h3>${itens.map((c) => `<div class="cv-q ${classe}">${esc(c)}</div>`).join('')}` : '';
+}
+
+function formacaoLateral(cv, classe) {
+  const forms = (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao));
+  return forms.length ? `<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
+    <div class="cv-q ${classe}"><div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>${tem(f.instituicao) ? `<div class="lt-inst">${esc(f.instituicao)}</div>` : ''}</div>`).join('')}` : '';
+}
+
+function idiomasComNivel(cv) {
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  return idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : '';
+}
+
+function contactosSimples(p, titulo = 'Contactos') {
+  return contactos(p).length ? `<h3 class="cv-h">${titulo}</h3><div class="cv-q lt-contactos">${contactos(p).map(([, v]) => `<div>${valorContacto(v)}</div>`).join('')}</div>` : '';
+}
+
+function dadosSimples(p) {
+  const d = dadosPessoais(p);
+  return d.length ? `<h3 class="cv-h">Dados pessoais</h3><div class="cv-q lt-contactos">${d.map(([k, v]) => `<div>${k}: ${esc(v)}</div>`).join('')}</div>` : '';
+}
+
+function coresModelo(cor, padrao, outra) {
+  return !cor || cor === CORES[0] ? padrao : outra(cor);
+}
+
+// Petróleo e Cobre — barra lateral petróleo com foto redonda no topo; nome com o primeiro nome
+// em negrito e o apelido fino; traço e pontos cor de cobre. (Secretariado, administração e escritório)
+function modeloPetroleo(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const c = coresModelo(cor, { lado: '#1e3a44', acento: '#c47f3e' }, (x) => ({ lado: x, acento: '#c47f3e' }));
+  const [nome1, nome2] = partirNome(p.nome);
+  return `
+  <div class="cv cv-petroleo ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${c.lado};--acento:${c.acento}">
+    <aside class="cv-coluna pe-lado">
+      ${foto ? `<div class="cv-q pe-foto-cel"><img class="cv-foto" src="${foto}" alt=""></div>` : ''}
+      ${contactosSimples(p)}
+      ${dadosSimples(p)}
+      ${formacaoLateral(cv, 'lt-form')}
+      ${listaSimples('Competências', (cv.competencias || []).filter(tem))}
+      ${idiomasComNivel(cv)}
+    </aside>
+    <div class="cv-coluna pe-principal">
+      <header class="cv-q pe-topo">
+        <h1><b>${esc(nome1)}</b> ${esc(nome2)}</h1>
+        ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+        <i class="pe-traco"></i>
+      </header>
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
+    </div>
+  </div>`;
+}
+
+// Ardósia com Oval — faixa ardósia no topo, foto OVAL entre a faixa e a barra lateral clara,
+// línguas com barras de nível. (Saúde, enfermagem e cuidados)
+const NIVEL_BARRA = { Nativo: 100, Nativa: 100, Fluente: 90, Avançado: 80, Intermédio: 60, Básico: 35 };
+function modeloArdosia(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const c = coresModelo(cor, { faixa: '#3d4154', lado: '#dfe0e5' }, (x) => ({ faixa: x, lado: '#e3e5ea' }));
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  return `
+  <div class="cv cv-ardosia ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${c.faixa};--cor-lado:${c.lado}">
+    <header class="ar-topo">
+      <div class="ar-nome"><h1>${esc(p.nome) || 'O teu nome'}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}</div>
+    </header>
+    ${foto ? `<img class="ar-foto" src="${foto}" alt="">` : ''}
+    <div class="ar-corpo">
+      <aside class="cv-coluna ar-lado">
+        ${contactosSimples(p)}
+        ${dadosSimples(p)}
+        ${idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q ar-lingua"><span>${esc(i.idioma)}</span><i style="--n:${NIVEL_BARRA[i.nivel] || 55}%"></i></div>`).join('')}` : ''}
+        ${listaSimples('Competências', (cv.competencias || []).filter(tem), 'cv-comp ar-traco')}
+      </aside>
+      <div class="cv-coluna ar-principal">${blocoPerfil(cv)}${blocoFormacao(cv)}${blocoExperiencias(cv)}${blocoExtras(cv, 'Certificações')}${blocoReferencias(cv)}</div>
+    </div>
+  </div>`;
+}
+
+// Terracota — barra lateral cor de tijolo, foto grande "a cavalo" entre a barra e a parte branca,
+// nome em duas cores. (Atendimento, comércio e serviços)
+function modeloTerracota(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const c = coresModelo(cor, { lado: '#a8532b' }, (x) => ({ lado: x }));
+  const [nome1, nome2] = partirNome(p.nome);
+  return `
+  <div class="cv cv-terracota ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${c.lado}">
+    ${foto ? `<img class="te-foto" src="${foto}" alt="">` : ''}
+    <aside class="cv-coluna te-lado">
+      ${contactosSimples(p)}
+      ${dadosSimples(p)}
+      ${listaSimples('Competências', (cv.competencias || []).filter(tem))}
+      ${idiomasComNivel(cv)}
+    </aside>
+    <div class="cv-coluna te-principal">
+      <header class="cv-q te-topo">
+        <h1>${esc(nome1)} <span>${esc(nome2)}</span></h1>
+        ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+      </header>
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
+    </div>
+  </div>`;
+}
+
 export const MODELOS = [
   { id: 'azul', nome: 'Azul Executivo', descricao: 'Faixa azul-escura e barra lateral azul' },
+  { id: 'petroleo', nome: 'Petróleo e Cobre', descricao: 'Barra lateral petróleo com pormenor em cobre' },
+  { id: 'ardosia', nome: 'Ardósia com Oval', descricao: 'Foto oval sobre cabeçalho ardósia' },
+  { id: 'terracota', nome: 'Terracota', descricao: 'Foto grande sobre a barra lateral' },
   { id: 'moderno', nome: 'Moderno', descricao: 'Barra lateral colorida' },
   { id: 'executivo', nome: 'Executivo', descricao: 'Faixa de topo, duas colunas' },
   { id: 'elegante', nome: 'Elegante', descricao: 'Lateral clara à direita' },
@@ -362,6 +484,9 @@ export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
     case 'minimalista': return modeloMinimalista(cv, cor);
     case 'elegante': return modeloElegante(cv, cor);
     case 'azul': return modeloAzul(cv, cor);
+    case 'petroleo': return modeloPetroleo(cv, cor);
+    case 'ardosia': return modeloArdosia(cv, cor);
+    case 'terracota': return modeloTerracota(cv, cor);
     default: return modeloModerno(cv, cor);
   }
 }

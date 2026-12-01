@@ -530,6 +530,75 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .cv-azul .az-principal .cv-item .cv-sub, .cv-azul .az-principal .cv-item ul { padding-left: 20px; }
 .cv-azul .az-principal li { padding-left: 14px; }
 .cv-azul .az-principal li::before { content: "–"; background: none; width: auto; height: auto; border-radius: 0; top: 0; left: 0; color: #4b5563; }
+/* ===== partes comuns às barras laterais escuras ===== */
+.lt-contactos div { margin-bottom: 3px; word-break: normal; }
+.lt-form { margin-bottom: 10px; }
+.lt-form .cv-linha { gap: 8px; }
+.lt-form strong { flex: 1; min-width: 0; line-height: 1.3; }
+.lt-inst { font-size: .9em; margin-top: 2px; opacity: .78; }
+
+/* ===== Petróleo e Cobre ===== */
+.cv-petroleo { display: flex; align-items: stretch; }
+.pe-lado { width: 278px; flex-shrink: 0; background: var(--cor); color: rgba(255, 255, 255, .92); padding: calc(40px * (1 + (var(--respiro) - 1) * .35)) 26px 40px 30px; }
+.pe-foto-cel { display: grid; place-items: center; margin-bottom: calc(26px * var(--respiro)); }
+.cv-petroleo .cv-foto { width: 205px; height: 205px; border-radius: 50%; border: 5px solid #fff; object-fit: cover; }
+.cv-petroleo .pe-lado .cv-h { font-size: calc(11px * var(--escala)); color: #fff; text-transform: uppercase; letter-spacing: .14em; font-weight: 800; padding-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, .3); margin: calc(20px * var(--escala) * var(--respiro)) 0 calc(6px * (1 + (var(--respiro) - 1) * .3)); }
+.cv-petroleo .pe-lado > .cv-h:first-child, .cv-petroleo .pe-foto-cel + .cv-h { margin-top: 0; }
+.cv-petroleo .pe-lado .cv-comp, .cv-petroleo .pe-lado .cv-idioma { padding: calc(4px * var(--respiro)) 0; border-bottom: 1px solid rgba(255, 255, 255, .14); }
+.cv-petroleo .pe-lado .cv-idioma small, .cv-petroleo .lt-form .cv-data { color: rgba(255, 255, 255, .7); }
+.cv-petroleo .lt-form strong { color: #fff; }
+.pe-principal { flex: 1; min-width: 0; padding: calc(46px * (1 + (var(--respiro) - 1) * .35)) 40px 44px 36px; }
+.pe-topo { margin-bottom: calc(18px * var(--respiro)); }
+.cv-petroleo h1 { font-size: calc(36px * var(--escala)); color: var(--cor); text-transform: uppercase; font-weight: 300; letter-spacing: .02em; line-height: 1.05; }
+.cv-petroleo h1 b { font-weight: 800; }
+.cv-petroleo .cv-titulo { color: #6b7280; font-size: calc(11.5px * var(--escala)); text-transform: uppercase; letter-spacing: .26em; margin-top: 8px; }
+.pe-traco { display: block; width: 44px; height: 3px; background: var(--acento); margin-top: 16px; }
+.cv-petroleo .pe-principal .cv-h { font-size: calc(12px * var(--escala)); color: var(--cor); text-transform: uppercase; letter-spacing: .12em; font-weight: 800; padding-bottom: 5px; border-bottom: 1px solid #cfd8dc; margin: calc(20px * var(--escala) * var(--respiro)) 0 calc(10px * var(--escala) * (1 + (var(--respiro) - 1) * .3)); }
+.cv-petroleo .pe-topo + .cv-h { margin-top: 0; }
+.cv-petroleo .pe-principal .cv-item .cv-linha strong { position: relative; padding-left: 20px; color: #111827; }
+.cv-petroleo .pe-principal .cv-item .cv-linha strong::before { content: ""; position: absolute; left: 0; top: .32em; width: 9px; height: 9px; border-radius: 50%; background: var(--acento); }
+.cv-petroleo .pe-principal .cv-item .cv-sub, .cv-petroleo .pe-principal .cv-item ul { padding-left: 20px; }
+.cv-petroleo .pe-principal li::before, .cv-ardosia li::before, .cv-terracota li::before { content: "–"; background: none; width: auto; height: auto; border-radius: 0; top: 0; left: 0; color: #4b5563; }
+
+/* ===== Ardósia com Oval ===== */
+.cv-ardosia { display: flex; flex-direction: column; --lado-l: 309px; }
+.ar-topo { background: var(--cor); color: #fff; min-height: 234px; display: flex; align-items: center; padding: 0 40px 0 calc(var(--lado-l) + 44px); }
+.cv-ardosia.sem-foto .ar-topo { min-height: 150px; padding-left: 46px; }
+.cv-ardosia h1 { font-size: calc(32px * var(--escala)); font-weight: 800; color: #fff; line-height: 1.05; }
+.cv-ardosia .cv-titulo { color: rgba(255, 255, 255, .78); font-size: calc(11px * var(--escala)); text-transform: uppercase; letter-spacing: .2em; margin-top: 8px; }
+.ar-foto { position: absolute; z-index: 2; top: 42px; left: calc(var(--lado-l) / 2 - 106px); width: 212px; height: 288px; border-radius: 50%; object-fit: cover; border: 5px solid #eceef2; box-shadow: 0 0 0 2px #9aa0ad; background: #e5e7eb; }
+.ar-corpo { flex: 1; display: flex; align-items: stretch; }
+.ar-lado { width: var(--lado-l); flex-shrink: 0; background: var(--cor-lado); color: #2a2d3a; padding: calc(30px * (1 + (var(--respiro) - 1) * .35)) 30px 40px 40px; }
+.cv-ardosia.com-foto .ar-lado { padding-top: calc(118px + 14px * (var(--respiro) - 1)); }
+.cv-ardosia .ar-lado .cv-h { font-size: calc(11.5px * var(--escala)); color: #23262f; text-transform: uppercase; letter-spacing: .12em; font-weight: 800; margin: calc(22px * var(--escala) * var(--respiro)) 0 calc(8px * (1 + (var(--respiro) - 1) * .3)); }
+.cv-ardosia .ar-lado .cv-h:first-child { margin-top: 0; }
+.ar-lingua { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(3px * var(--respiro)) 0; }
+.ar-lingua i { width: 96px; height: 2px; background: #c3c6cf; position: relative; flex-shrink: 0; }
+.ar-lingua i::after { content: ""; position: absolute; left: 0; top: -1px; height: 4px; width: var(--n); background: #2a2d3a; }
+.ar-traco { padding: calc(2px * var(--respiro)) 0 calc(2px * var(--respiro)) 12px; position: relative; }
+.ar-traco::before { content: "–"; position: absolute; left: 0; }
+.ar-principal { flex: 1; min-width: 0; padding: calc(30px * (1 + (var(--respiro) - 1) * .35)) 40px 44px 34px; }
+.cv-ardosia .ar-principal .cv-h { font-size: calc(12.5px * var(--escala)); color: #23262f; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; padding-bottom: 5px; border-bottom: 2px solid #3d4154; margin: calc(20px * var(--escala) * var(--respiro)) 0 calc(10px * var(--escala) * (1 + (var(--respiro) - 1) * .3)); }
+.cv-ardosia .ar-principal > .cv-h:first-child { margin-top: 0; }
+
+/* ===== Terracota ===== */
+.cv-terracota { display: flex; align-items: stretch; --lado-l: 235px; }
+.te-foto { position: absolute; z-index: 2; top: 57px; left: calc(var(--lado-l) - 98px); width: 220px; height: 220px; border-radius: 50%; object-fit: cover; border: 6px solid #fff; background: #f3d9c6; }
+.te-lado { width: var(--lado-l); flex-shrink: 0; background: var(--cor); color: rgba(255, 255, 255, .94); padding: calc(40px * (1 + (var(--respiro) - 1) * .35)) 22px 40px 26px; }
+.cv-terracota.com-foto .te-lado { padding-top: calc(300px + 14px * (var(--respiro) - 1)); }
+.cv-terracota .te-lado .cv-h { font-size: calc(10.5px * var(--escala)); color: #fff; text-transform: uppercase; letter-spacing: .14em; font-weight: 800; padding-bottom: 5px; border-bottom: 1px solid rgba(255, 255, 255, .35); margin: calc(18px * var(--escala) * var(--respiro)) 0 calc(6px * (1 + (var(--respiro) - 1) * .3)); }
+.cv-terracota .te-lado .cv-h:first-child { margin-top: 0; }
+.cv-terracota .te-lado .cv-comp { padding: calc(2px * var(--respiro)) 0; }
+.cv-terracota .te-lado .cv-idioma small { color: rgba(255, 255, 255, .75); }
+.te-principal { flex: 1; min-width: 0; padding: calc(40px * (1 + (var(--respiro) - 1) * .35)) 40px 44px 34px; }
+.te-topo { margin-bottom: calc(18px * var(--respiro)); }
+.cv-terracota.com-foto .te-topo { margin-left: 130px; min-height: 250px; display: flex; flex-direction: column; justify-content: center; padding-top: 10px; }
+.cv-terracota h1 { font-size: calc(36px * var(--escala)); font-weight: 800; color: #2b211c; line-height: 1.05; }
+.cv-terracota h1 span { color: var(--cor); }
+.cv-terracota .cv-titulo { color: #3f3f46; font-size: calc(13px * var(--escala)); font-weight: 600; margin-top: 8px; }
+.cv-terracota .te-principal .cv-h { font-size: calc(12.5px * var(--escala)); color: var(--cor); text-transform: uppercase; letter-spacing: .12em; font-weight: 800; padding-bottom: 5px; border-bottom: 1px solid #ead9cf; margin: calc(20px * var(--escala) * var(--respiro)) 0 calc(10px * var(--escala) * (1 + (var(--respiro) - 1) * .3)); }
+.cv-terracota .te-topo + .cv-h { margin-top: 0; }
+
 /* carta no mesmo estilo */
 .cv-carta-azul .az-principal { font-size: calc(13.5px * var(--escala)); line-height: 1.62; }
 .cv-carta-azul .az-principal p { margin-bottom: calc(12px * var(--respiro)); }
