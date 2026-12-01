@@ -776,3 +776,67 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .rodape strong { color: var(--texto-noite); }
 .rodape a, .rodape .ligacao { color: var(--neon); }
 @media (prefers-reduced-motion: reduce) { .pulso, .chip { animation: none; } }
+
+/* ---------- Análise do CV (nota 0–100) ---------- */
+.analise-envio h2 { font-size: 26px; }
+.ficheiro-grande { position: relative; padding: 28px 18px; gap: 8px; border: 1.5px dashed rgba(14, 124, 102, .45); background: linear-gradient(180deg, #f3fbf9, #fff); }
+.ficheiro-grande:hover { border-color: var(--acento); }
+.ficheiro-grande input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ficheiro-grande .btn { margin-top: 8px; background: var(--grad); border-color: transparent; color: #04211d; pointer-events: none; }
+.ficheiro-icone { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: var(--grad); color: #04211d; }
+.ficheiro-icone .ic { width: 24px; height: 24px; }
+.privado { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--suave); margin: 12px 0 0; }
+.privado .ic { width: 16px; height: 16px; margin-top: 2px; color: var(--acento); }
+.colar { margin-top: 14px; }
+.colar summary { cursor: pointer; color: var(--marca); font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; }
+.colar textarea { margin-top: 10px; }
+.etiqueta-gratis { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 7px; border-radius: 999px; background: var(--grad); color: #04211d; }
+
+.a-analisar { text-align: center; }
+.a-analisar .roda { margin: 4px auto 10px; width: 28px; height: 28px; }
+.a-analisar h2 { font-size: 20px; margin: 0 0 14px; }
+.a-analisar ul, .cat ul { list-style: none; margin: 0; padding: 0; text-align: left; }
+.a-analisar li { opacity: 0; transform: translateY(4px); transition: opacity .25s, transform .25s; }
+.a-analisar li.ver { opacity: 1; transform: none; }
+.a-analisar li, .cat li { display: flex; gap: 9px; align-items: flex-start; padding: 6px 0; font-size: 14.5px; border-bottom: 1px solid var(--linha); }
+li.ok .ic { color: #16a34a; }
+li.falha .ic { color: #dc2626; }
+li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
+
+.analise-topo { display: grid; gap: 14px; justify-items: center; text-align: center; margin-bottom: 18px; }
+.analise-topo h2 { margin: 0 0 6px; }
+.analise-topo p { margin: 0 0 6px; color: var(--suave); }
+.analise-conta { font-size: 14px; }
+.analise-conta strong { color: var(--tinta); }
+@media (min-width: 620px) { .analise-topo { grid-template-columns: auto 1fr; text-align: left; justify-items: start; align-items: center; } }
+.mostrador { position: relative; width: 200px; }
+.mostrador svg { display: block; width: 100%; overflow: visible; }
+.mostrador path { fill: none; stroke-width: 16; stroke-linecap: round; }
+.mostrador-fundo { stroke: #e9eef4; }
+.mostrador-arco { stroke: currentColor; transition: stroke .3s; }
+.mostrador-valor { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; line-height: 1; }
+.mostrador-valor strong { font-size: 44px; font-weight: 800; color: var(--tinta); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.mostrador-valor small { font-size: 15px; color: var(--suave); font-weight: 600; }
+.nota-fraca { color: #dc2626; }
+.nota-media { color: #d97706; }
+.nota-boa { color: #16a34a; }
+
+.categorias { display: grid; gap: 8px; }
+.cat { border: 1px solid var(--linha); border-radius: 12px; padding: 0 14px; background: #fff; }
+.cat summary { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; font-weight: 600; color: var(--tinta); cursor: pointer; list-style: none; }
+.cat summary::-webkit-details-marker { display: none; }
+.cat ul { padding-bottom: 8px; }
+.cat li:last-child { border-bottom: 0; }
+.cat-pct { font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: currentColor; }
+.cat-pct { background: none; border: 1.5px solid currentColor; }
+
+.ad-titulo { margin: 26px 0 12px; font-size: 20px; }
+.antes-depois-cv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.antes-depois-cv figure { margin: 0; min-width: 0; }
+.antes-depois-cv figcaption { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); margin-bottom: 6px; }
+.antes-depois-cv figcaption b { font-size: 13px; letter-spacing: 0; }
+.folha-antes, .folha-depois { background: #eef1f5; border-radius: 10px; padding: 8px; aspect-ratio: 210 / 297; overflow: hidden; }
+.folha-antes img { width: 100%; display: block; background: #fff; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
+.texto-original { background: #fff; height: 100%; padding: 8px; font-size: 6.5px; line-height: 1.35; white-space: pre-wrap; overflow: hidden; color: #333; font-family: "Times New Roman", serif; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
+.folha-depois .previa { box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
+.ad-nota { margin: 10px 0 0; }

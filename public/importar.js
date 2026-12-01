@@ -223,6 +223,13 @@ export function lerCV(textoOriginal) {
     }
   }
   // a experiência mais recente primeiro (muitos CVs listam a mais antiga primeiro)
+  const anosOrdem = exps.map((x) => (x.fim === 'Atual' ? 9999 : Number(x.inicio) || 0)).filter(Boolean);
+  R._meta = {
+    seccoes: Object.keys(blocos).filter((k) => k !== 'topo').length,
+    ordemAntiga: anosOrdem.length > 1 && anosOrdem[0] < anosOrdem[anosOrdem.length - 1],
+    formatosData: formatosDeData(texto),
+    palavras: texto.split(/\s+/).filter(Boolean).length,
+  };
   exps.sort((a, b) => (b.fim === 'Atual' ? 9999 : Number(b.inicio) || 0) - (a.fim === 'Atual' ? 9999 : Number(a.inicio) || 0));
   const validas = exps.filter((x) => x.cargo || x.empresa).slice(0, 4);
   if (validas.length) {
@@ -397,4 +404,74 @@ export function diagnosticar(texto, R) {
     : nota >= 5 ? 'O teu CV tem informação útil, mas faltam alguns pontos importantes que os recrutadores procuram.'
       : 'O teu CV precisa de ser completado e organizado para causar boa impressão.';
   return { nota, resumo, encontrado, falta, melhorar: melhorar.slice(0, 4) };
+}
+
+/** Quantos formatos de data diferentes o CV usa (ex.: "2019 – 2021", "03/2019", "Março de 2019"). */
+function formatosDeData(texto) {
+  const t = semAcentos(texto);
+  const f = new Set();
+  if (/\b\d{1,2}[/.-](19|20)\d{2}\b/.test(t)) f.add('mm/aaaa');
+  if (/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*(de\s*)?(19|20)\d{2}\b/.test(t)) f.add('mes');
+  if (/(^|[^/\d.-])(19|20)\d{2}\s*(-|–|—|a|ate)\s*((19|20)\d{2}|atual|actual|presente)/.test(t)) f.add('ano');
+  return f.size;
+}
+
+/**
+ * Análise grátis com nota de 0 a 100, SEM IA. Cada ponto é um facto verificável no CV
+ * (tem ou não tem). Com { depois: true } calcula a nota do MESMO conteúdo já organizado num
+ * modelo CVCerto: só passam a "certo" os pontos que o modelo resolve de facto (marcados
+ * `organiza`) — secções com títulos claros, experiência da mais recente para a mais antiga
+ * e datas no mesmo formato. Nada de conteúdo é inventado: o que falta continua a faltar.
+ */
+export function analisar(texto, R, { depois = false } = {}) {
+  const m = R._meta || {};
+  const exps = R.exps || [];
+  const tarefas = exps.flatMap((x) => x.tarefas || []);
+  const comVerbo = tarefas.filter(comecaPorVerbo).length;
+  const palavrasPerfil = String(R.perfilImportado || '').split(/\s+/).filter(Boolean).length;
+  const n = (k, um, varios) => `${k} ${k === 1 ? um : varios}`;
+  const semDatas = exps.filter((x) => !x.inicio).length;
+  const semTarefas = exps.filter((x) => !x.tarefas?.length).length;
+  const longas = tarefas.filter((t) => t.split(/\s+/).length > 30).length;
+  const competencias = (R.competencias || []).length;
+  const pontos = [
+    // categoria, peso, certo?, texto se certo, texto se falha, o modelo resolve?
+    ['contactos', 2, Boolean(R.nome), 'Nome completo', 'Nome completo não encontrado'],
+    ['contactos', 3, Boolean(R.telefone), 'Número de telefone', 'Sem número de telefone'],
+    ['contactos', 2, Boolean(R.email), 'E-mail', 'Sem e-mail (muitas empresas pedem)'],
+    ['contactos', 1, Boolean(R.cidade), 'Cidade onde vives', 'Sem cidade ou morada'],
+    ['perfil', 3, Boolean(R.perfilImportado), 'Tem perfil profissional', 'Sem perfil profissional (2 ou 3 frases sobre ti)'],
+    palavrasPerfil && ['perfil', 1, palavrasPerfil >= 15 && palavrasPerfil <= 90, 'Perfil com bom tamanho', palavrasPerfil > 90 ? 'Perfil demasiado longo' : 'Perfil muito curto (o ideal são 2 ou 3 frases)'],
+    ['experiencia', 4, exps.length > 0, n(exps.length, 'experiência encontrada', 'experiências encontradas'), 'Sem experiência profissional (estágios e biscates também contam)'],
+    exps.length > 0 && ['experiencia', 2, !semDatas, 'Todas as experiências têm datas', `Faltam datas em ${n(semDatas, 'experiência', 'experiências')}`],
+    exps.length > 0 && ['experiencia', 2, !semTarefas, 'Diz o que fazias em cada trabalho', `Falta o que fazias em ${n(semTarefas, 'experiência', 'experiências')}`],
+    exps.length > 1 && ['experiencia', 1, !m.ordemAntiga, 'Da mais recente para a mais antiga', 'Experiência começa pela mais antiga (os recrutadores leem a mais recente primeiro)', true],
+    tarefas.length > 0 && ['escrita', 2, comVerbo / tarefas.length >= 0.6, 'Tarefas começam por verbos de ação', `${n(tarefas.length - comVerbo, 'tarefa não começa', 'tarefas não começam')} por um verbo de ação (ex.: "Atendi", "Organizei")`],
+    tarefas.length > 0 && ['escrita', 1, !longas, 'Frases curtas e diretas', `${n(longas, 'frase demasiado longa', 'frases demasiado longas')}`],
+    ['escrita', 1, (m.palavras || 0) >= 120 && (m.palavras || 0) <= 900, 'Tamanho certo para 1 a 2 páginas', (m.palavras || 0) > 900 ? 'CV demasiado longo (o ideal é 1 a 2 páginas)' : 'CV muito curto: há pouca informação'],
+    ['formacao', 3, Boolean(R.nivel), 'Nível de estudos', 'Sem formação académica'],
+    ['formacao', 1, Boolean(R.escola), 'Escola ou instituição', 'Falta o nome da escola ou instituição'],
+    ['formacao', 1, Boolean(R.anoForm), 'Ano de conclusão', 'Falta o ano de conclusão'],
+    ['competencias', 2, competencias >= 3, n(competencias, 'competência', 'competências'), competencias ? `Só ${n(competencias, 'competência', 'competências')} (o ideal são 3 ou mais)` : 'Sem competências'],
+    ['competencias', 1, Boolean(R.portugues || R.ingles || (R.linguas || []).length), 'Idiomas', 'Sem idiomas'],
+    ['organizacao', 2, (m.seccoes || 0) >= 3, 'Secções com títulos claros', 'Secções sem títulos claros (difícil de ler)', true],
+    ['organizacao', 1, (m.formatosData || 0) <= 1, 'Datas sempre no mesmo formato', 'Datas escritas em formatos diferentes', true],
+  ];
+  const NOMES = { contactos: 'Contactos', perfil: 'Perfil', experiencia: 'Experiência', escrita: 'Escrita', formacao: 'Formação', competencias: 'Competências e idiomas', organizacao: 'Organização' };
+  // pontos que não se aplicam (ex.: tamanho do perfil quando não há perfil) ficam de fora: não se penaliza duas vezes
+  const itens = pontos.filter(Boolean).map(([cat, peso, ok, txtOk, txtFalha, organiza]) => {
+    const certo = ok || (depois && Boolean(organiza));
+    return { cat, peso, ok: certo, texto: certo ? txtOk : txtFalha, organiza: Boolean(organiza) };
+  });
+  const total = itens.reduce((s, x) => s + x.peso, 0);
+  const nota = Math.round((100 * itens.filter((x) => x.ok).reduce((s, x) => s + x.peso, 0)) / total);
+  const categorias = Object.keys(NOMES).filter((id) => itens.some((x) => x.cat === id)).map((id) => {
+    const dela = itens.filter((x) => x.cat === id);
+    const p = dela.reduce((s, x) => s + x.peso, 0);
+    return { id, nome: NOMES[id], pct: Math.round((100 * dela.filter((x) => x.ok).reduce((s, x) => s + x.peso, 0)) / p), itens: dela };
+  });
+  const resumo = nota >= 80 ? 'O teu CV tem uma boa base. Num modelo profissional e com alguns ajustes, fica pronto a enviar.'
+    : nota >= 55 ? 'O teu CV tem informação útil, mas faltam pontos importantes que os recrutadores procuram.'
+      : 'O teu CV precisa de ser completado e organizado para causar boa impressão.';
+  return { nota, resumo, verificacoes: itens.length, problemas: itens.filter((x) => !x.ok).length, categorias };
 }

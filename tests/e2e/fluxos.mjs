@@ -378,15 +378,27 @@ try {
   await q.pdf({ path: pdfAntigo });
 
   await q.goto(BASE);
-  await passo('melhorar: ler PDF, diagnóstico grátis SEM IA (na hora, com nota)', async () => {
-    await q.click('text=Melhorar o meu CV antigo');
+  await passo('melhorar: envia PDF → "A analisar…" → nota 0–100 a subir, categorias e antes/depois (SEM IA)', async () => {
+    await q.click('.heroi a[href="#melhorar"]');
+    await q.waitForSelector('#ecra-melhorar >> text=Quanto vale o teu CV?');
     await q.setInputFiles('#ficheiro-cv', pdfAntigo);
     await q.waitForSelector('#estado-ficheiro .aviso.ok', { timeout: 20000 });
     assert.match(await q.inputValue('#texto-cv'), /Banco Exemplo/);
-    await q.click('#btn-diagnostico');
-    await q.waitForSelector('#resultado-diagnostico >> text=O teu diagnóstico grátis');
-    assert.match(await q.textContent('.diag-nota'), /\d+\/10/);
-    assert.match(await q.textContent('#resultado-diagnostico'), /Formação académica/);
+    // a análise começa sozinha: primeiro as verificações a aparecer…
+    await q.waitForSelector('.a-analisar >> text=A analisar o teu CV');
+    // …depois a nota sobe até ao valor real
+    await q.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 15000 });
+    const nota = Number(await q.textContent('.mostrador.principal .analise-nota'));
+    assert.ok(nota > 0 && nota <= 100, `nota ${nota}`);
+    assert.equal(nota, Number(await q.getAttribute('.mostrador.principal', 'data-nota')), 'a animação termina na nota real');
+    assert.ok((await q.$$('.categorias .cat')).length >= 6, 'categorias');
+    assert.match(await q.textContent('.analise-conta'), /\d+ verificações/);
+    // antes: a 1.ª página do PDF original; depois: o mesmo conteúdo organizado (imagem com marca de água)
+    assert.ok(await q.$('.folha-antes img'), 'antes = página do PDF original');
+    await q.waitForSelector('#previa-depois canvas.previa-imagem', { timeout: 15000 });
+    const notas = await q.$$eval('.antes-depois-cv figcaption b', (e) => e.map((x) => parseInt(x.textContent, 10)));
+    assert.ok(notas[1] >= notas[0], 'depois ≥ antes');
+    assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal');
     await q.screenshot({ path: `${PASTA}/5-diagnostico.png`, fullPage: true });
   });
 

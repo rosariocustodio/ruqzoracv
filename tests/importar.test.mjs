@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { lerCV, diagnosticar } from '../public/importar.js';
+import { lerCV, diagnosticar, analisar } from '../public/importar.js';
 import { compilarCV } from '../public/assistente.js';
 
 const ler = (f) => readFileSync(new URL(`./cvs/${f}`, import.meta.url), 'utf8');
@@ -102,4 +102,38 @@ test('diagnóstico sem IA: só factos (o que tem e o que falta) e uma nota', () 
   assert.ok(d2.encontrado.includes('Perfil profissional'));
   // tarefas sem verbo de ação → sugestão (não é inventar: é uma regra de escrita)
   assert.ok(d2.melhorar.some((x) => /verbo de ação/.test(x)));
+});
+
+test('análise 0–100: nota real, por categorias, e o "depois" só sobe pelo que o modelo resolve', () => {
+  const notas = {};
+  for (const f of readdirSync(new URL('./cvs/', import.meta.url))) {
+    const texto = ler(f);
+    const { R } = lerCV(texto);
+    const a = analisar(texto, R);
+    const d = analisar(texto, R, { depois: true });
+    notas[f] = a.nota;
+    assert.ok(a.nota >= 0 && a.nota <= 100, f);
+    assert.ok(d.nota >= a.nota, `${f}: depois (${d.nota}) nunca abaixo do antes (${a.nota})`);
+    assert.equal(a.verificacoes, a.categorias.reduce((s, c) => s + c.itens.length, 0), 'o número de verificações mostrado é o real');
+    // no "depois", só mudam os pontos que o modelo resolve; o conteúdo em falta continua em falta
+    const antes = a.categorias.flatMap((c) => c.itens);
+    d.categorias.flatMap((c) => c.itens).forEach((x, i) => {
+      if (!x.organiza) assert.equal(x.ok, antes[i].ok, `${f}: "${x.texto}" não pode mudar sem a pessoa o completar`);
+    });
+  }
+  assert.ok(notas['cv2-livre.txt'] > notas['cv3-desarrumado.txt'], 'um CV completo tem nota maior do que um desarrumado');
+  // o CV desarrumado: falta e-mail e perfil, e isso aparece
+  const t3 = ler('cv3-desarrumado.txt');
+  const itens3 = analisar(t3, lerCV(t3).R).categorias.flatMap((c) => c.itens);
+  assert.ok(itens3.some((x) => !x.ok && /e-mail/i.test(x.texto)));
+  assert.ok(itens3.some((x) => !x.ok && /perfil/i.test(x.texto)));
+  assert.equal(itens3.filter((x) => /perfil/i.test(x.texto)).length, 1, 'sem perfil: penaliza uma vez, não duas');
+});
+
+test('análise: experiência listada da mais antiga para a mais recente é detetada e resolvida pelo modelo', () => {
+  const texto = 'Rui Tembe\n84 123 4567\nEXPERIÊNCIA\n2015 - 2017 Vendedor, Loja A\n- Atendi clientes\n2018 - Atual Caixa, Loja B\n- Registei vendas\nFORMAÇÃO\n12.ª classe, Escola Secundária X, 2014';
+  const { R } = lerCV(texto);
+  const item = (a) => a.categorias.flatMap((c) => c.itens).find((x) => /recente|antiga/.test(x.texto));
+  assert.equal(item(analisar(texto, R)).ok, false);
+  assert.equal(item(analisar(texto, R, { depois: true })).ok, true);
 });

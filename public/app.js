@@ -3,7 +3,7 @@
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia } from './assistente.js';
 import { ic } from './icones.js';
-import { lerCV, diagnosticar } from './importar.js';
+import { lerCV, analisar } from './importar.js';
 
 // ======================================================================
 // Estado
@@ -951,6 +951,16 @@ async function lerFicheiro(f) {
     const pdfjs = await import('/vendor/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = '/vendor/pdf.worker.min.mjs';
     const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise;
+    imagemOriginal = '';
+    try {
+      const pagina = await doc.getPage(1);
+      const v = pagina.getViewport({ scale: 1 });
+      const vista = pagina.getViewport({ scale: 520 / v.width });
+      const tela = document.createElement('canvas');
+      tela.width = Math.round(vista.width); tela.height = Math.round(vista.height);
+      await pagina.render({ canvasContext: tela.getContext('2d'), viewport: vista }).promise;
+      imagemOriginal = tela.toDataURL('image/jpeg', 0.8);
+    } catch { imagemOriginal = ''; }
     const partes = [];
     for (let i = 1; i <= Math.min(doc.numPages, 8); i++) {
       const conteudo = await (await doc.getPage(i)).getTextContent();
@@ -961,6 +971,7 @@ async function lerFicheiro(f) {
     return texto;
   }
   if (nome.endsWith('.docx')) {
+    imagemOriginal = '';
     await carregarScript('/vendor/mammoth.browser.min.js');
     const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
     return r.value.replace(/\n{3,}/g, '\n\n').trim();
@@ -975,43 +986,119 @@ function desenharMelhorar() {
   desenharDiagnostico();
 }
 
-function desenharDiagnostico(erro = '') {
+// Primeira página do CV original (só PDF), para o "antes": fica só em memória, nunca é guardada.
+let imagemOriginal = '';
+
+const corNota = (n) => (n >= 75 ? 'boa' : n >= 50 ? 'media' : 'fraca');
+
+/** Mostrador semicircular com a nota (0–100). */
+function htmlMostrador(nota, classe = '') {
+  const comprimento = 251.3; // meia circunferência de raio 80
+  return `<div class="mostrador ${classe} nota-${corNota(nota)}" data-nota="${nota}">
+    <svg viewBox="0 0 200 112" aria-hidden="true"><path class="mostrador-fundo" d="M20 100a80 80 0 0 1 160 0"/><path class="mostrador-arco" d="M20 100a80 80 0 0 1 160 0" stroke-dasharray="${comprimento}" stroke-dashoffset="${comprimento * (1 - nota / 100)}"/></svg>
+    <div class="mostrador-valor"><strong class="analise-nota">${nota}</strong><small>/100</small></div>
+  </div>`;
+}
+
+function desenharDiagnostico(erro = '', { animar = false } = {}) {
   const caixa = $('#resultado-diagnostico');
   const d = E.diagnostico;
-  if (!d && !erro) { caixa.hidden = true; return; }
-  const lista = (titulo, itens, classe) => (itens?.length ? `<h3 class="${classe}">${titulo}</h3><ul>${itens.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : '');
+  if (!d?.antes && !erro) { caixa.hidden = true; return; }
   caixa.hidden = false;
+  if (erro) { caixa.innerHTML = aviso('atencao', esc(erro)); return; }
+  const { antes, depois } = d;
+  const categorias = antes.categorias.map((c) => `
+    <details class="cat" ${c.pct < 100 ? 'open' : ''}>
+      <summary><span>${esc(c.nome)}</span><span class="cat-pct nota-${corNota(c.pct)}">${c.pct}%</span></summary>
+      <ul>${c.itens.map((x) => `<li class="${x.ok ? 'ok' : 'falha'}">${ic(x.ok ? 'check' : 'fechar')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>
+    </details>`).join('');
   caixa.innerHTML = `
-    ${erro ? aviso('atencao', esc(erro)) : ''}
-    ${d ? `<div class="diag">
-      <div class="diag-topo"><div class="diag-nota"><strong>${esc(d.nota ?? '')}</strong><small>/10</small></div><div><h2>O teu diagnóstico grátis</h2>${d.resumo ? `<p>${esc(d.resumo)}</p>` : ''}</div></div>
-      ${lista('O que encontrámos', d.encontrado, 'bom')}
-      ${lista('O que falta', d.falta, 'falta')}
-      ${lista('O que melhorar', d.melhorar, 'melhorar')}</div>` : ''}
+    <div class="analise">
+      <div class="analise-topo">
+        ${htmlMostrador(animar ? 0 : antes.nota, 'principal')}
+        <div><h2>A nota do teu CV</h2><p>${esc(antes.resumo)}</p>
+          <p class="analise-conta">${antes.verificacoes} verificações · <strong>${antes.problemas} ${antes.problemas === 1 ? 'ponto a melhorar' : 'pontos a melhorar'}</strong></p></div>
+      </div>
+      <div class="categorias">${categorias}</div>
+      <h3 class="ad-titulo">Antes e depois</h3>
+      <div class="antes-depois-cv">
+        <figure><figcaption><span>Antes</span><b class="nota-${corNota(antes.nota)}">${antes.nota}/100</b></figcaption>
+          <div class="folha-antes">${imagemOriginal ? `<img src="${imagemOriginal}" alt="O teu CV original">` : `<div class="texto-original">${esc((E.texto || '').slice(0, 1500))}</div>`}</div></figure>
+        <figure><figcaption><span>Depois</span><b class="nota-${corNota(depois.nota)}">${depois.nota}/100</b></figcaption>
+          <div class="folha-depois"><div class="previa" id="previa-depois"></div></div></figure>
+      </div>
+      <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas, e depois do pagamento a IA melhora a escrita.</p>
+    </div>
     <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirma cada resposta com um toque e completa o que falta.</p>
     <div class="navegacao" style="flex-direction:column">
       <button class="btn btn-grande" data-organizar>Organizar o meu CV${ic('seta')}</button>
       <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
     </div>`;
+  // "depois": o mesmo conteúdo, já organizado no modelo recomendado (imagem com marca de água)
+  const R = E.importado || lerCV(E.texto || '').R;
+  const cv = compilarCV({ ...respostasNovas(), ...R });
+  requestAnimationFrame(() => desenharPrevia($('#previa-depois'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 1, { marcaAgua: true, soPrimeira: true }));
+  $('.mostrador.principal', caixa).dataset.nota = String(antes.nota);
+  if (animar) animarNota($('.mostrador.principal', caixa), antes.nota);
+}
+
+/** A nota sobe de 0 até ao valor real. */
+function animarNota(el, nota) {
+  const arco = $('.mostrador-arco', el);
+  const valor = $('.analise-nota', el);
+  const L = 251.3;
+  const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dur = reduzir ? 0 : 1400;
+  const t0 = performance.now();
+  const passo = (t) => {
+    const k = dur ? Math.min(1, (t - t0) / dur) : 1;
+    const v = Math.round(nota * (1 - (1 - k) ** 3));
+    valor.textContent = v;
+    arco.setAttribute('stroke-dashoffset', String(L * (1 - v / 100)));
+    el.className = el.className.replace(/nota-\w+/, `nota-${corNota(v)}`);
+    if (k < 1) requestAnimationFrame(passo);
+    else el.dataset.final = '1';
+  };
+  requestAnimationFrame(passo);
+}
+
+/** Ecrã "A analisar…": as verificações aparecem uma a uma (mostra o trabalho real que está a ser feito). */
+function mostrarAAnalisar(itens) {
+  const caixa = $('#resultado-diagnostico');
+  caixa.hidden = false;
+  caixa.innerHTML = `<div class="a-analisar"><div class="roda"></div><h2>A analisar o teu CV…</h2>
+    <ul>${itens.map((x) => `<li class="${x.ok ? 'ok' : 'falha'}">${ic(x.ok ? 'check' : 'fechar')}<span>${esc(x.texto)}</span></li>`).join('')}</ul></div>`;
+  caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const lis = [...caixa.querySelectorAll('.a-analisar li')];
+  const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return new Promise((fim) => {
+    if (reduzir) { lis.forEach((li) => li.classList.add('ver')); return fim(); }
+    lis.forEach((li, i) => setTimeout(() => li.classList.add('ver'), 90 * i));
+    setTimeout(fim, 90 * lis.length + 400);
+  });
 }
 
 /**
- * Diagnóstico grátis, NA HORA e SEM IA: o código lê o CV (só muda de sítio o que lá está)
- * e verifica factos (o que tem e o que falta). Sem limite diário e sem custo.
+ * Análise grátis, NA HORA e SEM IA: o código lê o CV (só muda de sítio o que lá está)
+ * e verifica factos. Nota de 0 a 100, por categorias, com o "depois" do mesmo conteúdo organizado.
  */
-function pedirDiagnostico() {
-  const texto = ($('#texto-cv').value || '').trim();
+async function pedirDiagnostico() {
+  const texto = (E.texto || $('#texto-cv').value || '').trim();
   E.texto = texto.slice(0, 20000);
   if (texto.length < 80) {
     guardar();
-    toast('Carrega o teu CV ou cola um pouco mais de texto (nome, experiência, formação…).', 'erro');
+    toast('Envia o teu CV em PDF ou Word, ou cola um pouco mais de texto (nome, experiência, formação…).', 'erro');
     return;
   }
   const { R } = lerCV(E.texto);
   E.importado = R;
-  E.diagnostico = diagnosticar(E.texto, R);
+  const antes = analisar(E.texto, R);
+  const depois = analisar(E.texto, R, { depois: true });
+  E.diagnostico = { antes, depois };
+  registarEvento('analisou_cv');
   guardar();
-  desenharDiagnostico();
+  await mostrarAAnalisar(antes.categorias.flatMap((c) => c.itens));
+  desenharDiagnostico('', { animar: true });
   $('#resultado-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -1459,7 +1546,7 @@ function ligarEventos() {
   });
 
   // melhorar
-  $('#texto-cv').addEventListener('input', (ev) => { E.texto = ev.target.value.slice(0, 20000); E.diagnostico = null; guardar(); });
+  $('#texto-cv').addEventListener('input', (ev) => { E.texto = ev.target.value.slice(0, 20000); E.diagnostico = null; imagemOriginal = ''; guardar(); });
   $('#ficheiro-cv').addEventListener('change', async (ev) => {
     const ficheiro = ev.target.files?.[0];
     ev.target.value = '';
@@ -1472,8 +1559,8 @@ function ligarEventos() {
       E.diagnostico = null;
       guardar();
       $('#texto-cv').value = E.texto;
-      estado.innerHTML = aviso('ok', `Ficheiro lido: ${esc(ficheiro.name)}. Confirma o texto em baixo e carrega em “Ver diagnóstico grátis”.`);
-      desenharDiagnostico();
+      estado.innerHTML = aviso('ok', `Ficheiro lido: ${esc(ficheiro.name)}`);
+      await pedirDiagnostico();
     } catch (e) {
       estado.innerHTML = aviso('erro', esc(e.message || 'Não foi possível ler o ficheiro.'));
     }

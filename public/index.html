@@ -36,7 +36,7 @@
             <p class="sub">Respondes a perguntas simples e o teu CV fica organizado num modelo profissional. Também podes melhorar o teu CV antigo com a ajuda da IA.</p>
             <div class="acoes">
               <a class="btn btn-grande" href="#criar">Criar o meu CV <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-              <a class="btn btn-sec btn-grande" href="#melhorar">Melhorar o meu CV antigo</a>
+              <a class="btn btn-sec btn-grande" href="#melhorar">Ver a nota do meu CV <span class="etiqueta-gratis">grátis</span></a>
             </div>
             <ul class="confianca">
               <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>Pagamento por M-Pesa ou e-Mola</li>
@@ -156,19 +156,23 @@
     <section id="ecra-melhorar" class="ecra" hidden>
       <div class="contentor" style="max-width:720px">
         <button class="btn btn-suave btn-peq voltar-topo" data-ir="inicio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Início</button>
-        <div class="cartao">
-          <h2>Melhorar o meu CV antigo</h2>
-          <p>Carrega o teu CV (PDF, Word .docx ou .txt) ou cola o texto. Primeiro recebes um diagnóstico <strong>grátis</strong>.</p>
-          <label class="ficheiro" id="zona-ficheiro">
-            <input type="file" id="ficheiro-cv" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg><strong>Escolher ficheiro</strong><span class="nota">PDF, Word (.docx) ou texto (.txt), até 8 MB</span>
+        <div class="cartao analise-envio">
+          <p class="sobretitulo">Análise grátis · na hora</p>
+          <h2>Quanto vale o teu CV?</h2>
+          <p>Envia o teu CV e recebe uma nota de 0 a 100, com o que está bem, o que falta e como fica depois de organizado.</p>
+          <label class="ficheiro ficheiro-grande" id="zona-ficheiro">
+            <input type="file" id="ficheiro-cv" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+            <span class="ficheiro-icone"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7 10l5-5 5 5M5 20h14"/></svg></span>
+            <strong>Enviar o meu CV</strong><span class="nota">PDF ou Word (.docx), até 8 MB</span>
+            <span class="btn btn-grande">Escolher ficheiro</span>
           </label>
-          <label class="campo" for="texto-cv">Ou cola aqui o texto do teu CV</label>
-          <textarea id="texto-cv" rows="10" placeholder="Nome, contactos, experiência, formação…"></textarea>
+          <p class="privado"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>O teu CV é lido aqui, no teu telemóvel. Não é enviado para nenhum servidor.</p>
           <div id="estado-ficheiro"></div>
-          <div class="navegacao">
-            <button class="btn" id="btn-diagnostico">Ver diagnóstico grátis</button>
-          </div>
+          <details class="colar">
+            <summary>Não tens o ficheiro? Cola o texto do CV</summary>
+            <textarea id="texto-cv" rows="8" placeholder="Nome, contactos, experiência, formação…"></textarea>
+            <div class="navegacao"><button class="btn" id="btn-diagnostico">Analisar o texto</button></div>
+          </details>
         </div>
         <div class="cartao" id="resultado-diagnostico" hidden></div>
       </div>
