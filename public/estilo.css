@@ -470,3 +470,28 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .marcar { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15px; color: var(--tinta); }
 .marcar input { width: 18px; height: 18px; accent-color: var(--marca); }
 .voltar-topo { margin: 0 0 8px -8px; }
+
+/* ---------- escolher o estilo (carrossel) ---------- */
+.medir-fora { position: absolute; left: -10000px; top: 0; }
+.escolher h2 { font-size: 24px; margin: 0; }
+.carrossel {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  margin: 16px -18px 0; padding: 4px 18px 8px; scrollbar-width: none;
+}
+.carrossel::-webkit-scrollbar { display: none; }
+.slide { flex: 0 0 86%; scroll-snap-align: center; }
+.slide-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-height: 26px; }
+.slide-topo strong { color: var(--tinta); font-size: 16px; }
+.selo-rec { background: var(--acento-claro); color: var(--acento); font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.slide-desc { color: var(--suave); font-size: 12.5px; text-align: right; }
+.slide-papel { background: #eef1f5; border-radius: 12px; padding: 10px; }
+.pontos { display: flex; justify-content: center; gap: 7px; margin: 12px 0 16px; }
+.pontos i { width: 8px; height: 8px; border-radius: 50%; background: var(--linha-forte); transition: all .2s; }
+.pontos i.ativo { background: var(--marca); width: 22px; border-radius: 4px; }
+.desbloquear-nota { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--suave); margin: 10px 0 0; }
+.desbloquear-nota .ic { width: 16px; height: 16px; margin-top: 2px; color: var(--acento); flex-shrink: 0; }
+.revelado-topo .ligacao { font-size: 13px; padding: 0; text-transform: none; letter-spacing: 0; }
+@media (min-width: 720px) { .slide { flex-basis: 62%; } .carrossel { margin: 16px -28px 0; padding: 4px 28px 8px; } }
+.periodo { display: grid; gap: 4px 12px; }
+@media (min-width: 520px) { .periodo { grid-template-columns: 1fr 1fr; } }
+.escolher [data-escolher-estilo] { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 6; box-shadow: 0 8px 24px rgba(15, 23, 42, .25); }

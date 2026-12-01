@@ -167,8 +167,8 @@ Pede-lhe o número com que pagou e a referência (order_id). Vê na EscalePay se
 Vercel → o teu projeto → **Storage** → a base `cvcerto` → **Open in Upstash** → **Data Browser**. Cada pagamento aparece em `pag:pedido:<order_id>`.
 
 **Quantas pessoas chegam a cada passo? (onde desistem)**
-O site conta, sem nenhum dado pessoal, quantas pessoas por dia: começam as perguntas (`inicio_perguntas`), terminam (`fim_perguntas`), carregam em "Ver o meu CV" (`ver_cv`), carregam em "Desbloquear" (`ir_pagamento`), carregam em "Pagar" (`clicou_pagar`) e têm o pagamento confirmado (`pagou`).
-Para ver: Vercel → o teu projeto → **Storage** → a base `cvcerto` → **Open in Upstash** → **Data Browser** e procura `funil:` (ex.: `funil:2026-12-01:ver_cv`). Se muita gente chega a `ver_cv` mas poucas a `clicou_pagar`, o problema está no preço ou na página de pagamento; se poucas chegam a `fim_perguntas`, as perguntas estão longas demais.
+O site conta, sem nenhum dado pessoal, quantas pessoas por dia: começam as perguntas (`inicio_perguntas`), terminam (`fim_perguntas`), carregam em "Ver o meu CV" (`ver_cv`), escolhem um estilo (`escolheu_modelo`, e qual: `modelo_moderno`, `modelo_executivo`, …), carregam em "Desbloquear" (`ir_pagamento`), carregam em "Pagar" (`clicou_pagar`) e têm o pagamento confirmado (`pagou`).
+Para ver: Vercel → o teu projeto → **Storage** → a base `cvcerto` → **Open in Upstash** → **Data Browser** e procura `funil:` (ex.: `funil:2026-12-01:ver_cv`). Os `modelo_…` dizem-te que estilos as pessoas preferem (para escolher os 5 a mostrar). Se muita gente chega a `ver_cv` mas poucas a `clicou_pagar`, o problema está no preço ou na página de pagamento; se poucas chegam a `fim_perguntas`, as perguntas estão longas demais.
 
 **Quanto custa a IA?**
 Vês o consumo no Google AI Studio / Google Cloud Billing. Cada CV pago pode usar no máximo 6 pedidos à IA. O diagnóstico grátis está limitado a 2 por pessoa (IP) por dia.

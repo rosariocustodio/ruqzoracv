@@ -266,22 +266,36 @@ function rasterizarPrevia(alvo, html, maxPaginas, largura, soPrimeira) {
   return r;
 }
 
-/** Desenha a marca de água dentro da imagem (linhas diagonais desencontradas) e as quebras de página. */
+/**
+ * Marca de água quase invisível, gravada na imagem: muito clara e espaçada, nunca por cima do nome
+ * e do topo do CV (o CV tem de parecer bonito e profissional), mais um pequeno aviso no rodapé.
+ * Só quem olha com atenção a nota. Desenha também as quebras de página.
+ */
 function gravarMarcaDeAgua(canvas, paginas) {
   const ctx = canvas.getContext('2d');
   const k = canvas.width / A4_L;
-  const texto = 'CVCERTO · PRÉ-VISUALIZAÇÃO';
+  const texto = 'CVCerto · pré-visualização';
   ctx.save();
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.17)';
-  ctx.font = `600 ${Math.max(7, Math.round(13 * k))}px Helvetica, Arial, sans-serif`;
+  ctx.beginPath();
+  ctx.rect(0, Math.round(0.26 * A4_A * k), canvas.width, canvas.height); // o topo (nome e título) fica limpo
+  ctx.clip();
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.07)';
+  ctx.font = `600 ${Math.max(7, Math.round(12 * k))}px Helvetica, Arial, sans-serif`;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((-28 * Math.PI) / 180);
-  const passoX = ctx.measureText(texto).width + 46 * k;
-  const passoY = 62 * k;
+  const passoX = ctx.measureText(texto).width + 170 * k;
+  const passoY = 200 * k;
   const raio = Math.hypot(canvas.width, canvas.height);
   for (let y = -raio, linha = 0; y < raio; y += passoY, linha++) {
     for (let x = -raio - (linha % 2) * (passoX / 2); x < raio; x += passoX) ctx.fillText(texto, x, y);
   }
+  ctx.restore();
+  // pequeno aviso no rodapé de cada página
+  ctx.save();
+  ctx.fillStyle = 'rgba(100, 116, 139, 0.55)';
+  ctx.font = `${Math.max(6, Math.round(9 * k))}px Helvetica, Arial, sans-serif`;
+  ctx.textAlign = 'right';
+  for (let i = 1; i <= paginas; i++) ctx.fillText('Pré-visualização · CVCerto', canvas.width - 14 * k, i * A4_A * k - 12 * k);
   ctx.restore();
   for (let i = 1; i < paginas; i++) {
     const y = Math.round(i * A4_A * k);
@@ -306,8 +320,8 @@ let idMarca = 0;
 /** Marca de água discreta: texto cinzento fino, em linhas diagonais, sem cortes. */
 function marcaDeAgua() {
   const id = `ma${++idMarca}`;
-  return `<svg class="marca-agua" aria-hidden="true"><defs><pattern id="${id}" width="250" height="56" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
-    <text x="12" y="34" fill="rgba(15,23,42,.11)" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.4">CVCERTO · PRÉ-VISUALIZAÇÃO</text>
+  return `<svg class="marca-agua" aria-hidden="true"><defs><pattern id="${id}" width="420" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
+    <text x="12" y="34" fill="rgba(15,23,42,.06)" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.4">CVCERTO · PRÉ-VISUALIZAÇÃO</text>
   </pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
 }
 
@@ -566,6 +580,11 @@ function desenharMiniaturas() {
   }
 }
 
+function htmlCores() {
+  if (E.modelo === 'classico') return '';
+  return `<label class="campo">Cor <small>(opcional)</small></label><div class="cores">${CORES.map((c) => `<button class="cor ${E.cor === c ? 'ativa' : ''}" style="background:${c}" data-acao="cor" data-valor="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
+}
+
 function htmlEscolhaModelo() {
   return `
     <label class="campo">Modelo <small>· toca para escolher (vês o teu próprio CV)</small></label>
@@ -632,6 +651,19 @@ const assistente = criarAssistente({
   sugerirPlano,
   nomeModelo: () => (MODELOS.find((m) => m.id === E.modelo) || MODELOS[0]).nome,
   htmlGaleria: () => htmlEscolhaModelo(),
+  htmlCores: () => htmlCores(),
+  mostrarPreviaEstilo(alvo, modelo) {
+    return desenharPrevia(alvo, htmlCV(E.cv, { modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true, soPrimeira: true });
+  },
+  escolherModelo(id) {
+    if (!MODELOS.some((m) => m.id === id)) return;
+    E.modelo = id;
+    E.modeloEscolhido = true;
+    sugerirPlano();
+    registarEvento('escolheu_modelo');
+    registarEvento(`modelo_${id}`);
+    guardar();
+  },
   desenharMiniaturas,
   mostrarPrevia(alvo) {
     const r = desenharPrevia(alvo, htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true });

@@ -24,8 +24,8 @@ test('assistente: experiências repetem-se só quando o cliente diz que tem mais
   const R = { ...respostasNovas(), temExp: 'Sim', exps: [{ atual: 'Sim', mais: 'Sim', tarefas: [] }, { atual: 'Não', mais: 'Não', tarefas: [] }] };
   const s = ids(R);
   assert.ok(s.includes('cargo1'));
-  assert.ok(!s.includes('fim0'), 'quem ainda trabalha lá não é perguntado quando saiu');
-  assert.ok(s.includes('fim1'));
+  assert.ok(s.includes('periodo0') && s.includes('periodo1'), 'as datas de cada trabalho num só ecrã');
+  assert.ok(!s.includes('inicio0') && !s.includes('atual0') && !s.includes('fim1'), 'sem ecrãs separados para as datas');
   assert.ok(!s.includes('cargo2'));
   R.exps = Array.from({ length: 6 }, () => ({ mais: 'Sim', tarefas: [] }));
   assert.equal(ids(R).filter((x) => x.startsWith('cargo')).length, 4);
@@ -94,7 +94,9 @@ test('assistente: dados pessoais opcionais e referências', () => {
   assert.equal(cv.pessoal.estadoCivil, 'Casado');
   assert.deepEqual(cv.referencias.map((r) => r.nome), ['Eng. Paulo Sitoe', 'Dra. Rosa Cossa']);
   const s = ids(R);
-  assert.ok(s.includes('nascimento') && s.includes('bi'));
+  assert.ok(s.includes('nascimento'));
+  assert.ok(!s.includes('bi'), 'o BI não é perguntado (fica só no formulário completo)');
+  assert.ok(s.indexOf('nascimento') > s.indexOf('cursos'), 'dados pessoais só no fim, depois dos cursos');
   assert.ok(s.includes('refNome1'), 'segunda referência quando pede mais');
   assert.ok(!s.includes('refNome2'), 'no máximo 2 referências');
   // estado civil no género certo
@@ -111,4 +113,31 @@ test('assistente: dados pessoais opcionais e referências', () => {
 test('assistente: perfil natural só com qualidades do tipo "com …"', () => {
   const cv = compilarCV({ ...respostasNovas(), fortes: ['Trabalho em equipa', 'Liderança'] });
   assert.equal(cv.perfil, 'Sou uma pessoa com facilidade em trabalhar em equipa e com espírito de liderança.');
+});
+
+test('assistente: datas do trabalho num ecrã; nacionalidade e Português já escolhidos', () => {
+  const R = { ...respostasNovas(), temExp: 'Sim' };
+  PERGUNTAS.periodo.set(R, { inicio: '2018', fim: 'Atual' }, 0);
+  assert.equal(R.exps[0].atual, 'Sim');
+  PERGUNTAS.periodo.set(R, { inicio: '2015', fim: '2018' }, 1);
+  assert.equal(R.exps[1].fim, '2018');
+  assert.equal(R.exps[1].atual, 'Não');
+  definirPais('MZ');
+  assert.equal(PERGUNTAS.nacionalidade.get({}), 'Moçambicana');
+  definirPais('AO');
+  assert.equal(PERGUNTAS.nacionalidade.get({}), 'Angolana');
+  definirPais('MZ');
+  assert.equal(PERGUNTAS.portugues.get({}), 'Nativo');
+  // a pré-escolha não entra no CV sem a pessoa confirmar
+  assert.equal(compilarCV({ ...respostasNovas() }).pessoal.nacionalidade, '');
+});
+
+test('assistente: no máximo 5 estilos para escolher, o recomendado primeiro', async () => {
+  const { modelosParaEscolher, MAX_ESTILOS } = await import('../public/assistente.js');
+  assert.equal(MAX_ESTILOS, 5);
+  const fin = modelosParaEscolher({ area: 'financas' });
+  assert.equal(fin[0], 'executivo');
+  assert.ok(fin.length <= 5);
+  assert.equal(new Set(fin).size, fin.length, 'sem repetidos');
+  assert.equal(modelosParaEscolher({ area: 'educacao_saude' })[0], 'classico');
 });

@@ -2,7 +2,7 @@
 // Tudo é feito pelo código (sem IA, custo zero). As respostas ficam em R e são
 // convertidas num CV por compilarCV(). Nada é inventado: o CV só usa o que o
 // cliente escolheu ou escreveu.
-import { esc } from './cv.js';
+import { esc, MODELOS } from './cv.js';
 import { ic } from './icones.js';
 
 // ---------------------------------------------------------------- dados
@@ -107,6 +107,24 @@ function areaDoCargo(cargo, R) {
 export function modeloRecomendado(R) {
   const mapa = { administracao: 'executivo', financas: 'executivo', vendas: 'moderno', logistica: 'moderno', tecnico: 'moderno', hotelaria: 'moderno', educacao_saude: 'classico', informatica: 'minimalista' };
   return mapa[R?.area] || 'elegante';
+}
+
+/**
+ * Os estilos que o cliente vê para escolher: NO MÁXIMO 5, mesmo que um dia haja muitos mais modelos.
+ * Primeiro o recomendado para a área; depois, pela ordem em que achamos que vendem melhor para essa área.
+ */
+const PREFERENCIA_POR_AREA = {
+  administracao: ['executivo', 'elegante', 'moderno', 'minimalista', 'classico'],
+  financas: ['executivo', 'classico', 'minimalista', 'moderno', 'elegante'],
+  educacao_saude: ['classico', 'elegante', 'moderno', 'executivo', 'minimalista'],
+  informatica: ['minimalista', 'moderno', 'executivo', 'elegante', 'classico'],
+};
+const PREFERENCIA_GERAL = ['moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
+export const MAX_ESTILOS = 5;
+export function modelosParaEscolher(R) {
+  const existentes = new Set(MODELOS.map((m) => m.id));
+  const ordem = [modeloRecomendado(R), ...(PREFERENCIA_POR_AREA[R?.area] || PREFERENCIA_GERAL), ...PREFERENCIA_GERAL, ...MODELOS.map((m) => m.id)];
+  return [...new Set(ordem)].filter((id) => existentes.has(id)).slice(0, MAX_ESTILOS);
 }
 
 /** Resumo do que foi montado (para o ecrã de conclusão). */
@@ -218,6 +236,11 @@ const P = {
     get: (R, i) => exp(R, i).empresa, set: (R, v, i) => { exp(R, i).empresa = v; },
   },
   inicio: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano começaste?', opcoes: () => anos(ANO_ATUAL - 14), get: (R, i) => exp(R, i).inicio, set: (R, v, i) => { exp(R, i).inicio = v; } },
+  periodo: {
+    tipo: 'periodo', pergunta: (R, i) => `Quando trabalhaste como ${exp(R, i).cargo || 'nesse trabalho'}?`, ajuda: 'Escolhe o ano em que começaste e o ano em que saíste.',
+    get: (R, i) => exp(R, i),
+    set: (R, { inicio, fim }, i) => { const e = exp(R, i); e.inicio = inicio; e.atual = fim === 'Atual' ? 'Sim' : 'Não'; e.fim = fim === 'Atual' ? '' : fim; },
+  },
   atual: { tipo: 'opcoes', pergunta: () => 'Ainda trabalhas lá?', opcoes: () => ['Sim', 'Não'], get: (R, i) => exp(R, i).atual, set: (R, v, i) => { exp(R, i).atual = v; } },
   fim: {
     tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano saíste?',
@@ -240,7 +263,7 @@ const P = {
     get: (R) => R.competencias, set: (R, v) => { R.competencias = v; },
   },
   fortes: { tipo: 'multi', max: 3, pergunta: () => 'Quais são os teus 3 pontos fortes?', opcoes: () => FORTES, get: (R) => R.fortes, set: (R, v) => { R.fortes = v; } },
-  portugues: { tipo: 'opcoes', pergunta: () => 'Como é o teu Português?', opcoes: () => ['Nativo', 'Fluente', 'Intermédio', 'Básico'], get: (R) => R.portugues, set: (R, v) => { R.portugues = v; } },
+  portugues: { tipo: 'opcoes', pergunta: () => 'Como é o teu Português?', opcoes: () => ['Nativo', 'Fluente', 'Intermédio', 'Básico'], get: (R) => R.portugues ?? 'Nativo', set: (R, v) => { R.portugues = v; } },
   ingles: { tipo: 'opcoes', pergunta: () => 'E o teu Inglês?', opcoes: () => ['Não falo', 'Básico', 'Intermédio', 'Avançado', 'Fluente'], get: (R) => R.ingles, set: (R, v) => { R.ingles = v; } },
   linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: (R) => [...(paisDe(R) === 'AO' ? LINGUAS_AO : LINGUAS_MZ), ...LINGUAS_ESTRANGEIRAS], get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
   carta: { tipo: 'opcoes', pergunta: () => 'Tens carta de condução?', opcoes: () => ['Não tenho', 'Ligeiros', 'Pesados', 'Motociclos'], get: (R) => R.carta, set: (R, v) => { R.carta = v; } },
@@ -250,7 +273,9 @@ const P = {
     valida: (v) => (/^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$/.test(v) || /^\d{4}$/.test(v) ? '' : 'Escreve no formato dia/mês/ano (ex.: 12/03/1998).'),
     get: (R) => R.nascimento, set: (R, v) => { R.nascimento = v.replace(/[.-]/g, '/'); } },
   nacionalidade: { tipo: 'opcoes', outro: true, pergunta: () => 'Qual é a tua nacionalidade?', saltar: 'Prefiro não pôr',
-    opcoes: (R) => (paisDe(R) === 'AO' ? ['Angolana', 'Moçambicana'] : ['Moçambicana', 'Angolana']), get: (R) => R.nacionalidade, set: (R, v) => { R.nacionalidade = v; } },
+    opcoes: (R) => (paisDe(R) === 'AO' ? ['Angolana', 'Moçambicana'] : ['Moçambicana', 'Angolana']),
+    // já escolhida pelo país do IP: a pessoa só confirma com um toque (ou muda)
+    get: (R) => R.nacionalidade ?? (paisDe(R) === 'AO' ? 'Angolana' : 'Moçambicana'), set: (R, v) => { R.nacionalidade = v; } },
   estadoCivil: { tipo: 'opcoes', pergunta: () => 'Qual é o teu estado civil?', saltar: 'Prefiro não pôr',
     opcoes: (R) => ['Solteiro(a)', 'Casado(a)', 'União de facto', 'Divorciado(a)', 'Viúvo(a)'].map((e) => noGenero(e, R.genero)), get: (R) => R.estadoCivil, set: (R, v) => { R.estadoCivil = v; } },
   bi: { tipo: 'texto', pergunta: () => 'Queres pôr o número do teu BI?', ajuda: 'Só se a vaga o pedir. Se não, salta: é um dado pessoal sensível.', ph: 'ex.: 110100123456A', saltar: 'Não pôr o BI',
@@ -278,19 +303,19 @@ export function sequencia(R) {
   const add = (id, i) => s.push({ id, i });
   ['nome', 'genero', 'area'].forEach((id) => add(id));
   add('objetivo');
-  ['telefone', 'email', 'cidade', 'nascimento', 'nacionalidade', 'estadoCivil', 'bi', 'nivel'].forEach((id) => add(id));
+  ['telefone', 'email', 'cidade', 'nivel'].forEach((id) => add(id));
   if (NIVEIS[R.nivel]?.seccao || NIVEIS[R.nivel]?.curso) add('curso');
   ['escola', 'anoForm', 'temExp'].forEach((id) => add(id));
   if (R.temExp === 'Sim') {
     for (let i = 0; i < 4; i++) {
-      ['cargo', 'empresa', 'inicio', 'atual'].forEach((id) => add(id, i));
-      if ((R.exps || [])[i]?.atual === 'Não') add('fim', i);
-      add('tarefas', i);
+      ['cargo', 'empresa', 'periodo', 'tarefas'].forEach((id) => add(id, i));
       if (i < 3) add('mais', i);
       if ((R.exps || [])[i]?.mais !== 'Sim') break;
     }
   }
-  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos', 'temRef'].forEach((id) => add(id));
+  // Dados pessoais só no fim: depois de a pessoa já ter investido tempo, responde-os sem estranhar.
+  // (O BI fica só no formulário completo: é um dado sensível e raramente pedido no CV.)
+  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos', 'nascimento', 'nacionalidade', 'estadoCivil', 'temRef'].forEach((id) => add(id));
   if (R.temRef === 'Sim, quero indicar') {
     for (let i = 0; i < 2; i++) {
       ['refNome', 'refCargo', 'refContacto'].forEach((id) => add(id, i));
@@ -417,7 +442,7 @@ export function criarAssistente(ctx) {
     mostrarOutro = false;
     if (passo.id === 'nome') ctx.evento?.('inicio_perguntas');
     if (s[A().pos].id === 'final' && passo.id !== 'final') {
-      A().fase = 'montar';
+      A().fase = 'pronto';
       ctx.evento?.('fim_perguntas');
     }
     ctx.guardar();
@@ -482,6 +507,20 @@ export function criarAssistente(ctx) {
       </div>`;
   }
 
+  function htmlPeriodo(def, passo, R) {
+    const e = def.get(R, passo.i);
+    const anosLista = Array.from({ length: 45 }, (_, k) => String(ANO_ATUAL - k));
+    const fimAtual = e.atual === 'Sim' ? 'Atual' : e.fim || '';
+    return `
+      <div class="periodo">
+        <label class="campo">Comecei em
+          <select id="periodo-inicio"><option value="">Escolher o ano…</option>${anosLista.map((a) => `<option ${e.inicio === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+        <label class="campo">Saí em
+          <select id="periodo-fim"><option value="">Escolher…</option><option value="Atual" ${fimAtual === 'Atual' ? 'selected' : ''}>Ainda trabalho lá</option>${anosLista.map((a) => `<option ${fimAtual === a ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+      </div>
+      <button class="btn btn-bloco btn-grande" style="margin-top:16px" data-continuar-periodo>Continuar${ic('seta')}</button>`;
+  }
+
   function htmlFoto() {
     const foto = ctx.estado().cv.pessoal.foto;
     return `
@@ -494,30 +533,11 @@ export function criarAssistente(ctx) {
 
   const primeiroNome = () => esc((A().R.nome || '').trim().split(/\s+/)[0] || '');
 
-  // 1) "A montar o teu CV…": passos reais (o ajuste à folha acontece aqui).
-  const PASSOS_MONTAGEM = ['A organizar as tuas experiências', 'A escolher o modelo ideal para a tua área', 'A ajustar tudo à folha A4', 'A afinar o tamanho da letra e os espaços'];
+  const artigoNome = () => (A().R.genero === 'Feminino' ? 'da' : A().R.genero === 'Masculino' ? 'do' : '');
   let temporizadores = [];
-  function htmlMontar() {
-    return `
-      <div class="montar">
-        <div class="roda montar-roda"></div>
-        <h2>A montar o teu CV…</h2>
-        <ul class="montar-passos">${PASSOS_MONTAGEM.map((t, i) => `<li data-m="${i}">${ic('check')}<span>${t}</span></li>`).join('')}</ul>
-      </div>`;
-  }
-  function animarMontagem() {
-    temporizadores.forEach(clearTimeout);
-    temporizadores = PASSOS_MONTAGEM.map((_, i) => setTimeout(() => caixa?.querySelector(`[data-m="${i}"]`)?.classList.add('feito'), 450 + i * 550));
-    temporizadores.push(setTimeout(() => {
-      if (A().fase !== 'montar') return;
-      ctx.prepararCV?.();
-      A().fase = 'pronto';
-      ctx.guardar();
-      desenhar();
-    }, 450 + PASSOS_MONTAGEM.length * 550 + 300));
-  }
+  let indiceSlide = 0;
 
-  // 2) Conclusão: resumo do que foi montado + botão para ver.
+  // 1) Conclusão: resumo do que foi montado + botão para ver.
   function htmlPronto() {
     const nome = primeiroNome();
     return `
@@ -531,19 +551,75 @@ export function criarAssistente(ctx) {
       </div>`;
   }
 
-  // 3) Revelação: o CV no modelo recomendado, o plano certo e outros estilos.
+  // 2) "A preparar o teu CV em 5 estilos…": o código ajusta os dados à folha A4 em cada estilo
+  //    e prepara as imagens (por baixo, escondido) enquanto os passos se vão marcando.
+  const PASSOS_PREPARAR = ['A organizar os teus dados', 'A ajustar tudo à folha A4', 'A aplicar os estilos ao teu CV', 'A escolher o melhor para a tua área'];
+  function htmlPreparar(n) {
+    return `
+      <div class="montar">
+        <div class="roda montar-roda"></div>
+        <h2>A preparar o teu CV em ${n} estilos…</h2>
+        <ul class="montar-passos">${PASSOS_PREPARAR.map((t, i) => `<li data-m="${i}">${ic('check')}<span>${t}</span></li>`).join('')}</ul>
+      </div>`;
+  }
+
+  // 3) Escolher o estilo: um de cada vez, em grande, a deslizar com o dedo; o recomendado primeiro.
+  function htmlEscolher(ids) {
+    const nomes = Object.fromEntries(MODELOS.map((m) => [m.id, m]));
+    return `
+      <div class="assist-fim escolher">
+        <p class="sobretitulo">Último passo</p>
+        <h2>Escolhe o estilo do teu CV</h2>
+        <p class="nota" style="margin:4px 0 0">Desliza para o lado para veres o teu CV nos ${ids.length} estilos.</p>
+        <div class="carrossel" id="carrossel">
+          ${ids.map((id, i) => `
+            <div class="slide" data-slide="${i}">
+              <div class="slide-topo"><strong>${esc(nomes[id]?.nome || id)}</strong>${i === 0 ? '<span class="selo-rec">Recomendado para a tua área</span>' : `<span class="slide-desc">${esc(nomes[id]?.descricao || '')}</span>`}</div>
+              <div class="slide-papel"><div class="previa" data-estilo="${id}"></div></div>
+            </div>`).join('')}
+        </div>
+        <div class="pontos" aria-hidden="true">${ids.map((_, i) => `<i class="${i === 0 ? 'ativo' : ''}"></i>`).join('')}</div>
+        <button class="btn btn-grande btn-bloco" data-escolher-estilo>Escolher este estilo${ic('seta')}</button>
+      </div>`;
+  }
+
+  function desenharEstilos(raiz) {
+    for (const alvo of raiz.querySelectorAll('[data-estilo]')) ctx.mostrarPreviaEstilo?.(alvo, alvo.dataset.estilo);
+  }
+
+  function ligarCarrossel() {
+    const c = caixa.querySelector('#carrossel');
+    if (!c) return;
+    indiceSlide = 0;
+    c.addEventListener('scroll', () => {
+      const slides = [...c.querySelectorAll('.slide')];
+      const centro = c.scrollLeft + c.clientWidth / 2;
+      let melhor = 0;
+      slides.forEach((sl, i) => { if (Math.abs(sl.offsetLeft + sl.offsetWidth / 2 - centro) < Math.abs(slides[melhor].offsetLeft + slides[melhor].offsetWidth / 2 - centro)) melhor = i; });
+      if (melhor !== indiceSlide) {
+        indiceSlide = melhor;
+        caixa.querySelectorAll('.pontos i').forEach((p, i) => p.classList.toggle('ativo', i === melhor));
+      }
+    }, { passive: true });
+  }
+
+  // 4) O estilo escolhido, em grande, com o preço e o pedido personalizado.
   function htmlRevelado() {
     const plano = ctx.sugerirPlano?.() || { nome: '', preco: '', paginas: 1 };
+    const nome = primeiroNome();
+    const de = artigoNome();
+    const cvDe = nome && de ? `o CV ${de} ${nome}` : 'o meu CV';
     return `
       <div class="assist-fim revelado">
         <div class="revelado-topo">
-          <p class="sobretitulo">O teu CV · modelo ${esc(ctx.nomeModelo?.() || '')}</p>
-          <h2>Aqui está o teu CV</h2>
+          <p class="sobretitulo">Estilo ${esc(ctx.nomeModelo?.() || '')} · <button class="ligacao" data-fim="trocar">Mudar de estilo</button></p>
+          <h2>${nome && de ? `O CV ${de} ${nome} está pronto` : 'O teu CV está pronto'}</h2>
         </div>
         <div class="previa-caixa">
-          <div class="previa-cabeca"><span>Pré-visualização</span><button class="ligacao" style="font-size:13px" data-fim="ver">Ver em ecrã inteiro</button></div>
+          <div class="previa-cabeca"><span>O teu CV</span><button class="ligacao" style="font-size:13px" data-fim="ver">Ver em ecrã inteiro</button></div>
           <div class="previa" id="previa-final"></div>
         </div>
+        ${ctx.htmlCores?.() || ''}
         <div id="aviso-revelado"></div>
         <div class="desbloquear">
           <div class="desbloquear-cabeca">
@@ -551,17 +627,13 @@ export function criarAssistente(ctx) {
             <div class="desbloquear-preco">${esc(plano.preco)} <small>MT</small></div>
           </div>
           <ul class="resumo">
-            <li>${ic('check')}<span>PDF em A4, sem marca de água</span></li>
+            <li>${ic('check')}<span>PDF em A4, pronto a enviar, sem marcas</span></li>
             <li>${ic('check')}<span>A IA melhora a escrita das tuas frases (sem inventar nada)</span></li>
             <li>${ic('check')}<span>Podes rever e editar antes de descarregar</span></li>
-            <li>${ic('check')}<span>Se não gostares, ajustamos sem custo pelo WhatsApp</span></li>
           </ul>
-          <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear o meu CV · ${esc(plano.preco)} MT</button>
-          <p class="nota" style="text-align:center;margin:10px 0 0">Pagamento único por M-Pesa ou e-Mola</p>
-        </div>
-        <div class="outros-estilos">
-          <h3>Experimenta outros estilos</h3>
-          ${ctx.htmlGaleria?.() || ''}
+          <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear ${cvDe} · ${esc(plano.preco)} MT</button>
+          <p class="desbloquear-nota">${ic('telemovel')}<span>O teu CV está guardado neste telemóvel. Pagas por M-Pesa ou e-Mola e descarregas em menos de 1 minuto.</span></p>
+          <p class="desbloquear-nota">${ic('check')}<span>Se não gostares, ajustamos sem custo pelo WhatsApp.</span></p>
         </div>
         <button class="btn btn-sec btn-bloco" style="margin-top:16px" data-fim="editar">${ic('lapis')}Corrigir ou acrescentar detalhes</button>
       </div>`;
@@ -569,11 +641,12 @@ export function criarAssistente(ctx) {
 
   const SECCOES = {
     nome: 'Dados pessoais', genero: 'Dados pessoais', area: 'Objetivo', objetivo: 'Objetivo', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
-    nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',
     nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
-    temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
+    temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', periodo: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
     competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas',
-    carta: 'Extras', cursos: 'Extras', temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências', foto: 'Foto',
+    carta: 'Extras', cursos: 'Extras',
+    nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',
+    temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências', foto: 'Foto',
   };
 
   function desenhar(novaCaixa) {
@@ -583,15 +656,36 @@ export function criarAssistente(ctx) {
     const { passo, total } = atual();
     const def = P[passo.id];
     if (def.tipo === 'fim') {
-      const fase = A().fase === 'revelado' ? 'revelado' : A().fase === 'montar' ? 'montar' : 'pronto';
+      temporizadores.forEach(clearTimeout);
+      const fase = ['preparar', 'escolher', 'revelado'].includes(A().fase) ? A().fase : 'pronto';
       const voltarBtn = `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button></div>`;
-      if (fase === 'montar') {
-        caixa.innerHTML = htmlMontar();
-        animarMontagem();
-        return;
-      }
       if (fase === 'pronto') {
         caixa.innerHTML = htmlPronto() + voltarBtn;
+        return;
+      }
+      if (fase === 'preparar' || fase === 'escolher') {
+        ctx.prepararCV?.();
+        const ids = modelosParaEscolher(A().R);
+        if (fase === 'escolher') {
+          caixa.innerHTML = htmlEscolher(ids) + voltarBtn;
+          ligarCarrossel();
+          requestAnimationFrame(() => desenharEstilos(caixa));
+          return;
+        }
+        // A preparar: mostra os passos e, escondido por baixo, já monta e desenha os estilos.
+        const largura = caixa.clientWidth;
+        caixa.innerHTML = `${htmlPreparar(ids.length)}<div class="medir-fora" style="width:${largura}px">${htmlEscolher(ids)}${voltarBtn}</div>`;
+        requestAnimationFrame(() => desenharEstilos(caixa.querySelector('.medir-fora')));
+        temporizadores = PASSOS_PREPARAR.map((_, i) => setTimeout(() => caixa?.querySelector(`[data-m="${i}"]`)?.classList.add('feito'), 400 + i * 550));
+        temporizadores.push(setTimeout(() => {
+          if (A().fase !== 'preparar') return;
+          A().fase = 'escolher';
+          ctx.guardar();
+          const fora = caixa.querySelector('.medir-fora');
+          caixa.replaceChildren(...fora.childNodes);
+          ligarCarrossel();
+          caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 400 + PASSOS_PREPARAR.length * 550 + 250));
         return;
       }
       caixa.innerHTML = htmlRevelado() + voltarBtn;
@@ -600,11 +694,10 @@ export function criarAssistente(ctx) {
         const r = ctx.mostrarPrevia?.(alvo);
         const aviso = ctx.avisoTamanho?.(r);
         if (aviso) caixa.querySelector('#aviso-revelado').innerHTML = aviso;
-        ctx.desenharMiniaturas?.();
       });
       return;
     }
-    const corpo = def.tipo === 'opcoes' ? htmlOpcoes(def, passo, R) : def.tipo === 'multi' ? htmlMulti(def, passo, R) : def.tipo === 'foto' ? htmlFoto() : htmlTexto(def, passo, R);
+    const corpo = def.tipo === 'opcoes' ? htmlOpcoes(def, passo, R) : def.tipo === 'multi' ? htmlMulti(def, passo, R) : def.tipo === 'foto' ? htmlFoto() : def.tipo === 'periodo' ? htmlPeriodo(def, passo, R) : htmlTexto(def, passo, R);
     // Progresso por secções: avança sempre, mesmo quando aparecem perguntas novas (ex.: mais um trabalho).
     const ordem = [...new Set(Object.values(SECCOES))];
     const iSec = ordem.indexOf(SECCOES[passo.id]);
@@ -615,8 +708,8 @@ export function criarAssistente(ctx) {
     const INCENTIVO = {
       Objetivo: nome ? `Prazer, ${nome}! Agora, o trabalho que procuras.` : 'Agora, o trabalho que procuras.',
       Contactos: 'Boa escolha. Agora os teus contactos.',
-      'Mais sobre ti': 'Contactos guardados. Agora uns dados opcionais: podes saltar os que quiseres.',
-      Formação: 'Vamos à tua formação.',
+      'Mais sobre ti': 'Estás quase lá! Uns dados pessoais opcionais: podes saltar os que quiseres.',
+      Formação: 'Contactos guardados. Vamos à tua formação.',
       Experiência: 'Formação feita. Agora a parte mais importante: a tua experiência.',
       Competências: 'A parte mais difícil já está feita!',
       Idiomas: 'Estás quase lá.',
@@ -693,8 +786,30 @@ export function criarAssistente(ctx) {
       return desenhar();
     }
     if (b.hasAttribute('data-continuar-multi') || b.hasAttribute('data-continuar-foto')) return avancar(passo);
-    if (b.dataset.fim === 'revelar') {
+    if (b.hasAttribute('data-continuar-periodo')) {
+      const inicio = caixa.querySelector('#periodo-inicio').value;
+      const fim = caixa.querySelector('#periodo-fim').value;
+      if (!inicio) return ctx.toast('Escolhe o ano em que começaste.', 'erro');
+      if (!fim) return ctx.toast('Escolhe o ano em que saíste, ou "Ainda trabalho lá".', 'erro');
+      if (fim !== 'Atual' && Number(fim) < Number(inicio)) return ctx.toast('O ano de saída não pode ser antes do ano de início.', 'erro');
+      return aplicar({ inicio, fim });
+    }
+    if (b.hasAttribute('data-escolher-estilo')) {
+      const ids = modelosParaEscolher(A().R);
+      ctx.escolherModelo?.(ids[indiceSlide] || ids[0]);
       A().fase = 'revelado';
+      ctx.guardar();
+      desenhar();
+      return caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (b.dataset.fim === 'trocar') {
+      A().fase = 'escolher';
+      ctx.guardar();
+      desenhar();
+      return caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (b.dataset.fim === 'revelar') {
+      A().fase = 'preparar';
       ctx.evento?.('ver_cv');
       ctx.guardar();
       desenhar();

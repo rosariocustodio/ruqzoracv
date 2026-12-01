@@ -20,6 +20,13 @@ Nota honesta: nenhum site consegue bloquear o botão de captura do telemóvel. O
 - [x] 3.2 Campos moçambicanos opcionais: data de nascimento, nacionalidade, estado civil, nº do BI.
 - [x] 3.3 Secção "Referências" (opcional: nomes e contactos, ou "Disponíveis mediante solicitação").
 
+### Parte 3B — Escolher o estilo antes do preço e perguntas mais leves (pedido do dono)
+- [x] 3B.1 "Ver o meu CV" → "A preparar o teu CV em 5 estilos…" → escolher o estilo a deslizar (no máximo 5, recomendado primeiro) → só depois o estilo escolhido com o preço.
+- [x] 3B.2 Botão "Desbloquear o CV do/da Nome", "guardado neste telemóvel" e garantia junto ao pagamento.
+- [x] 3B.3 Dados pessoais no fim; nacionalidade (pelo IP) e Português já escolhidos; BI só no formulário completo; datas de cada trabalho num só ecrã.
+- [x] 3B.4 Marca de água quase invisível (o topo e o nome ficam limpos).
+- [x] 3B.5 Contador: que estilo cada pessoa escolhe (`modelo_…`).
+
 ### Parte 4 — Validação com quem contrata
 - [ ] 4.1 Gerar PDFs de exemplo de perfis diferentes (motorista, contabilista, recém-formado, enfermeira) para o dono mostrar a pessoas de RH.
 - [ ] 4.2 Ajustar o que os recrutadores apontarem.

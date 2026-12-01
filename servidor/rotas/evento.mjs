@@ -4,14 +4,15 @@
 import { obterLoja } from '../loja.mjs';
 import { json, lerJSON, exigirPOST, respostaErro, ErroHttp } from '../http.mjs';
 
-export const ETAPAS = ['inicio_perguntas', 'fim_perguntas', 'ver_cv', 'ir_pagamento', 'clicou_pagar', 'pagou'];
+export const ETAPAS = ['inicio_perguntas', 'fim_perguntas', 'ver_cv', 'escolheu_modelo', 'ir_pagamento', 'clicou_pagar', 'pagou'];
 const TTL = 180 * 24 * 3600;
 
 export default async (req) => {
   try {
     exigirPOST(req);
     const { etapa } = await lerJSON(req, 512);
-    if (!ETAPAS.includes(etapa)) throw new ErroHttp(400, 'Etapa desconhecida.', 'etapa');
+    // etapas fixas, ou o modelo escolhido (ex.: "modelo_executivo") para saber que estilos vendem
+    if (!ETAPAS.includes(etapa) && !/^modelo_[a-z]{3,15}$/.test(String(etapa))) throw new ErroHttp(400, 'Etapa desconhecida.', 'etapa');
     const dia = new Date().toISOString().slice(0, 10);
     await obterLoja().incrementar(`funil:${dia}:${etapa}`, Number.MAX_SAFE_INTEGER, TTL);
     return json(200, { ok: true });

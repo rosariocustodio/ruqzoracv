@@ -61,11 +61,6 @@ try {
     await responder('84 000 0001');
     await p.click('[data-saltar]'); // e-mail
     await escolher('Beira');
-    await responder('12/03/1998'); // data de nascimento
-    await escolher('Moçambicana');
-    assert.ok(await p.$('[data-escolha="Solteira"]'), 'estado civil no feminino');
-    await escolher('Solteira');
-    await p.click('[data-saltar]'); // BI
     await escolher('12.ª classe');
     await escolher('Letras');
     await p.click('[data-saltar]'); // escola
@@ -73,8 +68,10 @@ try {
     await escolher('Sim');
     await escolher('Operadora de caixa');
     await escolher('Negócio próprio');
-    await escolher('2021');
-    await escolher('Sim'); // ainda trabalha lá
+    // datas do trabalho num só ecrã
+    await p.selectOption('#periodo-inicio', '2021');
+    await p.selectOption('#periodo-fim', 'Atual');
+    await p.click('[data-continuar-periodo]');
     await p.click('[data-alternar="Registei vendas e fiz o fecho do caixa"]');
     await p.fill('#assist-texto', 'Abria e fechava a loja');
     await p.click('[data-adicionar]');
@@ -84,11 +81,19 @@ try {
     await p.click('[data-continuar-multi]');
     await p.click('[data-alternar="Pontualidade"]');
     await p.click('[data-continuar-multi]');
+    assert.ok(await p.$('[data-escolha="Nativo"].ativa'), 'Português já vem em "Nativo"');
     await escolher('Nativo');
     await escolher('Básico');
     await p.click('[data-saltar]'); // outras línguas
     await escolher('Não tenho');
     await p.click('[data-saltar]'); // cursos
+    // dados pessoais só no fim; nacionalidade já escolhida pelo país do IP; sem BI
+    await responder('12/03/1998'); // data de nascimento
+    assert.ok(await p.$('[data-escolha="Moçambicana"].ativa'), 'nacionalidade já escolhida');
+    await escolher('Moçambicana');
+    assert.ok(await p.$('[data-escolha="Solteira"]'), 'estado civil no feminino');
+    await escolher('Solteira');
+    assert.match(await p.textContent('.assist-pergunta'), /referências/, 'não pergunta o BI');
     await escolher('Sim, quero indicar');
     await responder('Dr. João Machava');
     await responder('Gerente, Loja Central');
@@ -96,46 +101,63 @@ try {
     await escolher('Não'); // mais referências
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
     await p.click('[data-saltar]'); // foto
-    // Durante as perguntas o CV não aparece (nem no computador)
-    // A montar o CV → pronto (com resumo) → botão para ver
-    await p.waitForSelector('text=A montar o teu CV');
+    // Durante as perguntas o CV não aparece. No fim: "pronto" (resumo) → botão para ver
     await p.waitForSelector('text=o teu CV está pronto!', { timeout: 10000 });
     assert.ok(await p.isVisible('.resumo >> text=1 experiência profissional'));
     assert.equal(await p.$('#previa-final .cv'), null, 'o CV ainda não deve estar visível');
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
     await p.click('[data-fim="revelar"]');
-    // Antes do pagamento a pré-visualização é uma IMAGEM com a marca de água gravada:
-    // não há texto do CV no ecrã para copiar nem marca de água para apagar.
+    // A preparar os estilos → escolher o estilo (carrossel, no máximo 5, recomendado primeiro)
+    await p.waitForSelector('text=A preparar o teu CV em 5 estilos');
+    await p.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 }); // o carrossel aparece depois da preparação
+    await p.waitForSelector('#carrossel .slide', { timeout: 15000 });
+    await p.waitForSelector('#carrossel [data-estilo="moderno"] canvas.previa-imagem', { timeout: 15000 });
+    const slides = await p.$$eval('#carrossel .slide-topo strong', (e) => e.map((x) => x.textContent));
+    assert.equal(slides.length, 5, 'no máximo 5 estilos');
+    assert.equal(slides[0], 'Moderno', 'recomendado para vendas aparece primeiro');
+    assert.ok(await p.isVisible('#carrossel .selo-rec'));
+    assert.equal(await p.$('#previa-final'), null, 'ainda sem preço antes de escolher');
+    assert.equal(await p.$('.desbloquear'), null, 'o preço só aparece depois de escolher');
+    assert.equal(await p.$('#carrossel .cv'), null, 'estilos também protegidos (imagem)');
+    await p.screenshot({ path: `${PASTA}/2c-escolher.png` });
+    // desliza para o 2.º estilo e escolhe-o
+    await p.$eval('#carrossel', (c) => c.scrollTo({ left: c.querySelectorAll('.slide')[1].offsetLeft - 18 }));
+    await p.waitForFunction(() => document.querySelectorAll('.pontos i')[1]?.classList.contains('ativo'));
+    await p.click('[data-escolher-estilo]');
+    // O estilo escolhido em grande, com o preço e o pedido com o nome da cliente
     await p.waitForSelector('#previa-final canvas.previa-imagem');
+    assert.match(await p.textContent('.revelado-topo'), /Executivo/, 'o estilo escolhido');
+    assert.match(await p.textContent('.desbloquear'), /Desbloquear o CV da Ana/);
+    assert.match(await p.textContent('.desbloquear'), /149/, 'plano de 1 página sugerido');
+    assert.match(await p.textContent('.desbloquear'), /guardado neste telemóvel/);
     assert.equal(await p.$('#previa-final .cv'), null, 'sem CV em texto antes de pagar');
-    assert.ok(!(await p.textContent('#previa-final')).includes('Operadora'), 'o texto do CV não está no ecrã');
     assert.equal(await p.$eval('#previa-final', (e) => getComputedStyle(e).userSelect), 'none');
     const tamanho = await p.$eval('#previa-final canvas', (c) => ({ w: c.width, mostrado: c.getBoundingClientRect().width }));
     assert.ok(tamanho.w <= tamanho.mostrado * 1.3 + 1 && tamanho.w < 794, `imagem de baixa resolução (${tamanho.w}px para ${Math.round(tamanho.mostrado)}px no ecrã)`);
-    // A imagem tem o CV INTEIRO (não um bocado ampliado): no modelo Moderno, a barra lateral
-    // ocupa ~31 % da largura (250 de 794 px) e há marca de água gravada na zona branca.
+    // "Mudar de estilo" volta ao carrossel; escolhe o Moderno (1.º)
+    await p.click('[data-fim="trocar"]');
+    await p.waitForSelector('#carrossel [data-estilo="moderno"] canvas.previa-imagem');
+    await p.click('[data-escolher-estilo]');
+    await p.waitForSelector('#previa-final canvas.previa-imagem');
+    assert.match(await p.textContent('.revelado-topo'), /Moderno/);
+    // A imagem tem o CV INTEIRO: no Moderno a barra lateral ocupa ~31 % da largura.
+    // Marca de água muito leve: o topo (nome) fica limpo e há só traços muito claros mais abaixo.
     const analise = await p.$eval('#previa-final canvas', (c) => {
       const ctx = c.getContext('2d');
       const y = Math.round(c.height * 0.6);
       const linha = ctx.getImageData(0, y, c.width, 1).data;
       let fimLateral = 0;
       for (let x = 0; x < c.width; x++) { const [r, g, b] = [linha[x * 4], linha[x * 4 + 1], linha[x * 4 + 2]]; if (b > r + 25 && r < 120) fimLateral = x; }
-      const zona = ctx.getImageData(Math.round(c.width * 0.45), Math.round(c.height * 0.75), Math.round(c.width * 0.5), Math.round(c.height * 0.2)).data;
-      let cinzentos = 0;
-      for (let i = 0; i < zona.length; i += 4) if (zona[i] < 245 && zona[i] > 150) cinzentos++;
-      return { lateral: fimLateral / c.width, marca: cinzentos };
+      const contar = (x0, y0, w, h) => { const d = ctx.getImageData(Math.round(c.width * x0), Math.round(c.height * y0), Math.round(c.width * w), Math.round(c.height * h)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 250 && d[i] > 205) n++; return n; };
+      return { lateral: fimLateral / c.width, marcaBaixo: contar(0.45, 0.82, 0.5, 0.12) };
     });
     assert.ok(analise.lateral > 0.27 && analise.lateral < 0.36, `barra lateral devia ter ~31 % (tem ${Math.round(analise.lateral * 100)} %)`);
-    assert.ok(analise.marca > 50, 'a marca de água está gravada na imagem');
-    assert.match(await p.textContent('.revelado-topo'), /Moderno/, 'modelo recomendado para vendas');
-    assert.match(await p.textContent('.desbloquear'), /149/, 'plano de 1 página sugerido');
-    await p.waitForSelector('[data-mini="executivo"] canvas.previa-imagem');
-    assert.equal(await p.$('[data-mini] .cv'), null, 'miniaturas também protegidas antes de pagar');
+    assert.ok(analise.marcaBaixo > 3, 'há uma marca de água leve gravada na imagem');
     // CV com MUITO pouca informação (1 trabalho, 2 tarefas): o código ajusta letra e espaços
     // para a folha não ficar meio vazia. Num CV normal a ocupação passa dos 90 %.
     const ocupacao = Number(await p.getAttribute('#previa-final', 'data-ocupacao'));
     assert.ok(ocupacao >= 0.72 && ocupacao <= 1, `a folha devia estar bem preenchida (ocupação ${Math.round(ocupacao * 100)} %)`);
-    await p.screenshot({ path: `${PASTA}/2c-revelado.png`, fullPage: true });
+    await p.screenshot({ path: `${PASTA}/2d-escolhido.png`, fullPage: true });
     // O texto do cliente é sempre escapado ao montar o CV
     const html = await p.evaluate(async () => {
       const { htmlCV } = await import('/cv.js');
@@ -149,7 +171,7 @@ try {
     assert.doesNotMatch(html, /Pontos fortes/);
     await p.click('[data-fim="ver"]');
     await p.waitForSelector('#previa-janela canvas.previa-imagem');
-    await p.screenshot({ path: `${PASTA}/2d-ecra-inteiro.png` });
+    await p.screenshot({ path: `${PASTA}/2e-ecra-inteiro.png` });
     await p.click('#btn-fechar-previa');
     await p.click('.desbloquear [data-fim="pagar"]');
   });
