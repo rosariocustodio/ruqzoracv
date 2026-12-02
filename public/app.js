@@ -975,7 +975,7 @@ async function lerFicheiro(f) {
     const partes = [];
     for (let i = 1; i <= Math.min(doc.numPages, 8); i++) {
       const conteudo = await (await doc.getPage(i)).getTextContent();
-      partes.push(conteudo.items.map((it) => (it.str || '') + (it.hasEOL ? '\n' : '')).join(''));
+      partes.push(textoComColunas(conteudo.items));
     }
     const texto = partes.join('\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     if (texto.length < 50) throw new Error('Este PDF parece ser uma imagem (digitalizado) e não tem texto que se possa ler. Cola o texto à mão, ou usa “Criar do zero”.');
@@ -989,6 +989,32 @@ async function lerFicheiro(f) {
   }
   if (nome.endsWith('.doc')) throw new Error('Ficheiros .doc antigos não são suportados. No Word, guarda como .docx ou PDF, ou cola o texto aqui.');
   throw new Error('Formato não suportado. Usa PDF, .docx ou .txt.');
+}
+
+/**
+ * Junta o texto de uma página de PDF linha a linha. Quando duas partes da MESMA linha estão
+ * afastadas (colunas de uma tabela, datas à esquerda e cargo à direita, rótulo e valor no Europass),
+ * põe " | " entre elas, para o leitor do CV saber que são coisas diferentes.
+ */
+function textoComColunas(itens) {
+  const linhas = [];
+  let linha = '';
+  let fimX = null;
+  for (const it of itens) {
+    const s = it.str || '';
+    const x = it.transform?.[4] ?? 0;
+    const h = Math.abs(it.transform?.[3] || it.height || 10);
+    if (s.trim()) {
+      if (linha.trim() && fimX !== null && x - fimX > Math.max(8, h * 1.2)) linha = `${linha.trimEnd()} | `;
+      linha += s;
+      fimX = x + (it.width || 0);
+    } else if (s) {
+      linha += s;
+    }
+    if (it.hasEOL) { linhas.push(linha); linha = ''; fimX = null; }
+  }
+  if (linha) linhas.push(linha);
+  return linhas.join('\n');
 }
 
 function desenharMelhorar() {

@@ -6,7 +6,9 @@ import { lerCV, diagnosticar, analisar } from '../public/importar.js';
 import { compilarCV, calcularFaltam, sequencia } from '../public/assistente.js';
 
 const ler = (f) => readFileSync(new URL(`./cvs/${f}`, import.meta.url), 'utf8');
-const norma = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+// (linhas com letras espaçadas, "P A U L O", contam como a palavra "PAULO": é o mesmo texto)
+const norma = (t) => String(t).split('\n').map((l) => (/^(?:\p{L}\s){2,}\p{L}$/u.test(l.trim()) ? l.replace(/\s/g, '') : l)).join('\n')
+  .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Todos os textos que o leitor tirou do CV (os que vêm das palavras da pessoa). */
 function textosTirados(R) {
@@ -18,7 +20,7 @@ function textosTirados(R) {
   return v.filter((x) => x && x !== 'Atual' && x !== 'A frequentar');
 }
 
-test('importar: NADA é inventado — tudo o que foi encontrado existe no CV original (4 CVs reais)', () => {
+test('importar: NADA é inventado — tudo o que foi encontrado existe no CV original (todos os CVs de teste, em 11 formatos)', () => {
   for (const f of readdirSync(new URL('./cvs/', import.meta.url))) {
     const texto = ler(f);
     const { R } = lerCV(texto);
@@ -192,4 +194,31 @@ test('melhorar: só pergunta o que falta no CV (ligado aos pontos negativos)', (
   const R3 = lerCV(ler('cv3-desarrumado.txt')).R;
   const chaves = sequencia(R3).map((p) => `${p.id}${p.i ?? ''}`);
   for (const k of f3.ids.filter((k) => k !== 'curso')) assert.ok(chaves.includes(k), `${k} está na sequência`);
+});
+
+// Texto REAL tirado pelo site (pdf.js / mammoth) de CVs nos formatos mais comuns.
+const FORMATOS = {
+  'cv6-tabela.txt': { nome: 'Fátima Abdul Ussene', exps: [['Enfermeira', 'Hospital Central de Nampula', '2019', 'Sim'], ['Estagiária de Enfermagem', 'Centro de Saúde de Namicopo', '2018', 'Não']], nivel: 'Curso técnico médio', escola: 'Instituto de Ciências de Saúde de Nampula' },
+  'cv7-europass.txt': { nome: 'Hélder Jorge Sitoe', exps: [['Técnico de Informática', 'Vodacom Moçambique', '2020', 'Sim'], ['Assistente de TI', 'Millennium BIM', '2017', 'Não']], nivel: 'Licenciatura', tarefas0: 2, ingles: 'Intermédio' },
+  'cv8-canva.txt': { nome: 'Paulo Chauque', exps: [['Contabilista', 'Auditores Associados, Lda', '2021', 'Não'], ['Assistente de Contabilidade', 'Comercial Matola, SA', '2019', 'Não']], nivel: 'Licenciatura', tarefas0: 2, objetivo: 'Contabilista' },
+  'cv9-word-simples.txt': { nome: 'Rosa Mário Tembe', exps: [['Recepcionista', 'Hotel Polana', '2020', 'Sim'], ['Caixa', 'Spar Maputo', '2018', 'Não']], nivel: '12.ª classe', tarefas0: 2 },
+  'cv10-docx.txt': { nome: 'Celeste Armando Nhaca', exps: [['Vendedora', 'Mcel', '2021', 'Sim'], ['Promotora', 'Coca-Cola Sabco', '2019', 'Não']], nivel: 'Curso técnico médio', objetivo: 'Vendedora' },
+  'cv11-longo.txt': { nome: 'António José Macuácua', exps: [['Gestor de Logística', 'Cornelder de Moçambique', '2020', 'Sim'], ['Supervisor de Armazém', 'CFM Beira', '2016', 'Não'], ['Fiel de Armazém', 'Mozal', '2013', 'Não'], ['Motorista', 'Transportes Lalgy', '2010', 'Não']], nivel: 'Licenciatura', tarefas0: 5 },
+};
+for (const [f, esp] of Object.entries(FORMATOS)) {
+  test(`formatos reais: ${f} — nome, cada trabalho (cargo, empresa, datas) e formação`, () => {
+    const { R } = lerCV(ler(f));
+    assert.equal(R.nome, esp.nome);
+    assert.deepEqual(R.exps.map((e) => [e.cargo, e.empresa, e.inicio, e.atual]), esp.exps);
+    assert.equal(R.nivel, esp.nivel);
+    if (esp.escola) assert.equal(R.escola, esp.escola);
+    if (esp.tarefas0) assert.equal(R.exps[0].tarefas.length, esp.tarefas0, 'tarefas sem bolinhas não viram cargos');
+    if (esp.objetivo) assert.equal(R.objetivo, esp.objetivo);
+    if (esp.ingles) assert.equal(R.ingles, esp.ingles);
+    assert.ok(!/\d{2}\/\d{4}/.test(R.objetivo || ''), 'o objetivo nunca é uma data');
+  });
+}
+
+test('competências: vírgulas dentro de parênteses não partem a competência', () => {
+  assert.deepEqual(lerCV(ler('cv6-tabela.txt')).R.competencias, ['Informática na óptica do utilizador (Word, Excel)']);
 });
