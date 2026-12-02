@@ -4,7 +4,7 @@
 import { obterLoja } from '../loja.mjs';
 import { json, lerJSON, exigirPOST, respostaErro, ErroHttp } from '../http.mjs';
 
-export const ETAPAS = ['analisou_cv', 'importou_cv', 'inicio_perguntas', 'fim_perguntas', 'ver_cv', 'escolheu_modelo', 'adicionou_foto', 'sem_foto', 'ir_pagamento', 'clicou_pagar', 'pagou'];
+export const ETAPAS = ['analisou_cv', 'importou_cv', 'inicio_perguntas', 'fim_perguntas', 'ver_cv', 'escolheu_modelo', 'adicionou_foto', 'sem_foto', 'ir_pagamento', 'carta_inicio', 'carta_pronta', 'clicou_pagar', 'pagou'];
 const TTL = 180 * 24 * 3600;
 
 export default async (req) => {

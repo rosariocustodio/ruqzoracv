@@ -31,3 +31,6 @@ Anotadas durante a construção da v1. Nenhuma está implementada. Escolhe as qu
 ## Operação
 - Painel simples para o dono ver pagamentos e pedidos de ajuda.
 - Alerta (e-mail/WhatsApp) quando um webhook falha.
+
+## Cartas extra por vaga (depois do lançamento)
+- Quem já pagou CV + Carta poder comprar mais cartas para outras vagas (ex.: ~49 MT cada), com as mesmas perguntas. Decidir com o dono o preço e se vira produto na EscalePay.

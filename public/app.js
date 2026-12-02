@@ -4,6 +4,7 @@ import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELO
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
+import { PERGUNTAS_CARTA, sequenciaCarta, montarCarta } from './cartas.js';
 
 // ======================================================================
 // Estado
@@ -13,13 +14,13 @@ const PLANOS_PADRAO = [
   { id: 'cv2', nome: 'CV Profissional', preco: 199, paginas: 2, carta: false, checkout: '' },
   { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, checkout: '' },
 ];
-const VANTAGENS = {
+const vantagens = (id) => ({
   cv1: ['CV de 1 página em PDF (A4)'],
-  cv2: ['O teu CV em PDF, sem marcas, pronto a enviar', 'A IA melhora a escrita das tuas frases', '1 ou 2 páginas, conforme o teu CV precisar'],
-  carta: ['Tudo do CV Profissional', 'Carta de candidatura a combinar, escrita pela IA para a vaga que indicares', 'Carta em PDF, pronta a enviar'],
-};
+  cv2: ['O teu CV em PDF, sem marcas, pronto a enviar', CONFIG.ia ? 'A IA melhora a escrita das tuas frases' : 'Podes rever e editar tudo antes de descarregar', '1 ou 2 páginas, conforme o teu CV precisar'],
+  carta: ['Tudo do CV Profissional', 'Carta de candidatura personalizada para a vaga e a empresa', 'Carta em PDF, pronta a enviar'],
+}[id] || []);
 
-let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '' };
+let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '', ia: false };
 let E = carregarEstado();
 
 function novaSessao() {
@@ -44,7 +45,7 @@ function estadoNovo() {
     cvAnterior: null,
     texto: '',
     diagnostico: null,
-    carta: { vaga: '', empresa: '', notas: '', texto: null },
+    carta: { vaga: '', empresa: '', notas: '', texto: null, r: {}, pos: 0, etapa: 'perguntas' },
     passo: 0,
     aguardar: null,
     modeloEscolhido: false,
@@ -140,6 +141,12 @@ function aviso(tipo, html) {
 
 function linkWhatsApp(texto = 'Olá! Vim do site CVCerto. Prefiro que façam o meu CV por mim.') {
   return CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(texto)}` : '';
+}
+
+/** Mostra o que só existe com a IA ligada (data-so-ia) e o texto alternativo para quando está desligada (data-sem-ia). */
+function aplicarModoIA() {
+  $$('[data-so-ia]').forEach((el) => { el.hidden = !CONFIG.ia; });
+  $$('[data-sem-ia]').forEach((el) => { el.hidden = CONFIG.ia; });
 }
 
 function atualizarWhatsApp() {
@@ -380,9 +387,9 @@ function atualizarPrevias() {
 }
 
 function avisoTamanho(paginas, max) {
-  if (pago()) return `O teu CV tem ${paginas} páginas, mas o teu plano é de ${max}. Encurta alguns textos ou usa “Melhorar com IA” para condensar.`;
+  if (pago()) return `O teu CV tem ${paginas} páginas, mas o teu plano é de ${max}. Encurta alguns textos${CONFIG.ia ? ' ou usa “Melhorar com IA” para condensar' : ''}.`;
   return max === 1
-    ? 'O teu CV passa de 1 página. Encurta alguns textos, ou deixa a IA condensar o texto.'
+    ? `O teu CV passa de 1 página. Encurta alguns textos${CONFIG.ia ? ', ou deixa a IA condensar o texto' : ''}.`
     : `O teu CV passa de ${max} páginas. Encurta alguns textos.`;
 }
 
@@ -468,7 +475,7 @@ function desenharPrecos() {
       <h3>${esc(p.nome)}</h3>
       <div class="valor">${esc(p.preco)} <small>MT</small></div>
       <div class="pagamento-unico">Pagamento único</div>
-      <ul>${(VANTAGENS[p.id] || []).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
+      <ul>${vantagens(p.id).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
       <button class="btn btn-bloco ${p.id === 'cv2' ? '' : 'btn-sec'}" data-escolher-plano="${esc(p.id)}">Escolher este plano</button>
     </div>`).join('');
 }
@@ -608,7 +615,7 @@ function htmlPasso() {
         </div>`;
     case 'perfil':
       return campoArea('perfil', 'Fala de ti em 2 ou 3 frases', cv.perfil, { ph: 'ex.: Sou técnico de contabilidade com 3 anos de experiência em faturação e controlo de stock. Sou organizado e gosto de trabalhar em equipa.', linhas: 6, max: 1200 }) +
-        (pago() ? '' : `<p class="dica">Não precisa de estar perfeito: depois do pagamento a IA melhora este texto (sem inventar nada).</p>`);
+        (pago() || !CONFIG.ia ? '' : `<p class="dica">Não precisa de estar perfeito: depois do pagamento a IA melhora este texto (sem inventar nada).</p>`);
     case 'experiencias':
       return `<p class="dica">Começa pela mais recente. Se ainda não tens experiência, podes saltar este passo (estágios e trabalhos informais também contam).</p>` + htmlLista('experiencias');
     case 'formacao':
@@ -671,19 +678,20 @@ function htmlFinal() {
       <a class="btn" href="#pagar">Continuar para pagamento</a>
       <a class="btn btn-whats" data-whatsapp target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
     </div>
-    <p class="nota">Depois de pagares, a IA melhora os textos, tu revês e descarregas o PDF sem marca de água.</p>`;
+    <p class="nota">${CONFIG.ia ? 'Depois de pagares, a IA melhora os textos, tu revês e descarregas o PDF sem marca de água.' : 'Depois de pagares, revês, ajustas o que quiseres e descarregas o PDF sem marca de água.'}</p>`;
 }
 
 function htmlFaixaPago() {
   if (!pago()) return '';
-  const usos = E.usosRestantes == null ? '' : ` · Pedidos à IA restantes: <strong>${esc(E.usosRestantes)}</strong>`;
+  const usos = E.usosRestantes == null || !CONFIG.ia ? '' : ` · Pedidos à IA restantes: <strong>${esc(E.usosRestantes)}</strong>`;
   return `<div class="cartao" style="border-left:4px solid var(--ok)">
       <div class="pago-linha">${ic('check')}<strong>Pagamento confirmado</strong></div><div class="nota" style="margin:2px 0 0">${esc(planoInfo(E.planoPago).nome)}${usos}</div>
-      ${!E.iaInicial ? aviso('atencao', 'A IA ainda não melhorou o teu CV. <button class="ligacao" data-acao="ia-inicial">Melhorar agora</button>') : ''}
+      ${CONFIG.ia && !E.iaInicial ? aviso('atencao', 'A IA ainda não melhorou o teu CV. <button class="ligacao" data-acao="ia-inicial">Melhorar agora</button>') : ''}
       <div class="navegacao" style="flex-wrap:wrap">
         <button class="btn btn-peq" data-acao="pdf">${ic('descarregar')}Descarregar PDF</button>
-        <button class="btn btn-sec btn-peq" data-acao="melhorar-ia" ${E.usosRestantes === 0 ? 'disabled' : ''}>${ic('ia')}Melhorar com IA</button>
-        ${E.cvAnterior ? `<button class="btn btn-suave btn-peq" data-acao="desfazer">${ic('desfazer')}Desfazer IA</button>` : ''}
+        ${CONFIG.ia ? `<button class="btn btn-sec btn-peq" data-acao="melhorar-ia" ${E.usosRestantes === 0 ? 'disabled' : ''}>${ic('ia')}Melhorar com IA</button>` : ''}
+        ${CONFIG.ia && E.cvAnterior ? `<button class="btn btn-suave btn-peq" data-acao="desfazer">${ic('desfazer')}Desfazer IA</button>` : ''}
+        ${planoInfo(E.planoPago).carta ? `<a class="btn btn-sec btn-peq" href="#carta">${ic('carta')}Carta de candidatura</a>` : ''}
       </div>
     </div>`;
 }
@@ -715,7 +723,7 @@ const assistente = criarAssistente({
     if (R._perfilRespondido && !R.perfilImportado) R.perfilImportado = compilarCV(R).perfil;
     const a = analisar(E.texto || '', R, { depois: true });
     const escrita = a.categorias.find((c) => c.id === 'escrita');
-    return { nota: a.nota, escritaPorMelhorar: Boolean(escrita && escrita.pct < 100) };
+    return { nota: a.nota, escritaPorMelhorar: CONFIG.ia && Boolean(escrita && escrita.pct < 100) };
   },
   prepararCV() {
     E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
@@ -725,6 +733,7 @@ const assistente = criarAssistente({
   sugerirPlano,
   nomeModelo: () => (MODELOS.find((m) => m.id === E.modelo) || MODELOS[0]).nome,
   modeloSemFoto: () => Boolean(MODELOS.find((m) => m.id === E.modelo)?.ats),
+  iaAtiva: () => CONFIG.ia,
   htmlGaleria: () => htmlEscolhaModelo(),
   htmlCores: () => htmlCores(),
   mostrarPreviaEstilo(alvo, modelo) {
@@ -756,6 +765,12 @@ const assistente = criarAssistente({
   avisoTamanho: (r) => (r && !r.cabe ? aviso('atencao', avisoTamanho(r.paginas, paginasPermitidas())) : ''),
   terminar(acao) {
     if (acao === 'ver') return abrirJanela('cv');
+    if (acao === 'carta') {
+      registarEvento('carta_inicio');
+      guardar();
+      location.hash = '#carta';
+      return;
+    }
     if (acao === 'pagar') {
       sugerirPlano();
       registarEvento('ir_pagamento');
@@ -1049,7 +1064,7 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
         <div class="folha-depois" data-painel="depois"><div class="previa" id="previa-depois"></div></div>
       </div>
       <p class="nota mesma-nota">${ic('info')}A nota é calculada por regras fixas: o mesmo CV tem sempre a mesma nota.</p>
-      <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas, e depois do pagamento a IA melhora a escrita.</p>
+      <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas${CONFIG.ia ? ', e depois do pagamento a IA melhora a escrita' : ''}.</p>
     </div>
     <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirmas o que encontrámos e respondes só ao que falta.</p>
     <div class="barra-melhorar"><button class="btn" data-organizar>${ic('ia')}Melhorar o meu CV</button></div>
@@ -1068,7 +1083,7 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
 /** O que está a prejudicar o CV (os pontos que falham, por ordem de peso) e porque é que isso importa. */
 function htmlDores(a) {
   const falhas = a.categorias.flatMap((c) => c.itens).filter((x) => !x.ok).sort((x, y) => y.peso - x.peso).slice(0, 3);
-  if (!falhas.length) return `<div class="dores-cv ok"><strong>O teu CV está bem organizado.</strong><p>Num modelo profissional, com a escrita melhorada pela IA, fica ainda mais forte.</p></div>`;
+  if (!falhas.length) return `<div class="dores-cv ok"><strong>O teu CV está bem organizado.</strong><p>Num modelo profissional${CONFIG.ia ? ', com a escrita melhorada pela IA,' : ''} fica ainda mais forte.</p></div>`;
   return `<div class="dores-cv">
     <strong>O que está a prejudicar o teu CV</strong>
     <ul>${falhas.map((x) => `<li>${ic('alerta')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>
@@ -1179,7 +1194,7 @@ function desenharPagar() {
         <input type="radio" name="plano" value="${esc(p.id)}" ${E.plano === p.id ? 'checked' : ''}>
         <strong class="plano-nome">${esc(p.nome)}</strong>
         <span class="valor">${esc(p.preco)}<small> MT</small>${extra > 0 ? `<em>só mais ${extra} MT</em>` : ''}</span>
-        <ul class="plano-lista">${(VANTAGENS[p.id] || []).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
+        <ul class="plano-lista">${vantagens(p.id).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
       </label>`;
     }).join('');
   }
@@ -1196,7 +1211,7 @@ function desenharPagar() {
   if (av && !av.children.length) $$('#avaliacoes .avaliacao').slice(0, 2).forEach((f) => av.appendChild(f.cloneNode(true)));
 
   let avisoPag = '';
-  if (E.origem === 'criar' && info.paginas === 1 && ultimaMedicao.paginas > 1) avisoPag = aviso('atencao', 'O teu CV ocupa mais de 1 página. Com este plano, a IA condensa o texto para caber numa página.');
+  if (E.origem === 'criar' && info.paginas === 1 && ultimaMedicao.paginas > 1) avisoPag = aviso('atencao', CONFIG.ia ? 'O teu CV ocupa mais de 1 página. Com este plano, a IA condensa o texto para caber numa página.' : 'O teu CV ocupa mais de 1 página.');
   $('#aviso-paginas').innerHTML = avisoPag;
 
   const tel = $('#telefone-pagamento');
@@ -1329,7 +1344,7 @@ function erroIA(e) {
 const ESPERA_IA = 'Pode levar até 40 segundos. Não feches esta página.';
 
 async function iaInicial() {
-  if (!pago() || E.iaInicial) return;
+  if (!CONFIG.ia || !pago() || E.iaInicial) return; // IA escondida: o CV fica como a pessoa o fez (sem erros nem avisos)
   const temTexto = (E.texto || '').trim().length >= 50;
   const importado = temTexto && (E.origem === 'melhorar' || !cvTemConteudo());
   if (!importado && !cvTemConteudo()) {
@@ -1429,63 +1444,189 @@ function dataHoje() {
 
 function cartaParaHTML() {
   const t = E.carta.texto || {};
-  return htmlCarta(E.cv, { ...t, empresa: E.carta.empresa }, { cor: E.cor, data: dataHoje(), modelo: E.modelo });
+  return htmlCarta(E.cv, { ...t, empresa: t.empresa || E.carta.empresa }, { data: dataHoje() });
 }
+
+const cartaPaga = () => pago() && planoInfo(E.planoPago).carta;
+const generoDoCV = () => E.assist?.R?.genero || '';
+const listaCarta = () => sequenciaCarta(E.carta.r, { generoConhecido: Boolean(generoDoCV()) });
 
 function desenharCarta() {
   const c = E.carta;
-  const t = c.texto;
-  $('#formulario-carta').innerHTML = `
-    <h2>Carta de candidatura</h2>
-    <p>Indica a vaga e a empresa. A IA escreve a carta com base no teu CV, sem inventar nada.</p>
-    <label class="campo">Vaga<input type="text" data-carta="vaga" value="${esc(c.vaga)}" maxlength="150" placeholder="ex.: Assistente Administrativo"></label>
-    <label class="campo">Empresa<input type="text" data-carta="empresa" value="${esc(c.empresa)}" maxlength="150" placeholder="ex.: Banco X"></label>
-    <label class="campo">Algo a destacar? <small>(opcional)</small><textarea data-carta="notas" rows="3" maxlength="600" placeholder="ex.: vi o anúncio no jornal; tenho disponibilidade imediata">${esc(c.notas)}</textarea></label>
-    <div class="navegacao" style="flex-direction:column">
-      <button class="btn" data-acao-carta="gerar" ${E.usosRestantes === 0 ? 'disabled' : ''}>${ic('ia')}${t ? 'Escrever de novo com IA' : 'Escrever a carta com IA'}</button>
-    </div>
-    ${t ? `
-      <hr style="border:0;border-top:1px solid var(--linha);margin:20px 0 6px">
-      <h2>Rever a carta</h2>
-      <label class="campo">Assunto<input type="text" data-texto="assunto" value="${esc(t.assunto)}" maxlength="150"></label>
-      <label class="campo">Saudação<input type="text" data-texto="saudacao" value="${esc(t.saudacao)}" maxlength="100"></label>
-      <label class="campo">Texto <small>(deixa uma linha em branco entre parágrafos)</small><textarea data-texto="paragrafos" rows="14" maxlength="6000">${esc((t.paragrafos || []).join('\n\n'))}</textarea></label>
-      <label class="campo">Despedida<input type="text" data-texto="despedida" value="${esc(t.despedida)}" maxlength="100"></label>
-      <div class="navegacao" style="flex-direction:column">
-        <button class="btn" data-acao-carta="pdf">${ic('descarregar')}Descarregar carta (PDF)</button>
-      </div>` : ''}
-    <div class="navegacao"><a class="btn btn-sec" href="#criar">${ic('voltar')}Voltar ao CV</a></div>`;
+  c.r = c.r || {};
+  const caixa = $('#formulario-carta');
+  if (!cvTemConteudo()) {
+    caixa.innerHTML = `<h2>Carta de candidatura</h2><p>Primeiro cria o teu CV: a carta usa o que está nele.</p><div class="navegacao"><a class="btn" href="#criar">Criar o meu CV${ic('seta')}</a></div>`;
+    return;
+  }
+  if (!c.texto || c.etapa === 'perguntas') return desenharPerguntaCarta(caixa);
+  desenharCartaPronta(caixa);
+}
+
+/** Uma pergunta por ecrã (o mesmo aspeto das perguntas do CV). */
+function desenharPerguntaCarta(caixa) {
+  const c = E.carta;
+  const lista = listaCarta();
+  c.pos = Math.min(Math.max(0, c.pos | 0), lista.length - 1);
+  const id = lista[c.pos];
+  const def = PERGUNTAS_CARTA[id];
+  const r = c.r;
+  if (id === 'vaga' && !r.vaga && E.cv.pessoal.titulo) r.vaga = E.cv.pessoal.titulo;
+  const pergunta = typeof def.pergunta === 'function' ? def.pergunta(r) : def.pergunta;
+  const v = r[id];
+  let corpo = '';
+  if (def.tipo === 'opcoes') {
+    const ops = def.opcoes(r, E.cv);
+    const ehOutro = def.outro && v && !ops.includes(v);
+    corpo = `<div class="op-grelha">${ops.map((o) => `<button class="op ${o === v ? 'ativa' : ''}" data-c-escolha="${esc(o)}"><span>${esc(o)}</span><i class="op-marca"></i></button>`).join('')}
+      ${def.outro ? `<button class="op op-outro ${ehOutro ? 'ativa' : ''}" data-c-outro><span>Outra resposta</span>${ic('lapis')}</button>` : ''}</div>
+      ${ehOutro || c.outro ? `<div class="op-texto"><input type="text" id="carta-texto" maxlength="120" value="${esc(ehOutro ? v : '')}" placeholder="Escreve a tua resposta"><button class="btn" data-c-continuar aria-label="Continuar">${ic('seta')}</button></div>` : ''}`;
+  } else if (def.tipo === 'multi') {
+    const sel = Array.isArray(v) ? v : [];
+    corpo = `<div class="op-grelha op-multi">${def.opcoes(r, E.cv).map((o) => `<button class="op ${sel.includes(o) ? 'ativa' : ''}" data-c-alternar="${esc(o)}"><span>${esc(o)}</span><i class="op-marca"></i></button>`).join('')}</div>
+      <p class="contagem">${sel.length ? `${sel.length} selecionado${sel.length === 1 ? '' : 's'}` : 'Nenhum selecionado'} · máximo ${def.max}</p>
+      <button class="btn btn-bloco btn-grande" data-c-continuar ${sel.length ? '' : 'disabled'}>Continuar${ic('seta')}</button>`;
+  } else {
+    corpo = `<div class="op-texto"><input type="text" id="carta-texto" maxlength="160" value="${esc(v || '')}" placeholder="${esc(def.ph || '')}"><button class="btn" data-c-continuar aria-label="Continuar">${ic('seta')}</button></div>`;
+  }
+  const pct = Math.round(((c.pos + 1) / lista.length) * 100);
+  caixa.innerHTML = `
+    <div class="assist-topo"><span class="seccao-nome">Carta de candidatura</span><span>Pergunta ${c.pos + 1} de ${lista.length}</span></div>
+    <div class="assist-barra"><i style="width:${pct}%"></i></div>
+    ${c.pos === 0 ? `<p class="incentivo">${ic('check')}<span>Já usamos o que está no teu CV. Faltam só algumas perguntas sobre a vaga.</span></p>` : ''}
+    <h2 class="assist-pergunta">${esc(pergunta)}</h2>
+    ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
+    ${corpo}
+    <div class="assist-nav">
+      <button class="btn btn-suave btn-peq" data-c-voltar>${ic('voltar')}${c.pos ? 'Voltar' : 'Voltar ao CV'}</button>
+      ${def.saltar ? `<button class="btn btn-suave btn-peq" data-c-saltar>${esc(def.saltar)}${ic('seta')}</button>` : ''}
+    </div>`;
+  const inp = caixa.querySelector('#carta-texto');
+  if (inp && def.tipo === 'texto') inp.focus({ preventScroll: true });
   atualizarPreviaCarta();
+}
+
+function avancarCarta() {
+  const c = E.carta;
+  const lista = listaCarta();
+  c.outro = false;
+  if (c.pos + 1 >= lista.length) {
+    c.texto = montarCarta(E.cv, c.r, { genero: generoDoCV() });
+    c.empresa = c.texto.empresa;
+    c.vaga = c.r.vaga || '';
+    c.etapa = 'pronta';
+    registarEvento('carta_pronta');
+  } else c.pos += 1;
+  guardar();
+  desenharCarta();
+  $('#formulario-carta').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function desenharCartaPronta(caixa) {
+  const t = E.carta.texto;
+  const paga = cartaPaga();
+  const cartaPlano = CONFIG.planos.find((p) => p.carta);
+  caixa.innerHTML = `
+    <p class="sobretitulo">Carta de candidatura</p>
+    <h2>A tua carta para ${esc(t.empresa || 'a empresa')} está pronta</h2>
+    <div class="previa-caixa ct-previa"><div class="previa" id="previa-carta-dentro"></div></div>
+    ${paga ? `
+      <h3 style="margin:18px 0 0">Rever e ajustar</h3>
+      <label class="campo">Assunto<input type="text" data-texto="assunto" value="${esc(t.assunto)}" maxlength="150"></label>
+      <label class="campo">Texto <small>(deixa uma linha em branco entre parágrafos)</small><textarea data-texto="paragrafos" rows="14" maxlength="6000">${esc((t.paragrafos || []).join('\n\n'))}</textarea></label>
+      <div class="navegacao" style="flex-direction:column">
+        <button class="btn btn-grande" data-acao-carta="pdf">${ic('descarregar')}Descarregar carta (PDF)</button>
+        ${CONFIG.ia ? `<button class="btn btn-sec" data-acao-carta="gerar" ${E.usosRestantes === 0 ? 'disabled' : ''}>${ic('ia')}Reescrever com IA</button>` : ''}
+      </div>` : pago() ? `
+      <p class="nota">A carta está incluída no plano CV + Carta. Para a desbloquear, fala connosco no WhatsApp.</p>` : `
+      <div class="desbloquear">
+        <div class="desbloquear-cabeca"><div><strong>CV + Carta de candidatura</strong><span>A carta e o teu CV, em PDF, sem marcas</span></div><div class="desbloquear-preco">${esc(cartaPlano?.preco ?? '')} <small>MT</small></div></div>
+        <button class="btn btn-grande btn-bloco" data-acao-carta="desbloquear">${ic('cadeado')}Desbloquear CV + Carta</button>
+        <p class="desbloquear-nota">${ic('lapis')}<span>Depois de pagar, ainda podes ajustar o texto antes de descarregar.</span></p>
+      </div>`}
+    <div class="navegacao" style="flex-wrap:wrap">
+      <button class="btn btn-suave btn-peq" data-acao-carta="refazer">${ic('desfazer')}Mudar as respostas</button>
+      <a class="btn btn-suave btn-peq" href="#criar">${ic('voltar')}Voltar ao CV</a>
+    </div>`;
+  requestAnimationFrame(() => atualizarPreviaCarta());
 }
 
 function atualizarPreviaCarta() {
   const html = cartaParaHTML();
+  const marca = !cartaPaga();
+  const dentro = $('#previa-carta-dentro');
+  if (dentro && E.carta.texto) desenharPrevia(dentro, html, 1, { marcaAgua: marca, soPrimeira: true });
   const lateral = $('#previa-carta');
-  if (lateral.offsetParent) desenharPrevia(lateral, html, 1);
+  if (lateral?.offsetParent && E.carta.texto) desenharPrevia(lateral, html, 1, { marcaAgua: marca, soPrimeira: true });
   const janela = $('#janela-previa');
-  if (!janela.hidden && janela.dataset.modo === 'carta') desenharPrevia($('#previa-janela'), html, 1);
+  if (!janela.hidden && janela.dataset.modo === 'carta') desenharPrevia($('#previa-janela'), html, 1, { marcaAgua: marca, soPrimeira: true });
 }
 
 function aoEscreverCarta(ev) {
   const el = ev.target;
-  if (el.dataset.carta) E.carta[el.dataset.carta] = el.value;
   if (el.dataset.texto && E.carta.texto) {
-    E.carta.texto[el.dataset.texto] = el.dataset.texto === 'paragrafos' ? el.value.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean) : el.value;
+    E.carta.texto[el.dataset.texto] = el.dataset.texto === 'paragrafos' ? el.value.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean) : el.value;
+    guardar();
+    clearTimeout(aoEscreverCarta.t);
+    aoEscreverCarta.t = setTimeout(atualizarPreviaCarta, 300);
   }
-  guardar();
-  clearTimeout(aoEscreverCarta.t);
-  aoEscreverCarta.t = setTimeout(atualizarPreviaCarta, 300);
+}
+
+function aoClicarPerguntaCarta(b) {
+  const c = E.carta;
+  const id = listaCarta()[c.pos];
+  const def = PERGUNTAS_CARTA[id];
+  if (b.hasAttribute('data-c-voltar')) {
+    if (c.pos === 0) { location.hash = '#criar'; return true; }
+    c.pos -= 1; c.outro = false; guardar(); desenharCarta(); return true;
+  }
+  if (b.dataset.cEscolha !== undefined) { c.r[id] = b.dataset.cEscolha; avancarCarta(); return true; }
+  if (b.hasAttribute('data-c-outro')) { c.outro = true; desenharCarta(); return true; }
+  if (b.dataset.cAlternar !== undefined) {
+    const sel = Array.isArray(c.r[id]) ? [...c.r[id]] : [];
+    const k = sel.indexOf(b.dataset.cAlternar);
+    if (k >= 0) sel.splice(k, 1);
+    else if (sel.length >= def.max) { toast(`Podes escolher no máximo ${def.max}.`, 'erro'); return true; }
+    else sel.push(b.dataset.cAlternar);
+    c.r[id] = sel; guardar(); desenharCarta(); return true;
+  }
+  if (b.hasAttribute('data-c-saltar')) { c.r[id] = def.tipo === 'multi' ? [] : ''; avancarCarta(); return true; }
+  if (b.hasAttribute('data-c-continuar')) {
+    if (def.tipo !== 'multi') {
+      const txt = ($('#carta-texto')?.value || '').trim();
+      if (!txt && (def.obrigatorio || def.tipo === 'opcoes')) { toast('Escreve a tua resposta para continuar.', 'erro'); return true; }
+      if (txt) c.r[id] = txt.slice(0, 160);
+    }
+    avancarCarta(); return true;
+  }
+  return false;
 }
 
 async function aoClicarCarta(ev) {
+  const bp = ev.target.closest('button');
+  if (bp && aoClicarPerguntaCarta(bp)) return;
   const b = ev.target.closest('[data-acao-carta]');
   if (!b) return;
+  if (b.dataset.acaoCarta === 'desbloquear') {
+    E.plano = 'carta';
+    registarEvento('ir_pagamento');
+    guardar();
+    location.hash = '#pagar';
+    return;
+  }
+  if (b.dataset.acaoCarta === 'refazer') {
+    E.carta.etapa = 'perguntas';
+    E.carta.pos = 0;
+    guardar();
+    desenharCarta();
+    return;
+  }
   if (b.dataset.acaoCarta === 'gerar') {
     if (!E.carta.vaga.trim() || !E.carta.empresa.trim()) return toast('Indica a vaga e a empresa.', 'erro');
     carregando('A IA está a escrever a tua carta…', ESPERA_IA);
     try {
       const r = await chamarIA('carta', { cv: cvSemFoto(), vaga: E.carta.vaga, empresa: E.carta.empresa, notas: E.carta.notas });
-      E.carta.texto = r.carta;
+      E.carta.texto = { ...E.carta.texto, ...r.carta, empresa: E.carta.empresa };
       guardar();
       toast('Carta pronta. Revê o texto antes de descarregar.', 'ok');
     } catch (e) {
@@ -1519,7 +1660,7 @@ function mostrarEcra() {
   let rota = location.hash.slice(1) || 'inicio';
   let ancora = null;
   if (!ECRAS.includes(rota)) { ancora = rota; rota = 'inicio'; }
-  if (rota === 'carta' && !(pago() && planoInfo(E.planoPago).carta)) rota = pago() ? 'criar' : 'pagar';
+  if (rota === 'carta' && !cvTemConteudo()) rota = 'criar';
   if (rota === 'melhorar' && pago()) { toast('Este CV já está pago: continua a editá-lo aqui.'); rota = 'criar'; }
   if (!pago() && (rota === 'criar' || rota === 'melhorar')) E.origem = rota;
   guardar();
@@ -1559,7 +1700,8 @@ async function carregarConfig() {
     const r = await fetch('/api/config');
     if (r.ok) {
       const c = await r.json();
-      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '' };
+      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '', ia: c.ia === true };
+      aplicarModoIA();
       // Cidades, línguas e exemplos de telefone do país do cliente (pelo IP)
       definirPais(c.pais);
       $('#telefone-pagamento').placeholder = c.pais === 'AO' ? '923 456 789' : '84 123 4567';

@@ -42,7 +42,7 @@ for (const id of ATS) {
     for (const s of ['Experiência', 'Formação', 'Competências', 'Idiomas', 'Informática', 'Referências']) assert.ok(!t.includes(s), `sem "${s}" vazio`);
   });
   test(`ATS ${id}: carta a combinar, sem cor nem foto`, () => {
-    const h = htmlCarta(cv, { empresa: 'Empresa X', paragrafos: ['Texto.'] }, { modelo: id, data: 'Maputo, 1 de janeiro' });
+    const h = htmlCarta(cv, { empresa: 'Empresa X', paragrafos: ['Texto.'] }, { modelo: id, data: 'Maputo, 1 de janeiro', aCombinar: true });
     assert.ok(h.includes('cv-carta-ats') && !h.includes('<img'));
   });
 }

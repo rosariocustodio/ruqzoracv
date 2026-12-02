@@ -15,6 +15,7 @@ Object.assign(process.env, {
   PRODUCT_CV2: process.env.PRODUCT_CV2 || '1002',
   PRODUCT_CARTA: process.env.PRODUCT_CARTA || '1003',
   SUPPORT_WHATSAPP: process.env.SUPPORT_WHATSAPP || '258840000000',
+  IA_ATIVA: process.env.IA_ATIVA || '0', // como no lançamento: IA escondida (IA_ATIVA=1 para a testar)
 });
 usarLojaDeTeste(criarLojaMemoria());
 

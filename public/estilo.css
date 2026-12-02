@@ -1149,3 +1149,16 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .cv-carta-ats .carta-par { text-align: justify; }
 .cv .at-dest, .cv .at-assunto { margin: 0 0 calc(14px * var(--respiro)); }
 .cv-carta-ats .carta-rubrica { font-family: inherit; font-style: normal; font-weight: 700; font-size: calc(14px * var(--escala)); }
+
+/* ---------- Carta de candidatura tradicional ---------- */
+.cv-carta-tradicional { font-family: Georgia, "Times New Roman", serif; color: #111; background: #fff; font-size: calc(13.4px * var(--escala)); line-height: calc(1.55 + (var(--respiro) - 1) * .08); }
+.ct-col { padding: calc(64px * (1 + (var(--respiro) - 1) * .3)) 80px 56px; }
+.ct-remetente { text-align: right; margin-bottom: calc(34px * var(--respiro)); line-height: 1.5; }
+.ct-remetente strong { font-size: 1.12em; }
+.cv-carta-tradicional .cv-q { margin: 0 0 calc(14px * var(--respiro)); }
+.cv-carta-tradicional .ct-data { margin-bottom: calc(26px * var(--respiro)); }
+.cv-carta-tradicional .ct-dest { margin-bottom: calc(26px * var(--respiro)); }
+.cv-carta-tradicional .ct-assunto { margin-bottom: calc(20px * var(--respiro)); }
+.cv-carta-tradicional .carta-par { text-align: justify; }
+.ct-assinatura { margin-top: calc(46px * var(--respiro)) !important; }
+.ct-linha { width: 270px; border-top: 1px solid #111; margin-bottom: 8px; }

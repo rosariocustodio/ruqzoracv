@@ -257,3 +257,19 @@ test('IA: ao melhorar, dados pessoais e referências do cliente ficam iguais', a
   // o prompt pede à IA para não inventar estes dados
   assert.match(chamadasGemini.at(-1).corpo.systemInstruction.parts[0].text, /referências: copia-os SÓ se estiverem nos dados/);
 });
+
+test('config: a IA fica escondida salvo IA_ATIVA=1 (e com chave do Gemini)', async () => {
+  const antes = { ia: process.env.IA_ATIVA, chave: process.env.GEMINI_API_KEY };
+  try {
+    delete process.env.IA_ATIVA;
+    assert.equal((await lerResposta(await config(new Request('http://local/api/config')))).ia, false);
+    process.env.IA_ATIVA = '1';
+    process.env.GEMINI_API_KEY = 'chave-falsa';
+    assert.equal((await lerResposta(await config(new Request('http://local/api/config')))).ia, true);
+    process.env.GEMINI_API_KEY = '';
+    assert.equal((await lerResposta(await config(new Request('http://local/api/config')))).ia, false, 'sem chave, nada de IA');
+  } finally {
+    if (antes.ia === undefined) delete process.env.IA_ATIVA; else process.env.IA_ATIVA = antes.ia;
+    if (antes.chave === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = antes.chave;
+  }
+});

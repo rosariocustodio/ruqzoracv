@@ -32,8 +32,14 @@ explicar decisões em português simples (norma europeia/Moçambique, nunca port
 - **Token:** `base64url(JSON{s,p,o,exp}).HMAC(APP_SECRET)`, válido 7 dias.
 - **Telefone:** só dígitos; tira `00`; 9 dígitos a começar por 8 → `258…`; 9 dígitos a começar por 9 → `244…`.
 
+## Carta de candidatura (SEM IA)
+- `public/cartas.js`: perguntas (`PERGUNTAS_CARTA`, `sequenciaCarta`: tipo, género se o CV não diz, vaga, empresa, a quem se dirige, onde viu (só anúncio), porquê a empresa, pontos fortes, resultado opcional, disponibilidade) e `montarCarta(cv, r, {genero})`, que escreve o texto com frases fixas + dados do CV e das respostas (nada inventado; frases sem resposta não aparecem; determinística). 5 situações (`tipoDeCarta`): anúncio, primeiro emprego (sem experiência), espontânea, estágio, técnica/operacional (cargos de `CARGOS_TECNICOS`, carta curta). Testes em `tests/cartas.test.mjs`.
+- Modelo ÚNICO tradicional para todos os CVs (decisão do dono, imagem enviada): `cartaTradicional()` em `cv.js` — remetente à direita, data, "À Direcção de Recursos Humanos" + empresa, Assunto a negrito, texto justificado, linha de assinatura. `htmlCarta()` usa-o sempre; as cartas a combinar antigas só com `{aCombinar:true}`.
+- Ecrã `#carta` (precisa só de um CV): uma pergunta por ecrã (`E.carta = {r, pos, etapa, texto}`) → "A tua carta para X está pronta" com pré-visualização protegida → sem pagar: "Desbloquear CV + Carta" (`E.plano='carta'` → `#pagar`); pago com plano carta: editar assunto/texto + PDF (1 página). Entrada: botão "Também quero a carta de candidatura" (`data-fim="carta"`) na caixa Desbloquear, e "Carta de candidatura" na faixa de pago. Eventos `carta_inicio`, `carta_pronta`.
+- Ideia guardada para depois do lançamento: cartas extra por vaga (ver MELHORIAS.md).
+
 ## Variáveis de ambiente (só na Vercel)
-`GEMINI_API_KEY`, `GEMINI_MODEL`, `WEBHOOK_SECRET`, `APP_SECRET` (≥16, recomendado ≥32), `PRODUCT_CV1`, `PRODUCT_CV2`, `PRODUCT_CARTA`, `SUPPORT_WHATSAPP`, `ALLOW_TEST`.
+`GEMINI_API_KEY`, `GEMINI_MODEL`, `WEBHOOK_SECRET`, `APP_SECRET` (≥16, recomendado ≥32), `PRODUCT_CV1`, `PRODUCT_CV2`, `PRODUCT_CARTA`, `SUPPORT_WHATSAPP`, `ALLOW_TEST`, `IA_ATIVA` (`1` mostra a IA; sem ela, `/api/config` devolve `ia:false` e o site esconde tudo o que é IA — `[data-so-ia]`, `CONFIG.ia`, `ctx.iaAtiva()` — o código da IA NÃO foi apagado, decisão do dono).
 
 ## Plano de trabalho
 Ver `PLANO.md` (partes combinadas com o dono, feitas uma a uma; marcar [x] quando concluídas).

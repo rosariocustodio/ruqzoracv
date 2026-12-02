@@ -99,6 +99,7 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 | `PRODUCT_CARTA` | ID do produto "CV + Carta" |
 | `SUPPORT_WHATSAPP` | o teu número de WhatsApp com indicativo, só números, ex.: `258841234567` |
 | `ALLOW_TEST` | `1` (só durante os testes, ver passo 9) |
+| `IA_ATIVA` | não criar (ou `0`): a IA fica escondida e o site funciona sem ela. Só com `1` (e a `GEMINI_API_KEY`) é que os botões e textos da IA voltam a aparecer |
 
 5.3. Nas variáveis `GEMINI_API_KEY`, `APP_SECRET` e `WEBHOOK_SECRET`, liga a opção **Sensitive** (assim ninguém as consegue voltar a ler, nem tu; se perderes uma, crias outra).
 

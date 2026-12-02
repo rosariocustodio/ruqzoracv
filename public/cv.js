@@ -809,9 +809,38 @@ export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
   }
 }
 
-export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '' } = {}) {
+/**
+ * Carta de candidatura TRADICIONAL (decisão do dono: a mesma para todos os CVs): remetente no canto
+ * superior direito, data, destinatário, assunto em negrito, parágrafos justificados, linha para assinar.
+ * Só preto, letra serifada, A4. Os modelos de carta "a combinar" ficam disponíveis com { aCombinar: true }.
+ */
+function cartaTradicional(cv, c, { data }) {
+  const p = cv.pessoal || {};
+  const telefones = String(p.telefone || '').trim();
+  return `
+  <div class="cv cv-carta-tradicional" data-respiro-max="1.6">
+    <div class="cv-coluna ct-col">
+      <header class="cv-q ct-remetente">
+        <strong>${esc(p.nome)}</strong>
+        ${tem(p.localidade) ? `<div>${esc(p.localidade)}</div>` : ''}
+        ${tem(telefones) ? `<div>${esc(telefones)}</div>` : ''}
+        ${tem(p.email) ? `<div>${valorContacto(p.email)}</div>` : ''}
+      </header>
+      ${tem(data) ? `<p class="cv-q ct-data">${esc(data)}</p>` : ''}
+      ${tem(c.empresa) || tem(c.destinatario) ? `<p class="cv-q ct-dest">${tem(c.destinatario) ? `À ${esc(String(c.destinatario).replace(/^(à|ao|a)\s+/i, ''))}<br>` : 'À Direcção de Recursos Humanos<br>'}${esc(c.empresa)}</p>` : ''}
+      ${tem(c.assunto) ? `<p class="cv-q ct-assunto"><strong>Assunto: ${esc(String(c.assunto).replace(/^assunto:\s*/i, ''))}</strong></p>` : ''}
+      ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
+      ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
+      ${tem(c.despedida) ? `<p class="cv-q">${esc(c.despedida)}</p>` : ''}
+      <div class="cv-q ct-assinatura"><div class="ct-linha"></div>${esc(p.nome)}</div>
+    </div>
+  </div>`;
+}
+
+export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '', aCombinar = false } = {}) {
   const p = cv.pessoal || {};
   const c = carta || {};
+  if (!aCombinar) return cartaTradicional(cv, c, { data });
   if (modelo === 'azul') return cartaAzul(cv, c, { cor, data });
   if (modelo === 'carvao') return cartaCarvao(cv, c, { cor, data });
   if (modelo === 'telha') return cartaTelha(cv, c, { cor, data });

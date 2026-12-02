@@ -16,5 +16,7 @@ export default async (req) => {
   const cabecalho = String(req?.headers?.get('x-vercel-ip-country') || '').toUpperCase();
   const pais = /^[A-Z]{2}$/.test(cabecalho) ? cabecalho : '';
   // "private": a resposta muda conforme o país, por isso não pode ficar guardada para todos.
-  return json(200, { planos, whatsapp, moeda: 'MT', pais }, { 'cache-control': 'private, max-age=60', vary: 'x-vercel-ip-country' });
+  // IA escondida por defeito: só aparece com IA_ATIVA=1 e a chave configurada (o código da IA continua lá).
+  const ia = process.env.IA_ATIVA === '1' && Boolean(String(process.env.GEMINI_API_KEY || '').trim());
+  return json(200, { planos, whatsapp, moeda: 'MT', pais, ia }, { 'cache-control': 'private, max-age=60', vary: 'x-vercel-ip-country' });
 };

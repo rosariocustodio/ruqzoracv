@@ -66,9 +66,12 @@ try {
     await p.evaluate(() => window.scrollTo(0, 0));
     // a página nunca desliza para o lado no telemóvel
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal da página');
-    // exemplo: CV e, ao deslizar, a carta no mesmo modelo (Azul Executivo)
+    // exemplo: CV (Azul Executivo) e, ao deslizar, a carta tradicional
     assert.ok(await p.$('#previa-exemplo .cv-azul'), 'CV de exemplo no modelo Azul Executivo');
-    assert.ok(await p.$('#previa-exemplo-carta .cv-carta-azul'), 'carta de exemplo no mesmo modelo');
+    assert.ok(await p.$('#previa-exemplo-carta .cv-carta-tradicional'), 'carta de exemplo tradicional');
+    // IA escondida (IA_ATIVA desligado): nada na página fala da IA
+    assert.equal((await (await fetch(`${BASE}/api/config`)).json()).ia, false, 'IA desligada por defeito');
+    assert.ok(await p.evaluate(() => ![...document.querySelectorAll('details')].some((d) => !d.hidden && /A IA inventa/.test(d.textContent))), 'pergunta da IA escondida');
     await p.$eval('#ex-carrossel', (c) => c.scrollTo({ left: c.clientWidth }));
     await p.waitForFunction(() => document.querySelector('.ex-aba.ativa')?.dataset.ex === '1');
     await p.$eval('#ex-carrossel', (c) => c.scrollTo({ left: 0 }));
@@ -251,9 +254,12 @@ try {
     await pagar('PEDIDO-A', '258840000001', '1002');
     await p.waitForSelector('#faixa-pago >> text=Pagamento confirmado', { timeout: 20000 });
     await p.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
-    assert.equal(await p.inputValue('[data-c="pessoal.nome"]'), 'Ana <b>Teste</b>', 'a IA não mudou os contactos');
+    assert.equal(await p.inputValue('[data-c="pessoal.nome"]'), 'Ana <b>Teste</b>', 'o nome continua o mesmo');
+    // IA escondida: sem botões nem avisos da IA, e o texto fica como a pessoa o fez
+    assert.equal(await p.$('[data-acao="melhorar-ia"]'), null, 'sem botão "Melhorar com IA"');
+    assert.doesNotMatch(await p.textContent('#faixa-pago'), /IA/);
     await p.click('[data-acao="seguinte"]');
-    assert.match(await p.inputValue('[data-c="perfil"]'), /melhorado pela IA/);
+    assert.doesNotMatch(await p.inputValue('[data-c="perfil"]'), /melhorado pela IA/);
     await p.screenshot({ path: `${PASTA}/4-pago.png`, fullPage: true });
   });
 
@@ -266,7 +272,7 @@ try {
     // o PDF tem texto real (os sistemas automáticos das empresas conseguem lê-lo)
     const texto = await textoDoPDF(await readFile(caminho));
     assert.match(texto, /Ana <b>Teste<\/b>/, 'nome legível no PDF');
-    assert.match(texto, /melhorado pela IA/, 'perfil legível no PDF');
+    assert.match(texto, /Experiência|Formação|EXPERIÊNCIA|FORMAÇÃO/, 'títulos legíveis no PDF');
   });
 
   await passo('outra sessão não consegue usar o mesmo pagamento', async () => {
@@ -507,10 +513,42 @@ try {
     assert.equal(await q.textContent('#carrossel .slide-topo strong'), 'Petróleo e Cobre', 'administração → Petróleo e Cobre');
     await q.click('[data-escolher-estilo]');
     await q.waitForSelector('.desbloquear');
-    await q.click('.desbloquear [data-fim="pagar"]');
   });
 
-  await passo('melhorar: pagar plano com carta, IA melhora, carta e PDF', async () => {
+  await passo('carta SEM IA: perguntas → carta tradicional pronta ANTES de pagar (com marca de água)', async () => {
+    await q.click('.desbloquear [data-fim="carta"]');
+    await q.waitForSelector('#formulario-carta .assist-pergunta');
+    const respostas = { 'A que vaga': 'Assistente Administrativa', 'nome da empresa': 'Empresa Exemplo' };
+    for (let i = 0; i < 15 && !(await q.$('#previa-carta-dentro')); i++) {
+      const pergunta = await q.textContent('#formulario-carta .assist-pergunta');
+      if (/anúncio/.test(pergunta)) await q.click('[data-c-escolha="Sim, vi um anúncio"]');
+      else if (/masculino ou no feminino/.test(pergunta)) await q.click('[data-c-escolha="Feminino"]');
+      else if (/Onde viste/.test(pergunta)) await q.click('[data-c-escolha="Jornal"]');
+      else if (await q.$('[data-c-alternar]')) { await q.click('[data-c-alternar] >> nth=0'); await q.click('[data-c-continuar]'); }
+      else if (await q.$('[data-c-escolha]')) await q.click('[data-c-escolha] >> nth=0');
+      else if (/resultado/.test(pergunta)) await q.click('[data-c-saltar]');
+      else {
+        const chave = Object.keys(respostas).find((k) => pergunta.includes(k));
+        assert.ok(chave, 'pergunta inesperada: ' + pergunta);
+        await q.fill('#carta-texto', respostas[chave]);
+        await q.click('[data-c-continuar]');
+      }
+      await q.waitForTimeout(150);
+    }
+    await q.waitForSelector('#previa-carta-dentro canvas.previa-imagem', { timeout: 15000 });
+    assert.equal(await q.$('#previa-carta-dentro .cv'), null, 'sem texto da carta antes de pagar');
+    assert.match(await q.textContent('#formulario-carta h2'), /A tua carta para Empresa Exemplo está pronta/);
+    const carta = await q.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).carta.texto);
+    assert.equal(carta.assunto, 'Candidatura à vaga de Assistente Administrativa');
+    assert.match(carta.paragrafos.join(' '), /Empresa Exemplo/);
+    assert.equal(await q.$('[data-acao-carta="gerar"]'), null, 'sem IA na carta');
+    await q.screenshot({ path: `${PASTA}/5b-carta-antes.png`, fullPage: true });
+    await q.click('[data-acao-carta="desbloquear"]');
+    await q.waitForSelector('#planos-escolha .plano-op');
+    assert.ok(await q.isChecked('input[name=plano][value=carta]'), 'plano CV + Carta já escolhido');
+  });
+
+  await passo('melhorar: pagar plano com carta, rever a carta e descarregar o PDF', async () => {
     await q.waitForSelector('#planos-escolha .plano-op');
     await q.check('input[name=plano][value=carta]');
     await q.fill('#telefone-pagamento', '+258 84 000 0002');
@@ -518,15 +556,17 @@ try {
     await q.click('#btn-ja-paguei');
     await q.waitForSelector('#faixa-pago >> text=CV + Carta', { timeout: 20000 });
     await q.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
-    assert.equal(await q.inputValue('[data-c="pessoal.nome"]'), 'Ana Lúcia Macamo', 'a IA não muda o nome nem os contactos');
-    await q.goto(BASE + '/#carta');
-    await q.fill('[data-carta="vaga"]', 'Assistente Administrativa');
-    await q.fill('[data-carta="empresa"]', 'Empresa Exemplo');
-    await q.click('text=Escrever a carta com IA');
+    assert.equal(await q.inputValue('[data-c="pessoal.nome"]'), 'Ana Lúcia Macamo', 'o nome e os contactos não mudam');
+    await q.click('#faixa-pago a[href="#carta"]');
     await q.waitForSelector('[data-texto="paragrafos"]', { timeout: 20000 });
+    await q.fill('[data-texto="assunto"]', 'Candidatura à vaga de Assistente Administrativa (ref. 12)');
     const [download] = await Promise.all([q.waitForEvent('download'), q.click('text=Descarregar carta (PDF)')]);
     await download.saveAs(`${PASTA}/carta.pdf`);
     assert.equal(contarPaginasPDF(await readFile(`${PASTA}/carta.pdf`)), 1);
+    const textoCarta = await textoDoPDF(await readFile(`${PASTA}/carta.pdf`));
+    assert.match(textoCarta, /Direcção de Recursos Humanos/);
+    assert.match(textoCarta, /\(ref\. 12\)/, 'a edição do assunto vai para o PDF');
+    assert.match(textoCarta, /Ana Lúcia Macamo/);
     await q.screenshot({ path: `${PASTA}/6-carta.png`, fullPage: true });
   });
 
