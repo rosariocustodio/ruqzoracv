@@ -165,7 +165,8 @@ try {
     assert.equal(await p.$('#previa-final .cv'), null, 'sem CV em texto antes de pagar');
     assert.equal(await p.$eval('#previa-final', (e) => getComputedStyle(e).userSelect), 'none');
     const tamanho = await p.$eval('#previa-final canvas', (c) => ({ w: c.width, mostrado: c.getBoundingClientRect().width }));
-    assert.ok(tamanho.w <= tamanho.mostrado * 1.3 + 1 && tamanho.w < 794, `imagem de baixa resolução (${tamanho.w}px para ${Math.round(tamanho.mostrado)}px no ecrã)`);
+    const dpr = await p.evaluate(() => window.devicePixelRatio);
+    assert.ok(tamanho.w >= tamanho.mostrado * dpr * 0.95, `pré-visualização nítida: ${tamanho.w}px de imagem para ${Math.round(tamanho.mostrado)}px no ecrã (×${dpr})`);
     // Foto: o cartão aparece depois de ver o CV, com as respostas aos receios
     assert.match(await p.textContent('.cartao-foto'), /Com foto, o teu CV fica assim/);
     assert.match(await p.textContent('.cartao-foto'), /fica só neste telemóvel/);

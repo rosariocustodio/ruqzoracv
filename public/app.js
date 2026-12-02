@@ -249,13 +249,17 @@ function rasterizarPrevia(alvo, html, maxPaginas, largura, soPrimeira) {
   alvo.style.height = `${paginas * A4_A * escala}px`;
   alvo.innerHTML = '<div class="previa-espera"><div class="roda"></div></div>';
   const versao = (alvo._versao = (alvo._versao || 0) + 1);
-  const resolucao = Math.min(1, (largura * 1.25) / A4_L); // ~25 % acima do tamanho mostrado
+  // Nítida em qualquer telemóvel: a imagem tem os pontos que o ecrã mostra de facto (telemóveis
+  // atuais têm 2 a 3 pontos por cada ponto da página). Continua a ser imagem (sem texto para copiar).
+  const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+  const resolucao = (largura * dpr) / A4_L;
+  const escalaDesenho = Math.min(2, Math.max(1, Math.ceil(resolucao * 4) / 4));
 
   (async () => {
     try {
       await carregarScript('/vendor/html2canvas.min.js');
       // Gera em tamanho normal e reduz numa imagem nova (pedir escala < 1 à biblioteca corta o CV).
-      const inteira = await window.html2canvas(el, { scale: 1, width: A4_L, height: paginas * A4_A, windowWidth: A4_L, backgroundColor: '#ffffff', logging: false });
+      const inteira = await window.html2canvas(el, { scale: escalaDesenho, width: A4_L, height: paginas * A4_A, windowWidth: A4_L, backgroundColor: '#ffffff', logging: false });
       if (alvo._versao !== versao) return; // entretanto foi pedida outra pré-visualização
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(A4_L * resolucao);
