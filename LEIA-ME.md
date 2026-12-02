@@ -104,7 +104,7 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 5.4. Importante: depois de criar ou mudar variáveis, vai a **Deployments**, carrega nos **três pontos (⋯)** do deploy mais recente e escolhe **Redeploy**. Só assim o site passa a usá-las.
 
-5.5. Confirma: abre `O_TEU_SITE/api/config`. Deves ver os 3 preços e 3 links `https://checkout.escalepay.com/...` com os teus IDs. (Esta página não mostra segredos: é normal ser pública.)
+5.5. Confirma: abre `O_TEU_SITE/api/config`. Deves ver os 2 preços (199 e 249) e 2 links `https://checkout.escalepay.com/...` com os teus IDs. (Esta página não mostra segredos: é normal ser pública.)
 
 ## 6. Configurar o webhook na EscalePay
 
@@ -120,7 +120,7 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 7.1. Confirma que `ALLOW_TEST` está em `1` (passo 5.2).
 
-7.2. No telemóvel, abre O_TEU_SITE → **Criar do zero**. Responde às perguntas até aparecer **"O teu CV está pronto!"**, carrega em **Ver o meu CV** e depois em **Gostei, continuar**.
+7.2. No telemóvel, abre O_TEU_SITE → **Criar do zero**. Responde às perguntas até aparecer **"O teu CV está pronto!"**, carrega em **Ver o meu CV**, escolhe um estilo em **Escolher este estilo** e depois carrega em **Desbloquear**.
 
 7.3. Escolhe **CV Profissional**. No campo do número, escreve `840000001` e carrega em **Pagar 199 MT e desbloquear**.
 
@@ -135,7 +135,7 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 - `produto desconhecido` → os IDs em `PRODUCT_CV1/2/CARTA` não estão certos.
 - `ignorado: teste` → falta `ALLOW_TEST=1` (ou faltou o passo 5.4).
 
-7.8. Testa também o caminho **Melhorar o meu CV antigo**: carrega um PDF ou .docx teu e vê o diagnóstico grátis. Se der erro de IA, vê Vercel → Logs → `/api/diagnostico` (normalmente a chave ou o nome do modelo Gemini estão errados).
+7.8. Testa também **Ver a nota do meu CV**: envia um PDF ou .docx teu e vê a nota de 0 a 100 (não usa IA, por isso funciona mesmo sem a chave do Gemini).
 
 7.9. Opcional: testa os números 258840000002 (pendente) e 258840000003 (recusado). Nesses casos o site **não** deve desbloquear o CV.
 
