@@ -667,7 +667,7 @@ export function criarAssistente(ctx) {
         <div id="aviso-revelado"></div>
         <div class="desbloquear">
           <div class="desbloquear-cabeca">
-            <div><strong>${esc(plano.nome)}</strong><span>O teu CV ocupa ${plano.paginas} ${plano.paginas === 1 ? 'página' : 'páginas'}</span></div>
+            <div><strong>${esc(plano.nome)}</strong><span>O teu CV ocupa ${plano.paginas} ${plano.paginas === 1 ? 'página' : 'páginas'} · pagas uma vez</span></div>
             <div class="desbloquear-preco">${esc(plano.preco)} <small>MT</small></div>
           </div>
           <ul class="resumo">
@@ -676,6 +676,7 @@ export function criarAssistente(ctx) {
             <li>${ic('check')}<span>Podes rever e editar antes de descarregar</span></li>
           </ul>
           <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear ${cvDe} · ${esc(plano.preco)} MT</button>
+          ${plano.precoCarta ? `<p class="desbloquear-extra">${ic('carta')}<span>Também queres a carta de candidatura a combinar? <strong>CV + Carta: ${esc(plano.precoCarta)} MT</strong> (escolhes no passo seguinte).</span></p>` : ''}
           <p class="desbloquear-nota">${ic('telemovel')}<span>O teu CV está guardado neste telemóvel. Pagas por M-Pesa ou e-Mola e descarregas em menos de 1 minuto.</span></p>
           <p class="desbloquear-nota">${ic('check')}<span>Se não gostares, ajustamos sem custo pelo WhatsApp.</span></p>
         </div>

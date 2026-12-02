@@ -4,7 +4,7 @@ import { PLANOS, linkCheckout } from '../planos.mjs';
 import { json } from '../http.mjs';
 
 export default async (req) => {
-  const planos = Object.values(PLANOS).map((p) => ({
+  const planos = Object.values(PLANOS).filter((p) => p.venda).map((p) => ({
     id: p.id,
     nome: p.nome,
     preco: p.preco,

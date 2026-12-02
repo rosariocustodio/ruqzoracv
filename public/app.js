@@ -10,14 +10,13 @@ import { lerCV, analisar } from './importar.js';
 // ======================================================================
 const CHAVE = 'ruqzora-cv:v1';
 const PLANOS_PADRAO = [
-  { id: 'cv1', nome: 'CV 1 página', preco: 149, paginas: 1, carta: false, checkout: '' },
-  { id: 'cv2', nome: 'CV 2 páginas', preco: 199, paginas: 2, carta: false, checkout: '' },
+  { id: 'cv2', nome: 'CV Profissional', preco: 199, paginas: 2, carta: false, checkout: '' },
   { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, checkout: '' },
 ];
 const VANTAGENS = {
-  cv1: ['CV de 1 página em PDF (A4)', 'A IA organiza e melhora os textos', 'Escolhes entre vários estilos profissionais', 'Revês e editas antes de descarregar'],
-  cv2: ['CV até 2 páginas em PDF (A4)', 'Ideal para quem tem mais experiência', 'A IA organiza e melhora os textos', 'Escolhes entre vários estilos profissionais'],
-  carta: ['Tudo do CV de 2 páginas', 'Carta de candidatura escrita pela IA para a vaga e a empresa que indicares', 'Carta em PDF (A4)'],
+  cv1: ['CV de 1 página em PDF (A4)'],
+  cv2: ['O teu CV em PDF, sem marcas, pronto a enviar', 'A IA melhora a escrita das tuas frases', '1 ou 2 páginas, conforme o teu CV precisar'],
+  carta: ['Tudo do CV Profissional', 'Carta de candidatura a combinar, escrita pela IA para a vaga que indicares', 'Carta em PDF, pronta a enviar'],
 };
 
 let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '' };
@@ -35,7 +34,7 @@ function estadoNovo() {
     origem: 'criar',
     modelo: 'moderno',
     cor: CORES[0],
-    plano: 'cv1',
+    plano: 'cv2',
     telefone: '',
     token: '',
     planoPago: '',
@@ -63,6 +62,8 @@ function carregarEstado() {
       const r = { ...base, ...e, cv: { ...base.cv, ...e.cv, pessoal: { ...base.cv.pessoal, ...(e.cv?.pessoal || {}) } }, carta: { ...base.carta, ...(e.carta || {}) } };
       // Estado guardado antes de existir o assistente: quem ainda não pagou passa a ver as perguntas.
       if (!CORES.includes(r.cor)) r.cor = CORES[0];
+      // O plano "CV 1 página" deixou de estar à venda: quem ainda não pagou passa para o CV Profissional.
+      if (!(e.token && e.planoPago) && r.plano === 'cv1') r.plano = 'cv2';
       if (!e.assist) r.assist = { R: respostasNovas(), pos: 0, ativo: !(e.token && e.planoPago) };
       return r;
     }
@@ -377,7 +378,7 @@ function atualizarPrevias() {
 function avisoTamanho(paginas, max) {
   if (pago()) return `O teu CV tem ${paginas} páginas, mas o teu plano é de ${max}. Encurta alguns textos ou usa “Melhorar com IA” para condensar.`;
   return max === 1
-    ? 'O teu CV passa de 1 página. Escolhe o plano “CV 2 páginas”, ou deixa a IA condensar o texto depois do pagamento.'
+    ? 'O teu CV passa de 1 página. Encurta alguns textos, ou deixa a IA condensar o texto.'
     : `O teu CV passa de ${max} páginas. Encurta alguns textos.`;
 }
 
@@ -758,21 +759,21 @@ const assistente = criarAssistente({
 });
 
 /**
- * Plano sugerido pelo tamanho real do CV no modelo escolhido: 1 página → 149 MT, mais → 199 MT.
- * Não mexe num plano com carta que o cliente tenha escolhido.
+ * Plano para o CV: um só preço ("CV Profissional"), com 1 ou 2 páginas conforme o CV precisar
+ * (o site decide sozinho). Não mexe num plano com carta que o cliente tenha escolhido.
+ * Devolve também quantas páginas o CV ocupa de facto e o preço com carta (para a oferta da carta).
  */
 function sugerirPlano() {
-  if (!pago() && E.plano !== 'carta') {
-    const palco = document.createElement('div');
-    palco.className = 'palco-pdf';
-    palco.innerHTML = htmlCV(E.cv, { modelo: E.modelo, cor: E.cor });
-    document.body.appendChild(palco);
-    const r = paginar(palco.firstElementChild, 2);
-    palco.remove();
-    E.plano = r.paginas <= 1 ? 'cv1' : 'cv2';
-  }
+  const palco = document.createElement('div');
+  palco.className = 'palco-pdf';
+  palco.innerHTML = htmlCV(E.cv, { modelo: E.modelo, cor: E.cor });
+  document.body.appendChild(palco);
+  const r = paginar(palco.firstElementChild, 2);
+  palco.remove();
+  if (!pago() && E.plano !== 'carta') E.plano = 'cv2';
   const info = planoInfo(pago() ? E.planoPago : E.plano);
-  return { plano: info.id, nome: info.nome, preco: info.preco, paginas: info.paginas };
+  const comCarta = CONFIG.planos.find((p) => p.carta);
+  return { plano: info.id, nome: info.nome, preco: info.preco, paginas: Math.min(r.paginas, info.paginas), precoCarta: comCarta && !info.carta ? comCarta.preco : null };
 }
 
 /** Contador anónimo do percurso (sem dados pessoais): cada etapa conta uma vez por CV. */
@@ -1135,17 +1136,44 @@ function organizarImportado() {
 let intervaloPagamento = null;
 
 function desenharPagar() {
+  const info = planoInfo(E.plano);
+  // topo: o CV da pessoa (imagem com marca de água) e o título com o nome
+  const nome = (E.cv.pessoal.nome || '').trim().split(/\s+/)[0];
+  $('#pagar-titulo').textContent = nome ? `${nome}, o teu CV está pronto` : 'O teu CV está pronto';
+  const mini = $('#previa-pagar');
+  if (mini && cvTemConteudo() && !pago()) {
+    mini.parentElement.hidden = false;
+    requestAnimationFrame(() => desenharPrevia(mini, htmlCV(cvComSilhueta(), { modelo: E.modelo, cor: E.cor }), 2, { marcaAgua: true, soPrimeira: true }));
+  } else if (mini) mini.parentElement.hidden = true;
+
   if (pago()) {
     $('#planos-escolha').innerHTML = aviso('ok', `Pagamento confirmado — ${esc(planoInfo(E.planoPago).nome)}. <a href="#criar">Ir para o meu CV</a>`);
   } else {
-    $('#planos-escolha').innerHTML = CONFIG.planos.map((p) => `
-      <label class="plano-op ${E.plano === p.id ? 'ativa' : ''}">
+    const base = CONFIG.planos.find((p) => !p.carta);
+    $('#planos-escolha').innerHTML = CONFIG.planos.map((p) => {
+      const extra = p.carta && base ? p.preco - base.preco : 0;
+      return `
+      <label class="plano-op ${E.plano === p.id ? 'ativa' : ''} ${p.carta ? 'com-selo' : ''}">
+        ${p.carta ? '<span class="selo-plano">Recomendado</span>' : ''}
         <input type="radio" name="plano" value="${esc(p.id)}" ${E.plano === p.id ? 'checked' : ''}>
-        <span><strong>${esc(p.nome)}</strong><small>${esc((VANTAGENS[p.id] || [])[0] || '')}</small></span>
-        <span class="valor">${esc(p.preco)} MT</span>
-      </label>`).join('');
+        <strong class="plano-nome">${esc(p.nome)}</strong>
+        <span class="valor">${esc(p.preco)}<small> MT</small>${extra > 0 ? `<em>só mais ${extra} MT</em>` : ''}</span>
+        <ul class="plano-lista">${(VANTAGENS[p.id] || []).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
+      </label>`;
+    }).join('');
   }
-  const info = planoInfo(E.plano);
+  const mao = $('#plano-mao');
+  const waMao = linkWhatsApp('Olá! Vim do site CVCerto. Quero que um especialista faça o meu CV à mão.');
+  mao.hidden = !waMao || pago();
+  if (waMao) mao.href = waMao;
+  const lembrete = $('#lembrete-whatsapp');
+  const waLembrete = linkWhatsApp('Olá! Fiz o meu CV no CVCerto e quero terminar mais tarde. Podem lembrar-me?');
+  lembrete.hidden = !waLembrete || pago();
+  if (waLembrete) $('a', lembrete).href = waLembrete;
+  // 2 avaliações reais (as mesmas da página de vendas, sem alterar nada)
+  const av = $('#avaliacoes-pagar');
+  if (av && !av.children.length) $$('#avaliacoes .avaliacao').slice(0, 2).forEach((f) => av.appendChild(f.cloneNode(true)));
+
   let avisoPag = '';
   if (E.origem === 'criar' && info.paginas === 1 && ultimaMedicao.paginas > 1) avisoPag = aviso('atencao', 'O teu CV ocupa mais de 1 página. Com este plano, a IA condensa o texto para caber numa página.');
   $('#aviso-paginas').innerHTML = avisoPag;
@@ -1160,7 +1188,7 @@ function desenharPagar() {
     botao.removeAttribute('aria-disabled');
     botao.style.pointerEvents = '';
     botao.style.opacity = '';
-    botao.textContent = `Pagar ${info.preco} MT`;
+    botao.innerHTML = `${ic('cadeado')}Pagar ${esc(info.preco)} MT e desbloquear`;
   } else {
     botao.removeAttribute('href');
     botao.setAttribute('aria-disabled', 'true');

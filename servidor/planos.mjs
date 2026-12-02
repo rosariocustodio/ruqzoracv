@@ -2,10 +2,13 @@
 // O "nivel" serve para saber se um pagamento cobre outro plano:
 // um pagamento de nível superior também desbloqueia um plano inferior.
 
+// À venda: "CV Profissional" (199 MT, 1 ou 2 páginas conforme o CV precisar — o site decide sozinho)
+// e "CV + Carta" (249 MT). O "cv1" (CV 1 página, 149 MT) já NÃO está à venda: fica só para que
+// pagamentos antigos desse produto continuem a funcionar.
 export const PLANOS = {
-  cv1: { id: 'cv1', nome: 'CV 1 página', preco: 149, paginas: 1, carta: false, nivel: 1, variavel: 'PRODUCT_CV1' },
-  cv2: { id: 'cv2', nome: 'CV 2 páginas', preco: 199, paginas: 2, carta: false, nivel: 2, variavel: 'PRODUCT_CV2' },
-  carta: { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, nivel: 3, variavel: 'PRODUCT_CARTA' },
+  cv1: { id: 'cv1', nome: 'CV 1 página', preco: 149, paginas: 1, carta: false, nivel: 1, variavel: 'PRODUCT_CV1', venda: false },
+  cv2: { id: 'cv2', nome: 'CV Profissional', preco: 199, paginas: 2, carta: false, nivel: 2, variavel: 'PRODUCT_CV2', venda: true },
+  carta: { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, nivel: 3, variavel: 'PRODUCT_CARTA', venda: true },
 };
 
 export function idProduto(plano) {

@@ -53,19 +53,20 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 2B.6. Aqui não guardamos nenhum CV: só o registo dos pagamentos (número, plano, referência) e contadores de limites. Os registos apagam-se sozinhos ao fim de 90 dias.
 
-## 3. EscalePay — criar os 3 produtos
+## 3. EscalePay — criar os 2 produtos
 
-3.1. Na EscalePay, cria **3 produtos** com **exatamente** estes preços (têm de ser iguais aos do site):
+3.1. Na EscalePay, cria **2 produtos** com **exatamente** estes preços (têm de ser iguais aos do site):
 
-| Produto | Preço |
-|---|---|
-| CV 1 página | 149 MT |
-| CV 2 páginas | 199 MT |
-| CV + Carta de candidatura | 249 MT |
+| Produto | Preço | Variável na Vercel |
+|---|---|---|
+| CV Profissional | 199 MT | `PRODUCT_CV2` |
+| CV + Carta de candidatura | 249 MT | `PRODUCT_CARTA` |
+
+(O antigo "CV 1 página" de 149 MT já não está à venda. Se já o tinhas criado, podes desativá-lo na EscalePay e deixar `PRODUCT_CV1` vazio. Se alguém já o tiver pago, o site continua a aceitar esse pagamento.)
 
 3.2. Para cada produto, copia o **link de checkout**. Tem este formato: `https://checkout.escalepay.com/8686200`. O número no fim (`8686200`) é o **ID do produto**.
 
-3.3. Anota os 3 IDs num papel ou bloco de notas (não são segredos, mas vais precisar deles no passo 5).
+3.3. Anota os 2 IDs num papel ou bloco de notas (não são segredos, mas vais precisar deles no passo 5).
 
 3.4. Se um dia mudares um preço na EscalePay, avisa o programador para mudar também no ficheiro `servidor/planos.mjs`.
 
@@ -93,8 +94,8 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 | `GEMINI_MODEL` | o nome do modelo do passo 4.4, ex.: `gemini-3.5-flash` |
 | `APP_SECRET` | uma frase secreta inventada por ti, com **pelo menos 32** letras e números ao acaso (ex.: gera uma num gerador de palavras-passe). Não a reutilizes noutros sítios. |
 | `WEBHOOK_SECRET` | o **Secret Token** da EscalePay (vês no passo 6.3; podes voltar aqui depois) |
-| `PRODUCT_CV1` | ID do produto "CV 1 página" (passo 3.2) |
-| `PRODUCT_CV2` | ID do produto "CV 2 páginas" |
+| `PRODUCT_CV1` | (opcional) ID do antigo "CV 1 página", só se alguém já o pagou |
+| `PRODUCT_CV2` | ID do produto "CV Profissional" (199 MT, passo 3.2) |
 | `PRODUCT_CARTA` | ID do produto "CV + Carta" |
 | `SUPPORT_WHATSAPP` | o teu número de WhatsApp com indicativo, só números, ex.: `258841234567` |
 | `ALLOW_TEST` | `1` (só durante os testes, ver passo 9) |
@@ -121,7 +122,7 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 7.2. No telemóvel, abre O_TEU_SITE → **Criar do zero**. Responde às perguntas até aparecer **"O teu CV está pronto!"**, carrega em **Ver o meu CV** e depois em **Gostei, continuar**.
 
-7.3. Escolhe **CV 1 página**. No campo do número, escreve `840000001` e carrega em **Pagar 149 MT**.
+7.3. Escolhe **CV Profissional**. No campo do número, escreve `840000001` e carrega em **Pagar 199 MT e desbloquear**.
 
 7.4. No checkout da EscalePay em modo de teste, paga com o número **258840000001** (pagamento confirmado).
 
@@ -138,11 +139,11 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 7.9. Opcional: testa os números 258840000002 (pendente) e 258840000003 (recusado). Nesses casos o site **não** deve desbloquear o CV.
 
-## 8. Teste real de 149 MT
+## 8. Teste real de 199 MT
 
 8.1. Usa outro telemóvel (ou uma janela anónima do navegador) para começares um CV novo.
 
-8.2. Faz o pagamento real de 149 MT com o teu M-Pesa ou e-Mola, escrevendo no site **o mesmo número** com que vais pagar.
+8.2. Faz o pagamento real de 199 MT com o teu M-Pesa ou e-Mola, escrevendo no site **o mesmo número** com que vais pagar.
 
 8.3. Confirma que o CV é desbloqueado, que a IA funciona e que o PDF descarrega.
 

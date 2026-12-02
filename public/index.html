@@ -219,28 +219,41 @@
 
     <!-- =================== PAGAR =================== -->
     <section id="ecra-pagar" class="ecra" hidden>
-      <div class="contentor" style="max-width:640px">
+      <div class="contentor" style="max-width:680px">
         <button class="btn btn-suave btn-peq voltar-topo" data-ir="voltar-pagar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Voltar ao meu CV</button>
-        <div class="cartao">
-          <h2>Escolhe o teu plano</h2>
+        <div class="checkout">
+          <div class="checkout-topo">
+            <div class="checkout-mini" hidden><div class="previa" id="previa-pagar"></div></div>
+            <div>
+              <p class="sobretitulo">Falta só um passo</p>
+              <h2 id="pagar-titulo">O teu CV está pronto</h2>
+              <p class="checkout-sub">Escolhe o que queres levar. Pagas uma vez, sem mensalidades.</p>
+            </div>
+          </div>
           <div class="planos-escolha" id="planos-escolha"></div>
+          <a class="plano-mao" id="plano-mao" hidden target="_blank" rel="noopener">
+            <span><strong>Feito à mão por um especialista</strong><small>Uma pessoa da nossa equipa faz o teu CV. Preço combinado pelo WhatsApp.</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
           <div id="aviso-paginas"></div>
         </div>
-        <div class="cartao">
-          <h2>Pagar com M-Pesa ou e-Mola</h2>
-          <label class="campo" for="telefone-pagamento">Número com que vais pagar <small>(M-Pesa ou e-Mola)</small></label>
+        <div class="cartao pagamento">
+          <div class="pagamento-cabeca"><h2>Pagar com segurança</h2><div class="metodos"><span class="metodo mpesa">M-Pesa</span><span class="metodo emola">e-Mola</span></div></div>
+          <label class="campo" for="telefone-pagamento">Número com que vais pagar</label>
           <input type="tel" id="telefone-pagamento" inputmode="tel" autocomplete="tel" placeholder="84 123 4567">
           <p class="dica">Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.</p>
           <div class="navegacao" style="flex-direction:column">
-            <a class="btn" id="btn-pagar" target="_blank" rel="noopener">Pagar</a>
+            <a class="btn btn-grande btn-pagar" id="btn-pagar" target="_blank" rel="noopener">Pagar</a>
             <button class="btn btn-sec" id="btn-ja-paguei">Já paguei, verificar</button>
           </div>
           <div id="estado-pagamento"></div>
+          <ul class="garantias">
+            <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Pagas uma vez, sem mensalidades</span></li>
+            <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Podes voltar a editar e a descarregar durante 30 dias</span></li>
+            <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Se não gostares, ajustamos sem custo pelo WhatsApp</span></li>
+          </ul>
         </div>
-        <div class="manual" data-whatsapp-nota hidden>
-          <div><strong>Preferes que façamos por ti?</strong><p>Uma pessoa da nossa equipa faz o teu CV à mão.</p></div>
-          <a class="btn btn-sec" data-whatsapp hidden target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>WhatsApp</a>
-        </div>
+        <div class="avaliacoes avaliacoes-pagar" id="avaliacoes-pagar"></div>
+        <p class="lembrete" id="lembrete-whatsapp" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg><span>Ainda não estás pronto? O teu CV fica guardado neste telemóvel. <a target="_blank" rel="noopener">Pede-nos um lembrete no WhatsApp</a></span></p>
       </div>
     </section>
 

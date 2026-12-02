@@ -201,8 +201,9 @@ test('diagnóstico: 2 por IP por dia, e o texto é cortado aos 12 000 caracteres
 // ---------- config ----------
 test('config: devolve preços e links sem segredos', async () => {
   const r = await lerResposta(await config(new Request('http://local/api/config')));
-  assert.deepEqual(r.planos.map((p) => p.preco), [149, 199, 249]);
-  assert.equal(r.planos[0].checkout, 'https://checkout.escalepay.com/1001');
+  assert.deepEqual(r.planos.map((p) => p.preco), [199, 249], 'à venda: CV Profissional e CV + Carta');
+  assert.deepEqual(r.planos.map((p) => p.id), ['cv2', 'carta']);
+  assert.equal(r.planos[0].checkout, 'https://checkout.escalepay.com/1002');
   const texto = JSON.stringify(r);
   for (const s of ['segredo', 'chave-falsa']) assert.ok(!texto.includes(s));
 });

@@ -39,7 +39,7 @@ Nota honesta: nenhum site consegue bloquear o botão de captura do telemóvel. O
 ### Parte 5 — Publicar e receber o primeiro pagamento (passos do LEIA-ME, feitos pelo dono)
 - [ ] 5.1 Vercel + Upstash (passos 2 e 2B).
 - [ ] 5.2 EscalePay (3 produtos), Gemini, variáveis, webhook (passos 3 a 6).
-- [ ] 5.3 Teste com 258840000001, teste real de 149 MT, tirar ALLOW_TEST (passos 7 a 9).
+- [ ] 5.3 Teste com 258840000001, teste real de 199 MT, tirar ALLOW_TEST (passos 7 a 9).
 
 ## Depois do lançamento
 ### Parte 6 — PDF feito no servidor

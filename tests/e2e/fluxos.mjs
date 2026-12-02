@@ -154,7 +154,10 @@ try {
     await p.waitForSelector('#previa-final canvas.previa-imagem');
     assert.match(await p.textContent('.revelado-topo'), /Moderno/, 'o estilo escolhido (o 2.º)');
     assert.match(await p.textContent('.desbloquear'), /Desbloquear o CV da Ana/);
-    assert.match(await p.textContent('.desbloquear'), /149/, 'plano de 1 página sugerido');
+    assert.match(await p.textContent('.desbloquear'), /CV Profissional/);
+    assert.match(await p.textContent('.desbloquear'), /199 MT/, 'um só preço para o CV');
+    assert.match(await p.textContent('.desbloquear'), /CV \+ Carta: 249 MT/, 'oferta da carta');
+    assert.doesNotMatch(await p.textContent('.desbloquear'), /149/, 'o plano de 149 MT já não está à venda');
     assert.match(await p.textContent('.desbloquear'), /guardado neste telemóvel/);
     assert.equal(await p.$('#previa-final .cv'), null, 'sem CV em texto antes de pagar');
     assert.equal(await p.$eval('#previa-final', (e) => getComputedStyle(e).userSelect), 'none');
@@ -219,15 +222,29 @@ try {
 
   await passo('pagar: link de checkout com utm_content e confirmação automática pelo webhook', async () => {
     await p.waitForSelector('#planos-escolha .plano-op');
+    // 2 opções (CV 199, CV + Carta 249 recomendada), "Feito à mão" pelo WhatsApp, avaliações reais e garantias
+    assert.deepEqual(await p.$$eval('#planos-escolha .plano-op .valor', (e) => e.map((x) => parseInt(x.textContent, 10))), [199, 249]);
+    assert.match(await p.textContent('#planos-escolha .com-selo'), /Recomendado[\s\S]*só mais 50 MT/);
+    assert.match(await p.getAttribute('#plano-mao', 'href'), /^https:\/\/wa\.me\//);
+    assert.equal((await p.$$('#avaliacoes-pagar .avaliacao')).length, 2);
+    assert.match(await p.textContent('#pagar-titulo'), /Ana, o teu CV está pronto/);
+    await p.waitForSelector('#previa-pagar canvas.previa-imagem');
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal');
+    await p.screenshot({ path: `${PASTA}/3a-checkout.png`, fullPage: true });
+    // escolher a carta muda o botão para 249 MT; voltar ao CV volta a 199 MT
+    await p.check('input[name=plano][value=carta]');
+    await p.waitForSelector('#btn-pagar >> text=Pagar 249 MT');
+    await p.check('input[name=plano][value=cv2]');
+    await p.waitForSelector('#btn-pagar >> text=Pagar 199 MT');
     await p.fill('#telefone-pagamento', '84 000 0001');
     const href = await p.getAttribute('#btn-pagar', 'href');
-    assert.match(href, /^https:\/\/checkout\.escalepay\.com\/1001\?utm_content=[A-Za-z0-9_-]{24}$/);
+    assert.match(href, /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=[A-Za-z0-9_-]{24}$/);
     await p.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
     const [popup] = await Promise.all([p.waitForEvent('popup'), p.click('#btn-pagar')]);
     await popup.close();
     await p.waitForSelector('#estado-pagamento .roda');
     await p.screenshot({ path: `${PASTA}/3-pagar.png`, fullPage: true });
-    await pagar('PEDIDO-A', '258840000001', '1001');
+    await pagar('PEDIDO-A', '258840000001', '1002');
     await p.waitForSelector('#faixa-pago >> text=Pagamento confirmado', { timeout: 20000 });
     await p.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
     assert.equal(await p.inputValue('[data-c="pessoal.nome"]'), 'Ana <b>Teste</b>', 'a IA não mudou os contactos');
@@ -249,7 +266,7 @@ try {
   });
 
   await passo('outra sessão não consegue usar o mesmo pagamento', async () => {
-    const r = await fetch(`${BASE}/api/verificar`, { method: 'POST', body: JSON.stringify({ sessao: 'outraSessaoQualquer1234', telefone: '840000001', plano: 'cv1' }) });
+    const r = await fetch(`${BASE}/api/verificar`, { method: 'POST', body: JSON.stringify({ sessao: 'outraSessaoQualquer1234', telefone: '840000001', plano: 'cv2' }) });
     assert.equal((await r.json()).motivo, 'usado');
   });
   await ctx.close();
