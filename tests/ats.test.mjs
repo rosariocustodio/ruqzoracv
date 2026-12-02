@@ -1,0 +1,57 @@
+// Modelos ATS: sem cor, sem foto, uma coluna; cada secção só aparece se houver informação.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { htmlCV, htmlCarta, MODELOS } from '../public/cv.js';
+import { modelosParaEscolher } from '../public/assistente.js';
+
+const ATS = ['atsclassico', 'atsmoderno', 'atsorganizado'];
+const FOTO = 'data:image/jpeg;base64,AAAA';
+const cv = {
+  pessoal: { nome: 'Ana <b>Exemplo</b>', titulo: 'Assistente', telefone: '84 000 0000', email: 'ana@exemplo.com', localidade: 'Maputo', nascimento: '01/01/1990', foto: FOTO },
+  perfil: 'Perfil da Ana.',
+  experiencias: [{ cargo: 'Assistente', empresa: 'Empresa X', inicio: '2020', fim: 'Atual', tarefas: ['Atendi clientes'] }],
+  formacao: [{ curso: 'Licenciatura em Gestão', instituicao: 'Universidade Y', fim: '2019' }],
+  competencias: ['Atendimento ao cliente', 'Microsoft Excel', 'Primavera ERP', 'Gestão de arquivo'],
+  idiomas: [{ idioma: 'Português', nivel: 'Nativo' }],
+  extras: [], referencias: [], referenciasDisponiveis: true,
+};
+const texto = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+test('ATS: existem 3 modelos, marcados como ATS', () => {
+  for (const id of ATS) assert.ok(MODELOS.find((m) => m.id === id)?.ats, id);
+});
+
+for (const id of ATS) {
+  test(`ATS ${id}: sem foto, sem cor, texto escapado e secções certas`, () => {
+    const h = htmlCV(cv, { modelo: id, cor: '#ff0000' });
+    assert.ok(!h.includes('<img'), 'sem foto, mesmo que a pessoa tenha posto uma');
+    assert.ok(!/#ff0000/i.test(h), 'a cor escolhida não entra nos modelos ATS');
+    assert.ok(h.includes('Ana &lt;b&gt;Exemplo&lt;/b&gt;'), 'nome escapado');
+    const t = texto(h);
+    // os programas passam para "Informática"; as outras competências ficam nas competências
+    assert.match(t, /Informática/);
+    for (const c of ['Microsoft Excel', 'Primavera ERP', 'Atendimento ao cliente', 'Gestão de arquivo']) assert.ok(t.includes(c), `não se perdeu: ${c}`);
+    assert.match(t, /Data de nascimento: 01\/01\/1990/, 'dados pessoais em "Informações adicionais"');
+    assert.match(t, /Disponíveis mediante solicitação/);
+    // sem cursos, sem secção de cursos (nada de secções vazias)
+    assert.doesNotMatch(t, /Cursos e certificações/);
+    assert.ok(/data-respiro-max/.test(h), 'espaço entre secções limitado (nada de CV "esticado")');
+  });
+  test(`ATS ${id}: CV quase vazio não mostra secções vazias`, () => {
+    const t = texto(htmlCV({ pessoal: { nome: 'Rui' }, experiencias: [], formacao: [], competencias: [], idiomas: [], extras: [], referencias: [] }, { modelo: id }));
+    for (const s of ['Experiência', 'Formação', 'Competências', 'Idiomas', 'Informática', 'Referências']) assert.ok(!t.includes(s), `sem "${s}" vazio`);
+  });
+  test(`ATS ${id}: carta a combinar, sem cor nem foto`, () => {
+    const h = htmlCarta(cv, { empresa: 'Empresa X', paragrafos: ['Texto.'] }, { modelo: id, data: 'Maputo, 1 de janeiro' });
+    assert.ok(h.includes('cv-carta-ats') && !h.includes('<img'));
+  });
+}
+
+test('carrossel: 5 estilos, o 5.º é sempre o ATS Moderno', () => {
+  for (const area of ['vendas', 'administracao', 'tecnico', 'informatica', 'educacao_saude', undefined]) {
+    const ids = modelosParaEscolher({ area });
+    assert.equal(ids.length, 5);
+    assert.equal(ids[4], 'atsmoderno', String(area));
+    assert.equal(ids.filter((x) => x.startsWith('ats')).length, 1, 'só um ATS entre os 5');
+  }
+});

@@ -649,6 +649,128 @@ function cartaVerdeAgua(cv, c, { cor, data }) {
   </div>`;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Modelos ATS (lidos sem problemas pelos sistemas automáticos das empresas): uma coluna, só preto e
+// cinzento, sem foto, sem ícones. Cada secção só aparece se a pessoa tiver informação para ela;
+// os programas que estão nas competências (Excel, Word…) passam para "Informática" (só mudam de sítio).
+// ---------------------------------------------------------------------------------------------
+const RE_INFORMATICA = /\b(excel|word|power ?point|office|outlook|access|primavera|sap|phc|quickbooks|sage|windows|linux|photoshop|illustrator|indesign|figma|canva|autocad|corel|internet|inform[aá]tica|computador|sistemas? inform|google (docs|sheets|drive)|teams|zoom)\b/i;
+function partirCompetencias(cv) {
+  const todas = (cv.competencias || []).filter(tem);
+  return { chave: todas.filter((c) => !RE_INFORMATICA.test(c)), informatica: todas.filter((c) => RE_INFORMATICA.test(c)) };
+}
+const atsContactos = (p) => [p.localidade, p.telefone, p.email, p.linkedin].filter(tem);
+const atsIdiomas = (cv) => (cv.idiomas || []).filter((i) => tem(i.idioma));
+const atsExps = (cv) => (cv.experiencias || []).filter((e) => tem(e.cargo) || tem(e.empresa));
+const atsForms = (cv) => (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao));
+const atsExtras = (cv) => (cv.extras || []).filter((x) => tem(x.titulo));
+const atsRefs = (cv) => (cv.referencias || []).filter((r) => tem(r.nome));
+
+function atsItemExp(e) {
+  return `<div class="cv-q at-item">
+      <div class="at-l"><b>${esc(e.cargo || e.empresa)}</b><span class="at-d">${periodo(e.inicio, e.fim)}</span></div>
+      ${tem(e.cargo) && (tem(e.empresa) || tem(e.local)) ? `<div class="at-s">${[e.empresa, e.local].filter(tem).map(esc).join(' — ')}</div>` : ''}
+      ${(e.tarefas || []).filter(tem).length ? `<ul>${e.tarefas.filter(tem).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+}
+function atsItemForm(f) {
+  return `<div class="cv-q at-item">
+      <div class="at-l"><b>${esc(f.curso || f.instituicao)}</b><span class="at-d">${periodo(f.inicio, f.fim)}</span></div>
+      ${tem(f.curso) && (tem(f.instituicao) || tem(f.local)) ? `<div class="at-s">${[f.instituicao, f.local].filter(tem).map(esc).join(', ')}</div>` : ''}
+      ${tem(f.detalhes) ? `<div>${esc(f.detalhes)}</div>` : ''}
+    </div>`;
+}
+const atsExtra = (x) => `<div class="at-l"><span><b>${esc(x.titulo)}</b>${tem(x.entidade) ? ` — ${esc(x.entidade)}` : ''}</span><span class="at-d">${esc(x.ano)}</span></div>${tem(x.detalhes) ? `<div class="at-s">${esc(x.detalhes)}</div>` : ''}`;
+const atsLinhas = (pares) => pares.map(([a, b]) => `<div class="at-lin"><span>${esc(a)}</span>${tem(b) ? `<span>${esc(b)}</span>` : ''}</div>`).join('');
+const atsRef = (r) => `<div><b>${esc(r.nome)}</b>${tem(r.cargo) || tem(r.empresa) ? `<br>${[r.cargo, r.empresa].filter(tem).map(esc).join(', ')}` : ''}${tem(r.contacto) ? `<br><span class="at-nw">${valorContacto(r.contacto)}</span>` : ''}</div>`;
+
+/** Secções comuns aos modelos ATS A e B, cada uma só se houver informação. */
+function atsSeccoes(cv, t) {
+  const { chave, informatica } = partirCompetencias(cv);
+  const idi = atsIdiomas(cv);
+  const dados = dadosPessoais(cv.pessoal || {});
+  const refs = atsRefs(cv);
+  const h = (x) => `<h2 class="cv-h">${x}</h2>`;
+  const blocos = [];
+  if (tem(cv.perfil)) blocos.push(h(t.perfil), `<div class="cv-q"><p class="at-perfil">${esc(cv.perfil)}</p></div>`);
+  if (chave.length) blocos.push(h(t.chave), `<div class="cv-q at-colunas">${chave.map((c) => `<div>${esc(c)}</div>`).join('')}</div>`);
+  if (atsExps(cv).length) blocos.push(h(t.exp), ...atsExps(cv).map(atsItemExp));
+  if (atsForms(cv).length) blocos.push(h(t.form), ...atsForms(cv).map(atsItemForm));
+  if (atsExtras(cv).length) blocos.push(h(t.cursos), `<div class="cv-q at-extras">${atsExtras(cv).map(atsExtra).join('')}</div>`);
+  // Informática e Idiomas lado a lado quando há os dois (poupa espaço); senão, cada um ocupa a largura toda
+  const info = informatica.length ? `<div>${h(t.info)}${atsLinhas(informatica.map((c) => [c, '']))}</div>` : '';
+  const idiomas = idi.length ? `<div>${h(t.idiomas)}${atsLinhas(idi.map((i) => [i.idioma, i.nivel]))}</div>` : '';
+  if (info || idiomas) blocos.push(`<div class="cv-q at-dois ${info && idiomas ? '' : 'at-um'}">${info}${idiomas}</div>`);
+  if (dados.length) blocos.push(h(t.adicional), `<div class="cv-q"><p>${dados.map(([k, v]) => `${k}: ${esc(v)}`).join('  ·  ')}</p></div>`);
+  if (refs.length) blocos.push(h(t.refs), `<div class="cv-q at-dois">${refs.map(atsRef).join('')}</div>`);
+  else if (cv.referenciasDisponiveis) blocos.push(h(t.refs), '<div class="cv-q"><p>Disponíveis mediante solicitação.</p></div>');
+  return blocos.join('');
+}
+
+// ATS A — Clássico executivo: serifado, nome centrado, linha dupla, títulos sublinhados.
+function modeloAtsClassico(cv) {
+  const p = cv.pessoal || {};
+  return `
+  <div class="cv cv-ats cv-atsclassico" data-respiro-max="1.9">
+    <div class="cv-coluna at-col">
+      <header class="cv-q at-topo"><h1>${esc(p.nome || 'O teu nome')}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}<div class="at-cont">${atsContactos(p).map(valorContacto).join('  |  ')}</div></header>
+      ${atsSeccoes(cv, { perfil: 'Perfil profissional', chave: 'Competências-chave', exp: 'Experiência profissional', form: 'Formação académica', cursos: 'Cursos e certificações', info: 'Informática', idiomas: 'Idiomas', adicional: 'Informações adicionais', refs: 'Referências' })}
+    </div>
+  </div>`;
+}
+
+// ATS B — Moderno sóbrio: sem serifa, nome grande à esquerda, títulos com linha fina.
+function modeloAtsModerno(cv) {
+  const p = cv.pessoal || {};
+  return `
+  <div class="cv cv-ats cv-atsmoderno" data-respiro-max="1.9">
+    <div class="cv-coluna at-col">
+      <header class="cv-q at-topo"><h1>${esc(p.nome || 'O teu nome')}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}<div class="at-cont">${atsContactos(p).map(valorContacto).join('   •   ')}</div></header>
+      ${atsSeccoes(cv, { perfil: 'Perfil', chave: 'Competências-chave', exp: 'Experiência profissional', form: 'Formação', cursos: 'Cursos e certificações', info: 'Informática', idiomas: 'Idiomas', adicional: 'Informações adicionais', refs: 'Referências' })}
+    </div>
+  </div>`;
+}
+
+// ATS C — Organizado: nome da secção à esquerda e conteúdo à direita, linhas finas entre secções.
+function modeloAtsOrganizado(cv) {
+  const p = cv.pessoal || {};
+  const { chave, informatica } = partirCompetencias(cv);
+  const idi = atsIdiomas(cv);
+  const dados = dadosPessoais(p);
+  const refs = atsRefs(cv);
+  // cada linha é um bloco (.cv-q) para a paginação poder passar de página entre itens
+  const sec = (titulo, itens) => itens.map((x, i) => `<div class="cv-q oc-sec ${i ? 'oc-cont' : ''}"><h2>${i ? '' : titulo}</h2><div>${x}</div></div>`).join('');
+  return `
+  <div class="cv cv-ats cv-atsorganizado" data-respiro-max="1.9">
+    <div class="cv-coluna at-col">
+      <header class="cv-q at-topo oc-topo"><div><h1>${esc(p.nome || 'O teu nome')}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}</div><div class="at-cont">${atsContactos(p).map((c) => `<div>${valorContacto(c)}</div>`).join('')}</div></header>
+      ${tem(cv.perfil) ? sec('Perfil', [`<p>${esc(cv.perfil)}</p>`]) : ''}
+      ${chave.length ? sec('Competências', [`<div class="at-colunas">${chave.map((c) => `<div>${esc(c)}</div>`).join('')}</div>`]) : ''}
+      ${sec('Experiência', atsExps(cv).map((e) => atsItemExp(e).replace('class="cv-q at-item"', 'class="at-item"')))}
+      ${sec('Formação', atsForms(cv).map((f) => atsItemForm(f).replace('class="cv-q at-item"', 'class="at-item"')))}
+      ${atsExtras(cv).length ? sec('Cursos e certificações', [atsExtras(cv).map(atsExtra).join('')]) : ''}
+      ${informatica.length || idi.length ? sec(informatica.length && idi.length ? 'Informática e idiomas' : informatica.length ? 'Informática' : 'Idiomas', [`<div class="oc-pares">${atsLinhas([...informatica.map((c) => [c, '']), ...idi.map((i) => [i.idioma, i.nivel])])}</div>`]) : ''}
+      ${dados.length ? sec('Adicional', [`<p>${dados.map(([k, v]) => `${k}: ${esc(v)}`).join('  ·  ')}</p>`]) : ''}
+      ${refs.length ? sec('Referências', [`<div class="at-dois">${refs.map(atsRef).join('')}</div>`]) : cv.referenciasDisponiveis ? sec('Referências', ['<p>Disponíveis mediante solicitação.</p>']) : ''}
+    </div>
+  </div>`;
+}
+
+/** Carta a combinar com os modelos ATS: o mesmo cabeçalho, texto limpo, sem cor. */
+function cartaAts(cv, c, { data, modelo }) {
+  const p = cv.pessoal || {};
+  const sep = modelo === 'atsclassico' ? '  |  ' : '   •   ';
+  return `
+  <div class="cv cv-ats cv-${modelo} cv-carta-ats" data-respiro-max="1.5">
+    <div class="cv-coluna at-col">
+      <header class="cv-q at-topo ${modelo === 'atsorganizado' ? 'oc-topo' : ''}">${modelo === 'atsorganizado'
+        ? `<div><h1>${esc(p.nome)}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}</div><div class="at-cont">${atsContactos(p).map((x) => `<div>${valorContacto(x)}</div>`).join('')}</div>`
+        : `<h1>${esc(p.nome)}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}<div class="at-cont">${atsContactos(p).map(valorContacto).join(sep)}</div>`}</header>
+      ${corpoCarta(p, c, data, 'at')}
+    </div>
+  </div>`;
+}
+
 export const MODELOS = [
   { id: 'azul', nome: 'Azul Executivo', descricao: 'Faixa azul-escura e barra lateral azul' },
   { id: 'petroleo', nome: 'Petróleo e Cobre', descricao: 'Barra lateral petróleo com pormenor em cobre' },
@@ -657,6 +779,9 @@ export const MODELOS = [
   { id: 'carvao', nome: 'Carvão com Círculo', descricao: 'Coluna escura com foto circular grande' },
   { id: 'telha', nome: 'Telha e Linho', descricao: 'Faixas de título cor de telha e barra lateral clara' },
   { id: 'verdeagua', nome: 'Círculo Verde-Água', descricao: 'Foto circular com aro verde e formas nos cantos' },
+  { id: 'atsmoderno', nome: 'ATS Moderno', descricao: 'Simples, sem cor: lido pelos sistemas automáticos das empresas', ats: true },
+  { id: 'atsclassico', nome: 'ATS Clássico', descricao: 'Formal e tradicional, sem cor nem foto', ats: true },
+  { id: 'atsorganizado', nome: 'ATS Organizado', descricao: 'Secções à esquerda, conteúdo à direita, sem cor', ats: true },
   { id: 'moderno', nome: 'Moderno', descricao: 'Barra lateral colorida' },
   { id: 'executivo', nome: 'Executivo', descricao: 'Faixa de topo, duas colunas' },
   { id: 'elegante', nome: 'Elegante', descricao: 'Lateral clara à direita' },
@@ -677,6 +802,9 @@ export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
     case 'carvao': return modeloCarvao(cv, cor);
     case 'telha': return modeloTelha(cv, cor);
     case 'verdeagua': return modeloVerdeAgua(cv, cor);
+    case 'atsclassico': return modeloAtsClassico(cv);
+    case 'atsmoderno': return modeloAtsModerno(cv);
+    case 'atsorganizado': return modeloAtsOrganizado(cv);
     default: return modeloModerno(cv, cor);
   }
 }
@@ -688,6 +816,7 @@ export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '' } 
   if (modelo === 'carvao') return cartaCarvao(cv, c, { cor, data });
   if (modelo === 'telha') return cartaTelha(cv, c, { cor, data });
   if (modelo === 'verdeagua') return cartaVerdeAgua(cv, c, { cor, data });
+  if (/^ats/.test(modelo)) return cartaAts(cv, c, { data, modelo });
   return `
   <div class="cv cv-carta" style="--cor:${esc(cor)}">
     <div class="cv-coluna">
@@ -788,7 +917,9 @@ export function paginar(el, maxPaginas) {
     escala = medir(el, LETRA_MIN, 1) > cap ? LETRA_MIN : procurar(LETRA_MIN, 1, (e) => medir(el, e, 1) <= cap);
   } else {
     escala = procurar(1, LETRA_MAX, (e) => medir(el, e, 1) <= cap);
-    respiro = procurar(1, alvo === 1 ? RESPIRO_MAX_1 : RESPIRO_MAX_N, (r) => medir(el, escala, r) <= cap);
+    // cada modelo pode limitar o espaço extra (ex.: os ATS não ficam com secções muito afastadas)
+    const maxModelo = Number(el.dataset.respiroMax) || Infinity;
+    respiro = procurar(1, Math.min(maxModelo, alvo === 1 ? RESPIRO_MAX_1 : RESPIRO_MAX_N), (r) => medir(el, escala, r) <= cap);
   }
   // Proteção final: se por qualquer razão não couber, reduz o espaço e depois a letra.
   let altura = medir(el, escala, respiro);

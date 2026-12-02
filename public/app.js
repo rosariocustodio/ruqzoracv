@@ -720,6 +720,7 @@ const assistente = criarAssistente({
   },
   sugerirPlano,
   nomeModelo: () => (MODELOS.find((m) => m.id === E.modelo) || MODELOS[0]).nome,
+  modeloSemFoto: () => Boolean(MODELOS.find((m) => m.id === E.modelo)?.ats),
   htmlGaleria: () => htmlEscolhaModelo(),
   htmlCores: () => htmlCores(),
   mostrarPreviaEstilo(alvo, modelo) {

@@ -142,6 +142,7 @@ try {
     assert.equal(slides[0], 'Terracota', 'recomendado para vendas (comércio) aparece primeiro');
     assert.ok(slides.includes('Moderno'), 'o Moderno também está entre os 5');
     assert.ok(slides.includes('Círculo Verde-Água'), 'os modelos novos aparecem no carrossel');
+    assert.equal(slides[4], 'ATS Moderno', 'o 5.º estilo é sempre o CV simples para sistemas automáticos (ATS)');
     const iModerno = slides.indexOf('Moderno');
     assert.ok(await p.isVisible('#carrossel .selo-rec'));
     assert.equal(await p.$('#previa-final'), null, 'ainda sem preço antes de escolher');

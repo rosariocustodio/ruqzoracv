@@ -130,8 +130,11 @@ const PREFERENCIA_GERAL = ['azul', 'carvao', 'petroleo', 'terracota', 'verdeagua
 export const MAX_ESTILOS = 5;
 export function modelosParaEscolher(R) {
   const existentes = new Set(MODELOS.map((m) => m.id));
+  const ats = new Set(MODELOS.filter((m) => m.ats).map((m) => m.id));
   const ordem = [modeloRecomendado(R), ...(PREFERENCIA_POR_AREA[R?.area] || PREFERENCIA_GERAL), ...PREFERENCIA_GERAL, ...MODELOS.map((m) => m.id)];
-  return [...new Set(ordem)].filter((id) => existentes.has(id)).slice(0, MAX_ESTILOS);
+  const comDesign = [...new Set(ordem)].filter((id) => existentes.has(id) && !ats.has(id));
+  // o 5.º estilo é sempre o ATS Moderno: o CV simples, sem cor, que os sistemas automáticos leem melhor
+  return [...comDesign.slice(0, MAX_ESTILOS - 1), ...(existentes.has('atsmoderno') ? ['atsmoderno'] : comDesign.slice(MAX_ESTILOS - 1, MAX_ESTILOS))];
 }
 
 /** Resumo do que foi montado (para o ecrã de conclusão). */
@@ -730,6 +733,7 @@ export function criarAssistente(ctx) {
   // A foto é pedida DEPOIS de a pessoa ver o CV bonito (com a silhueta "A tua foto aqui"),
   // com respostas aos receios mais comuns. Ninguém é obrigado: "Continuar sem foto" adapta o modelo.
   function htmlCartaoFoto() {
+    if (ctx.modeloSemFoto?.()) return '';
     const f = ctx.estadoFoto?.() || {};
     if (f.tem) {
       return `<div class="cartao-foto feito">${ic('check')}<span>A tua foto está no CV.</span>

@@ -1076,3 +1076,76 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .cv .ca-foto, .cv .tl-foto, .cv .va-foto { object-position: 50% 28%; }
 .cv-ref-linha { color: #374151; margin-bottom: calc(6px * var(--respiro)); }
 @media (prefers-reduced-motion: reduce) { .a-analisar li { transform: none; transition: opacity .15s; } .mostrador-arco { transition: none; } }
+
+/* =========================================================
+   Modelos ATS (sem cor, sem foto, uma coluna)
+   ========================================================= */
+.cv-ats { color: #111; background: #fff; }
+.cv-ats .at-col { padding: calc(42px * (1 + (var(--respiro) - 1) * .35)) 54px 40px; }
+.cv-ats .at-topo { margin-bottom: calc(4px * var(--respiro)); }
+.cv-ats h1 { margin: 0; line-height: 1.08; }
+.cv-ats .at-cont { color: #333; font-size: .94em; overflow-wrap: anywhere; }
+.cv-ats .at-item { margin-bottom: calc(8px * var(--respiro)); }
+.cv-ats .at-l { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.cv-ats .at-l b { font-weight: 700; }
+.cv-ats .at-d { white-space: nowrap; }
+.cv-ats .at-s { color: #444; }
+.cv-ats ul { margin: calc(3px * var(--respiro)) 0 0; padding-left: 17px; list-style: disc; }
+.cv-ats li { padding-left: 0; margin: calc(2px * var(--respiro)) 0; }
+.cv-ats li::before { display: none; }
+.cv-ats .at-colunas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px 18px; }
+.cv-ats .at-colunas > div { position: relative; padding-left: 11px; }
+.cv-ats .at-colunas > div::before { content: "•"; position: absolute; left: 0; }
+.cv-ats .at-dois { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+.cv-ats .at-dois.at-um { grid-template-columns: 1fr; }
+.cv-ats .at-lin { display: flex; justify-content: space-between; gap: 10px; padding: calc(1.5px * var(--respiro)) 0; }
+.cv-ats .at-extras .at-l { margin-bottom: 2px; }
+.cv-ats .at-nw { white-space: nowrap; }
+.cv-ats .at-perfil { text-align: left; }
+
+/* A — Clássico */
+.cv-atsclassico { font-family: Georgia, "Times New Roman", serif; font-size: calc(12.4px * var(--escala)); line-height: calc(1.44 + (var(--respiro) - 1) * .1); }
+.cv-atsclassico h1 { font-size: calc(29px * var(--escala)); text-align: center; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+.cv-atsclassico .cv-titulo { text-align: center; font-size: calc(12.6px * var(--escala)); letter-spacing: .12em; text-transform: uppercase; color: #333; margin: 3px 0 7px; }
+.cv-atsclassico .at-cont { text-align: center; padding-bottom: calc(9px * var(--respiro)); border-bottom: 3px double #111; }
+.cv-atsclassico .cv-h { font-size: calc(11.8px * var(--escala)); text-transform: uppercase; letter-spacing: .16em; font-weight: 700; border-bottom: 1px solid #111; padding-bottom: 2px; margin: calc(13px * var(--escala) * var(--respiro)) 0 calc(6px * (1 + (var(--respiro) - 1) * .3)); }
+.cv-atsclassico .at-d, .cv-atsclassico .at-s { font-style: italic; }
+.cv-atsclassico .at-perfil { text-align: justify; }
+.cv-atsclassico .at-colunas > div::before { content: "▪"; font-size: .75em; top: .15em; }
+
+/* B — Moderno */
+.cv-atsmoderno { font-family: Arial, Helvetica, sans-serif; font-size: calc(12px * var(--escala)); line-height: calc(1.44 + (var(--respiro) - 1) * .1); color: #1a1a1a; }
+.cv-atsmoderno h1 { font-size: calc(31px * var(--escala)); font-weight: 700; letter-spacing: -.01em; }
+.cv-atsmoderno .cv-titulo { font-size: calc(14.5px * var(--escala)); color: #333; margin: 2px 0 6px; font-weight: 600; }
+.cv-atsmoderno .at-cont { color: #444; padding-bottom: calc(10px * var(--respiro)); border-bottom: 2px solid #111; }
+.cv-atsmoderno .cv-h { font-size: calc(11.3px * var(--escala)); text-transform: uppercase; letter-spacing: .14em; font-weight: 700; margin: calc(13px * var(--escala) * var(--respiro)) 0 calc(6px * (1 + (var(--respiro) - 1) * .3)); display: flex; align-items: center; gap: 10px; }
+.cv-atsmoderno .cv-h::after { content: ""; flex: 1; height: 1px; background: #bdbdbd; }
+.cv-atsmoderno .at-l b { font-size: 1.06em; }
+.cv-atsmoderno .at-d { color: #444; font-weight: 600; }
+.cv-atsmoderno .at-s { color: #555; font-weight: 600; }
+.cv-atsmoderno .at-lin { border-bottom: 1px dotted #bbb; }
+
+/* C — Organizado */
+.cv-atsorganizado { font-family: "Helvetica Neue", Arial, sans-serif; font-size: calc(11.9px * var(--escala)); line-height: calc(1.44 + (var(--respiro) - 1) * .1); }
+.cv-atsorganizado .oc-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; border-bottom: 2.5px solid #111; padding-bottom: calc(12px * var(--respiro)); margin-bottom: 0; }
+.cv-atsorganizado h1 { font-size: calc(28px * var(--escala)); font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
+.cv-atsorganizado .cv-titulo { font-size: calc(11.8px * var(--escala)); text-transform: uppercase; letter-spacing: .18em; color: #444; margin-top: 6px; }
+.cv-atsorganizado .oc-topo .at-cont { text-align: right; line-height: 1.55; flex-shrink: 0; max-width: 46%; }
+.cv-atsorganizado .oc-sec { display: grid; grid-template-columns: 128px 1fr; gap: 16px; padding: calc(9px * var(--respiro)) 0; border-top: 1px solid #d2d2d2; }
+.cv-atsorganizado .oc-topo + .oc-sec { border-top: 0; }
+.cv-atsorganizado .oc-sec.oc-cont { border-top: 0; padding-top: 0; }
+.cv-atsorganizado .oc-sec h2 { font-size: calc(10.6px * var(--escala)); text-transform: uppercase; letter-spacing: .14em; font-weight: 800; margin: 2px 0 0; line-height: 1.3; }
+.cv-atsorganizado .at-item { margin-bottom: 0; }
+.cv-atsorganizado .at-d { color: #444; font-weight: 600; font-size: .95em; }
+.cv-atsorganizado .at-s { color: #555; }
+.cv-atsorganizado .oc-pares { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+.cv-atsorganizado .oc-pares .at-lin span + span { color: #555; }
+.cv-atsorganizado .at-colunas > div::before { content: "–"; }
+
+/* Carta ATS */
+.cv-carta-ats .at-col { font-size: calc(13px * var(--escala)); line-height: calc(1.6 + (var(--respiro) - 1) * .08); }
+.cv-carta-ats .at-topo { margin-bottom: calc(22px * var(--respiro)); }
+.cv-carta-ats .at-col > p.cv-q { margin-bottom: calc(13px * var(--respiro)); }
+.cv-carta-ats .carta-par { text-align: justify; }
+.cv .at-dest, .cv .at-assunto { margin: 0 0 calc(14px * var(--respiro)); }
+.cv-carta-ats .carta-rubrica { font-family: inherit; font-style: normal; font-weight: 700; font-size: calc(14px * var(--escala)); }
