@@ -137,3 +137,11 @@ test('análise: experiência listada da mais antiga para a mais recente é detet
   assert.equal(item(analisar(texto, R)).ok, false);
   assert.equal(item(analisar(texto, R, { depois: true })).ok, true);
 });
+
+test('análise: o mesmo CV dá SEMPRE a mesma nota e os mesmos pontos (sem sorte, sem IA)', () => {
+  for (const f of readdirSync(new URL('./cvs/', import.meta.url))) {
+    const texto = ler(f);
+    const a = JSON.stringify(analisar(texto, lerCV(texto).R));
+    for (let i = 0; i < 5; i++) assert.equal(JSON.stringify(analisar(texto, lerCV(texto).R)), a, f);
+  }
+});

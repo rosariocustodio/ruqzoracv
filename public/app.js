@@ -455,9 +455,9 @@ function ligarExemplo() {
 }
 
 function desenharPrecos() {
-  const minimo = Math.min(...CONFIG.planos.map((p) => Number(p.preco)).filter((n) => n > 0));
-  if (Number.isFinite(minimo)) $$('[data-preco-min]').forEach((el) => { el.textContent = String(minimo); });
-  $('#lista-precos').innerHTML = CONFIG.planos.map((p) => `
+  const lista = $('#lista-precos');
+  if (!lista) return; // os preços já não estão na página de vendas: aparecem só com o CV pronto
+  lista.innerHTML = CONFIG.planos.map((p) => `
     <div class="preco ${p.id === 'cv2' ? 'destaque' : ''}">
       ${p.id === 'cv2' ? '<span class="selo">Recomendado</span>' : ''}
       <h3>${esc(p.nome)}</h3>
@@ -1021,6 +1021,7 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
         <div><h2>A nota do teu CV</h2><p>${esc(antes.resumo)}</p>
           <p class="analise-conta">${antes.verificacoes} verificações · <strong>${antes.problemas} ${antes.problemas === 1 ? 'ponto a melhorar' : 'pontos a melhorar'}</strong></p></div>
       </div>
+      ${htmlDores(antes)}
       <div class="categorias">${categorias}</div>
       <h3 class="ad-titulo">Antes e depois</h3>
       <div class="antes-depois-cv">
@@ -1029,6 +1030,7 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
         <figure><figcaption><span>Depois</span><b class="nota-${corNota(depois.nota)}">${depois.nota}/100</b></figcaption>
           <div class="folha-depois"><div class="previa" id="previa-depois"></div></div></figure>
       </div>
+      <p class="nota mesma-nota">${ic('info')}A nota é calculada por regras fixas: o mesmo CV tem sempre a mesma nota.</p>
       <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas, e depois do pagamento a IA melhora a escrita.</p>
     </div>
     <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirma cada resposta com um toque e completa o que falta.</p>
@@ -1042,6 +1044,17 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
   requestAnimationFrame(() => desenharPrevia($('#previa-depois'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 1, { marcaAgua: true, soPrimeira: true }));
   $('.mostrador.principal', caixa).dataset.nota = String(antes.nota);
   if (animar) animarNota($('.mostrador.principal', caixa), antes.nota);
+}
+
+/** O que está a prejudicar o CV (os pontos que falham, por ordem de peso) e porque é que isso importa. */
+function htmlDores(a) {
+  const falhas = a.categorias.flatMap((c) => c.itens).filter((x) => !x.ok).sort((x, y) => y.peso - x.peso).slice(0, 3);
+  if (!falhas.length) return `<div class="dores-cv ok"><strong>O teu CV está bem organizado.</strong><p>Num modelo profissional, com a escrita melhorada pela IA, fica ainda mais forte.</p></div>`;
+  return `<div class="dores-cv">
+    <strong>O que está a prejudicar o teu CV</strong>
+    <ul>${falhas.map((x) => `<li>${ic('alerta')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>
+    <p>Muitas empresas já usam sistemas automáticos e IA para filtrar CVs antes de uma pessoa os ler. Depois, quem recruta decide em poucos segundos. Pontos como estes podem fazer o teu CV ficar de fora sem ninguém saber o que vales.</p>
+  </div>`;
 }
 
 /** A nota sobe de 0 até ao valor real. */
@@ -1539,7 +1552,7 @@ function ligarEventos() {
   });
   $('#btn-meu-cv').addEventListener('click', () => { location.hash = '#criar'; });
   $('#btn-novo-cv').addEventListener('click', novoCV);
-  $('#lista-precos').addEventListener('click', (ev) => {
+  $('#lista-precos')?.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-escolher-plano]');
     if (!b) return;
     if (!pago()) E.plano = b.dataset.escolherPlano;

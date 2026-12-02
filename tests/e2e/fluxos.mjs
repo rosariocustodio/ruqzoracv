@@ -22,6 +22,14 @@ async function pagar(orderId, telefone, produto) {
   assert.equal(r.status, 200);
 }
 
+async function textoDoPDF(buf) {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
+  let t = '';
+  for (let i = 1; i <= doc.numPages; i++) t += (await (await doc.getPage(i)).getTextContent()).items.map((x) => x.str).join(' ') + '\n';
+  return t;
+}
+
 function contarPaginasPDF(buf) {
   return (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
 }
@@ -41,17 +49,15 @@ try {
   await p.goto(BASE);
 
   await passo('página de vendas mostra título, preços e exemplo', async () => {
-    await p.waitForSelector('#lista-precos .preco');
+    await p.waitForSelector('#previa-exemplo .cv');
     assert.match(await p.textContent('h1'), /quererem conhecer-te/);
-    const precos = await p.$$eval('.preco .valor', (els) => els.map((e) => e.textContent));
-    assert.deepEqual(precos, ['149 MT', '199 MT', '249 MT']);
+    // o preço só aparece depois da "mágica" (CV pronto), nunca na página de vendas
+    assert.doesNotMatch(await p.textContent('#ecra-inicio'), /\d+\s*MT\b/, 'sem preços na página de vendas');
+    assert.match(await p.textContent('.selo-heroi'), /Moçambique e Angola/);
     assert.ok(await p.$('#previa-exemplo .cv'));
     assert.ok(await p.isVisible('[data-whatsapp]'));
     // avaliações reais: 4 cartões, primeiro nome + cidade, sem números de telefone
     assert.equal(await p.$$eval('#avaliacoes .avaliacao', (e) => e.length), 4);
-    // o preço "a partir de" vem dos planos reais (nunca um número escrito à mão que fica desatualizado)
-    assert.deepEqual(await p.$$eval('[data-preco-min]', (e) => [...new Set(e.map((x) => x.textContent))]), ['149']);
-    assert.match(await p.textContent('.heroi .micro'), /antes|Grátis até veres/);
     assert.doesNotMatch(await p.textContent('#avaliacoes'), /\d{6,}/, 'sem números de telefone nas avaliações');
     assert.ok(!(await p.$eval('.barra-cta', (e) => e.classList.contains('visivel'))), 'no topo não tapa o exemplo');
     await p.$eval('#avaliacoes', (e) => e.scrollIntoView());
@@ -236,6 +242,10 @@ try {
     await download.saveAs(caminho);
     assert.equal(contarPaginasPDF(await readFile(caminho)), 1);
     assert.match(download.suggestedFilename(), /^CV-Ana-b-Teste-b\.pdf$/);
+    // o PDF tem texto real (os sistemas automáticos das empresas conseguem lê-lo)
+    const texto = await textoDoPDF(await readFile(caminho));
+    assert.match(texto, /Ana <b>Teste<\/b>/, 'nome legível no PDF');
+    assert.match(texto, /melhorado pela IA/, 'perfil legível no PDF');
   });
 
   await passo('outra sessão não consegue usar o mesmo pagamento', async () => {
@@ -395,6 +405,8 @@ try {
     assert.ok(nota > 0 && nota <= 100, `nota ${nota}`);
     assert.equal(nota, Number(await q.getAttribute('.mostrador.principal', 'data-nota')), 'a animação termina na nota real');
     assert.ok((await q.$$('.categorias .cat')).length >= 6, 'categorias');
+    assert.ok(await q.isVisible('.dores-cv'), 'mostra o que está a prejudicar o CV');
+    assert.match(await q.textContent('.mesma-nota'), /sempre a mesma nota/);
     assert.match(await q.textContent('.analise-conta'), /\d+ verificações/);
     // antes: a 1.ª página do PDF original; depois: o mesmo conteúdo organizado (imagem com marca de água)
     assert.ok(await q.$('.folha-antes img'), 'antes = página do PDF original');
@@ -475,6 +487,7 @@ try {
     const [download] = await Promise.all([q.waitForEvent('download'), q.click('#faixa-pago >> text=Descarregar PDF')]);
     await download.saveAs(`${PASTA}/cv-2pag.pdf`);
     assert.equal(contarPaginasPDF(await readFile(`${PASTA}/cv-2pag.pdf`)), 2);
+    assert.match(await textoDoPDF(await readFile(`${PASTA}/cv-2pag.pdf`)), /anamacamo@gmail\.com/, 'e-mail inteiro no texto do PDF');
   });
   await ctx2.close();
 } finally {

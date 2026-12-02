@@ -859,3 +859,22 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .whats-flutuante[hidden] { display: none; }
 .whats-flutuante .ic { width: 22px; height: 22px; }
 @media (min-width: 720px) { .barra-cta { left: auto; right: 20px; bottom: 20px; width: 380px; } }
+
+/* ---------- Dores ---------- */
+.dores { display: grid; gap: 10px; margin: 0 0 22px; }
+@media (min-width: 720px) { .dores { grid-template-columns: repeat(3, 1fr); } }
+.dor { background: #fff; border: 1px solid var(--linha); border-left: 3px solid #f59e0b; border-radius: 12px; padding: 14px 16px; box-shadow: var(--sombra); }
+.dor strong { color: var(--tinta); display: block; }
+.dor p { margin: 4px 0 0; color: var(--suave); font-size: 15px; }
+.lead-erros { margin-top: 0; }
+.dores-cv { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; }
+.dores-cv.ok { background: #f0fdf4; border-color: #bbf7d0; }
+.dores-cv strong { color: #9a3412; display: block; margin-bottom: 6px; }
+.dores-cv.ok strong { color: #166534; }
+.dores-cv ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.dores-cv li { display: flex; gap: 8px; align-items: flex-start; color: var(--tinta); font-size: 15px; }
+.dores-cv li .ic { color: #ea580c; width: 16px; height: 16px; margin-top: 3px; }
+.dores-cv p { margin: 0; color: #7c2d12; font-size: 14px; }
+.dores-cv.ok p { color: #166534; }
+.mesma-nota { display: flex; gap: 6px; align-items: flex-start; margin: 10px 0 0; }
+.mesma-nota .ic { width: 15px; height: 15px; margin-top: 2px; }

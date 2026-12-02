@@ -651,6 +651,7 @@ export async function descarregarPDF(html, { maxPaginas, nomeFicheiro }) {
         if (escala === 1) throw e;
       }
     }
+    const linhas = linhasDeTexto(el);
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
     const alturaPx = canvas.height / paginas;
@@ -664,6 +665,7 @@ export async function descarregarPDF(html, { maxPaginas, nomeFicheiro }) {
       ctx.drawImage(canvas, 0, Math.round(i * alturaPx), canvas.width, Math.round(alturaPx), 0, 0, pag.width, pag.height);
       if (i > 0) pdf.addPage('a4', 'portrait');
       pdf.addImage(pag.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+      escreverTextoInvisivel(pdf, linhas.filter((l) => l.pagina === i));
     }
     pdf.save(nomeFicheiro);
     return paginas;
@@ -674,4 +676,49 @@ export async function descarregarPDF(html, { maxPaginas, nomeFicheiro }) {
 
 function esperarImagens(el) {
   return Promise.all([...el.querySelectorAll('img')].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+}
+
+/**
+ * Texto real no PDF: o desenho do CV é uma imagem (fica igual ao que se vê no ecrã), mas por cima
+ * vai o mesmo texto, invisível e no mesmo sítio. Assim, os sistemas automáticos que as empresas
+ * usam para ler CVs (e a pesquisa / copiar do leitor de PDF) conseguem ler o nome, os contactos,
+ * a experiência… Agrupa as palavras por linha, pela ordem do documento (cada coluna fica junta).
+ */
+function linhasDeTexto(el) {
+  const base = el.getBoundingClientRect();
+  const linhas = [];
+  let atual = null;
+  const andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const intervalo = document.createRange();
+  for (let no = andar.nextNode(); no; no = andar.nextNode()) {
+    const pai = no.parentElement;
+    if (!pai || getComputedStyle(pai).visibility === 'hidden') continue;
+    for (const m of no.textContent.matchAll(/\S+/g)) {
+      intervalo.setStart(no, m.index);
+      intervalo.setEnd(no, m.index + m[0].length);
+      const q = intervalo.getClientRects()[0];
+      if (!q || !q.width) continue;
+      const x = q.left - base.left;
+      const y = q.top - base.top;
+      if (atual && Math.abs(atual.y - y) < q.height * 0.5 && x >= atual.fimX - 2 && x - atual.fimX < q.height * 2) {
+        atual.texto += (x - atual.fimX < 1.5 ? '' : ' ') + m[0]; // colado (ex.: e-mail partido depois do @) → sem espaço
+        atual.fimX = x + q.width;
+      } else {
+        atual = { texto: m[0], x, y, fimX: x + q.width, altura: q.height, pagina: Math.floor((y + q.height / 2) / A4_A) };
+        linhas.push(atual);
+      }
+    }
+  }
+  return linhas;
+}
+
+function escreverTextoInvisivel(pdf, linhas) {
+  const mm = 210 / A4_L; // 1 px do CV em mm
+  for (const l of linhas) {
+    const yNaPagina = l.y - l.pagina * A4_A;
+    pdf.setFontSize(Math.max(4, l.altura * 0.75 * 0.8)); // altura da caixa (px) → tamanho da letra (pt)
+    try {
+      pdf.text(l.texto, l.x * mm, yNaPagina * mm, { renderingMode: 'invisible', baseline: 'top', maxWidth: 0 });
+    } catch { /* caracteres que a letra do PDF não tem: essa linha fica só na imagem */ }
+  }
 }
