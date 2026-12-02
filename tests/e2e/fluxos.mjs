@@ -543,6 +543,23 @@ try {
     assert.match(await textoDoPDF(await readFile(`${PASTA}/cv-2pag.pdf`)), /anamacamo@gmail\.com/, 'e-mail inteiro no texto do PDF');
   });
   await ctx2.close();
+
+  // Telemóvel com "reduzir animações" ligado (Samsung, poupança de bateria): a análise e a nota
+  // a subir continuam a aparecer (antes saltava tudo e a nota aparecia "do nada").
+  await passo('reduzir animações ligado: "A analisar…" e a nota a subir continuam a aparecer', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'], reducedMotion: 'reduce' });
+    const r = await c.newPage();
+    await r.goto(BASE + '/#melhorar');
+    await r.waitForSelector('text=Quanto vale o teu CV?');
+    await r.setInputFiles('#ficheiro-cv', pdfAntigo);
+    await r.waitForSelector('.a-analisar >> text=A analisar o teu CV', { timeout: 20000 });
+    await r.waitForSelector('.mostrador.principal', { timeout: 15000 });
+    const primeiro = Number(await r.textContent('.mostrador.principal .analise-nota'));
+    await r.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 15000 });
+    const final = Number(await r.textContent('.mostrador.principal .analise-nota'));
+    assert.ok(primeiro < final, `a nota sobe à vista (${primeiro} → ${final})`);
+    await c.close();
+  });
 } finally {
   await navegador.close();
   servidor.kill();

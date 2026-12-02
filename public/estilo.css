@@ -1075,3 +1075,4 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .carta-assinatura small { color: #6b7280; }
 .cv .ca-foto, .cv .tl-foto, .cv .va-foto { object-position: 50% 28%; }
 .cv-ref-linha { color: #374151; margin-bottom: calc(6px * var(--respiro)); }
+@media (prefers-reduced-motion: reduce) { .a-analisar li { transform: none; transition: opacity .15s; } .mostrador-arco { transition: none; } }

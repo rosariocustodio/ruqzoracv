@@ -3,7 +3,7 @@
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam } from './assistente.js';
 import { ic } from './icones.js';
-import { lerCV, analisar } from './importar.js';
+import { lerCV, analisar, textoDoPdf } from './importar.js';
 
 // ======================================================================
 // Estado
@@ -974,8 +974,9 @@ async function lerFicheiro(f) {
     } catch { imagemOriginal = ''; }
     const partes = [];
     for (let i = 1; i <= Math.min(doc.numPages, 8); i++) {
-      const conteudo = await (await doc.getPage(i)).getTextContent();
-      partes.push(textoComColunas(conteudo.items));
+      const pag = await doc.getPage(i);
+      const conteudo = await pag.getTextContent();
+      partes.push(textoDoPdf(conteudo.items, pag.getViewport({ scale: 1 }).width));
     }
     const texto = partes.join('\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
     if (texto.length < 50) throw new Error('Este PDF parece ser uma imagem (digitalizado) e não tem texto que se possa ler. Cola o texto à mão, ou usa “Criar do zero”.');
@@ -989,32 +990,6 @@ async function lerFicheiro(f) {
   }
   if (nome.endsWith('.doc')) throw new Error('Ficheiros .doc antigos não são suportados. No Word, guarda como .docx ou PDF, ou cola o texto aqui.');
   throw new Error('Formato não suportado. Usa PDF, .docx ou .txt.');
-}
-
-/**
- * Junta o texto de uma página de PDF linha a linha. Quando duas partes da MESMA linha estão
- * afastadas (colunas de uma tabela, datas à esquerda e cargo à direita, rótulo e valor no Europass),
- * põe " | " entre elas, para o leitor do CV saber que são coisas diferentes.
- */
-function textoComColunas(itens) {
-  const linhas = [];
-  let linha = '';
-  let fimX = null;
-  for (const it of itens) {
-    const s = it.str || '';
-    const x = it.transform?.[4] ?? 0;
-    const h = Math.abs(it.transform?.[3] || it.height || 10);
-    if (s.trim()) {
-      if (linha.trim() && fimX !== null && x - fimX > Math.max(8, h * 1.2)) linha = `${linha.trimEnd()} | `;
-      linha += s;
-      fimX = x + (it.width || 0);
-    } else if (s) {
-      linha += s;
-    }
-    if (it.hasEOL) { linhas.push(linha); linha = ''; fimX = null; }
-  }
-  if (linha) linhas.push(linha);
-  return linhas.join('\n');
 }
 
 function desenharMelhorar() {
@@ -1101,8 +1076,10 @@ function animarNota(el, nota) {
   const arco = $('.mostrador-arco', el);
   const valor = $('.analise-nota', el);
   const L = 251.3;
+  // Com "reduzir animações" ligado (comum nos Samsung e na poupança de bateria) a nota sobe na mesma,
+  // só mais depressa: é a parte que mostra o trabalho feito, não pode desaparecer.
   const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dur = reduzir ? 0 : 1400;
+  const dur = reduzir ? 800 : 1400;
   const t0 = performance.now();
   const passo = (t) => {
     const k = dur ? Math.min(1, (t - t0) / dur) : 1;
@@ -1125,10 +1102,10 @@ function mostrarAAnalisar(itens) {
   caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const lis = [...caixa.querySelectorAll('.a-analisar li')];
   const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const passo = reduzir ? 55 : 90;
   return new Promise((fim) => {
-    if (reduzir) { lis.forEach((li) => li.classList.add('ver')); return fim(); }
-    lis.forEach((li, i) => setTimeout(() => li.classList.add('ver'), 90 * i));
-    setTimeout(fim, 90 * lis.length + 400);
+    lis.forEach((li, i) => setTimeout(() => li.classList.add('ver'), passo * i));
+    setTimeout(fim, passo * lis.length + 400);
   });
 }
 

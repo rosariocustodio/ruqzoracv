@@ -2,12 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { lerCV, diagnosticar, analisar } from '../public/importar.js';
+import { lerCV, diagnosticar, analisar, textoDoPdf } from '../public/importar.js';
 import { compilarCV, calcularFaltam, sequencia } from '../public/assistente.js';
 
 const ler = (f) => readFileSync(new URL(`./cvs/${f}`, import.meta.url), 'utf8');
 // (linhas com letras espaçadas, "P A U L O", contam como a palavra "PAULO": é o mesmo texto)
 const norma = (t) => String(t).split('\n').map((l) => (/^(?:\p{L}\s){2,}\p{L}$/u.test(l.trim()) ? l.replace(/\s/g, '') : l)).join('\n')
+  .replace(/[\uE000-\uF8FF]/g, '') // símbolos privados da letra do PDF (não são texto)
+  .replace(/\s+@/g, '@') // e-mail partido em duas linhas ("nome051" / "@gmail.com") é o mesmo e-mail
   .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Todos os textos que o leitor tirou do CV (os que vêm das palavras da pessoa). */
@@ -221,4 +223,53 @@ for (const [f, esp] of Object.entries(FORMATOS)) {
 
 test('competências: vírgulas dentro de parênteses não partem a competência', () => {
   assert.deepEqual(lerCV(ler('cv6-tabela.txt')).R.competencias, ['Informática na óptica do utilizador (Word, Excel)']);
+});
+
+// CV real enviado pelo dono (dados trocados por inventados): 2 colunas, títulos em letras espaçadas
+// com pares colados ("DA D O S P E S S OA I S"), e-mail e nome partidos em 2 linhas, trabalho sem datas.
+test('CV real de 2 colunas: títulos espaçados, e-mail e nome partidos, "Ensino Médio", referências com cargo', () => {
+  const texto = ler('cv12-colunas-fora-de-ordem.txt');
+  const { R } = lerCV(texto);
+  assert.equal(R.nome, 'Dário Armindo Cossa');
+  assert.equal(R.email, 'darioarmindocossa051@gmail.com');
+  assert.equal(R.cidade, 'Bairro Ferroviário');
+  assert.equal(R.nascimento, '03/02/1998');
+  assert.equal(R.exps.length, 1, 'as tarefas sem bolinhas não viram trabalhos');
+  assert.equal(R.exps[0].empresa, 'Café Central');
+  assert.equal(R.exps[0].tarefas.length, 4);
+  assert.equal(R.nivel, 'Ensino Médio', 'nível fora da lista: as palavras da pessoa');
+  assert.deepEqual(R.cursos, ['Curso de Inglês', 'Curso de Informática', 'Curso de Marcenaria']);
+  assert.equal(R.portugues, 'Fluente');
+  assert.equal(R.ingles, undefined, '"Nível de curso" não é inventado como Básico: é perguntado');
+  assert.deepEqual(R.refs.map((r) => [r.nome, r.cargo]), [['Joaquim Exemplo Mabote', 'Gerente'], ['Lúcia Exemplo Nhantumbo', 'Sub-gerente']]);
+  assert.ok(R.competencias.length >= 7);
+  // o "melhorar" pergunta exatamente o que falta
+  const f = calcularFaltam(R);
+  for (const k of ['periodo0', 'escola', 'anoForm', 'ingles']) assert.ok(f.ids.includes(k), `devia perguntar ${k}`);
+  for (const k of ['email', 'telefone', 'cidade', 'nivel', 'competencias', 'fortes', 'tarefas0']) assert.ok(!f.ids.includes(k), `não devia perguntar ${k}`);
+});
+
+test('PDF: texto lido pela posição — barra lateral primeiro e tarefas no sítio certo, mesmo guardadas no fim', () => {
+  // simula um PDF de 2 colunas cujo programa guardou as tarefas DEPOIS das referências
+  const it = (s, x, y) => ({ str: s, transform: [1, 0, 0, 10, x, y], width: s.length * 5 });
+  const itens = [
+    it('CONTACTOS', 20, 800), it('84 000 1111', 20, 780), it('COMPETÊNCIAS', 20, 740), it('Vendas', 20, 720), it('Excel', 20, 700), it('Word', 20, 680), it('LÍNGUAS', 20, 640), it('Português', 20, 620),
+    it('EXPERIÊNCIA', 220, 800), it('Vendedor', 220, 780), it('Loja X', 220, 765), it('REFERÊNCIAS', 220, 600), it('Ana Exemplo', 220, 585),
+    it('Atendi clientes', 220, 750), it('Fechei o caixa', 220, 735), // guardadas no fim, mas estão por baixo de "Loja X"
+  ];
+  const linhas = textoDoPdf(itens, 595).split('\n');
+  assert.deepEqual(linhas.slice(0, 3), ['CONTACTOS', '84 000 1111', 'COMPETÊNCIAS'], 'a barra lateral inteira primeiro');
+  const i = linhas.indexOf('Loja X');
+  assert.deepEqual(linhas.slice(i, i + 3), ['Loja X', 'Atendi clientes', 'Fechei o caixa'], 'as tarefas logo a seguir à empresa');
+  // tabela (linhas alinhadas dos dois lados): continua linha a linha, com " | " entre colunas
+  const tabela = [it('Nome:', 40, 800), it('Ana Exemplo', 250, 800), it('Telefone:', 40, 780), it('84 000 1111', 250, 780), it('Cidade:', 40, 760), it('Maputo', 250, 760),
+    it('Estado:', 40, 740), it('Solteira', 250, 740), it('Área:', 40, 720), it('Vendas', 250, 720), it('Língua:', 40, 700), it('Português', 250, 700)];
+  assert.equal(textoDoPdf(tabela, 595).split('\n')[0], 'Nome: | Ana Exemplo');
+});
+
+test('carateres de uso privado do PDF (ex.: um "(" desenhado com um símbolo próprio) não aparecem no CV', () => {
+  const { R } = lerCV('Ana Maria Cossa\nEXPERIÊNCIA PROFISSIONAL\nEmpregado de Mesa \uE081Servente) | 4 anos\nCafé Exemplo');
+  assert.equal(R.exps[0].cargo, 'Empregado de Mesa Servente');
+  const it = (s, x) => ({ str: s, transform: [1, 0, 0, 10, x, 700], width: 40 });
+  assert.equal(textoDoPdf([it('Cargo \uE081X)', 40)], 595), 'Cargo X)');
 });

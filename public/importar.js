@@ -6,7 +6,7 @@
 //
 // lerCV(texto)        → respostas do assistente (R) já preenchidas + lista do que foi encontrado
 // diagnosticar(...)   → diagnóstico por regras (só factos: o que tem e o que falta)
-import { AREAS, NIVEIS, CIDADES_MZ, CIDADES_AO } from './assistente.js';
+import { AREAS, NIVEIS, CIDADES_MZ, CIDADES_AO, noGenero } from './assistente.js';
 
 const semAcentos = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const limpar = (t) => String(t || '').replace(/[ \t]+/g, ' ').trim();
@@ -14,7 +14,8 @@ const BALA = /^\s*(?:[-–—•·*▪►✓✔>]|\d{1,2}[.)])\s*/;
 
 // ---------------------------------------------------------------- secções
 const SECCOES = [
-  ['perfil', /^(perfil( profissional)?|resumo( profissional)?|sobre mim|apresentacao|objectivo?s?( profissionais?)?|objetivo?s?( profissionais?)?)$/],
+  ['perfil', /^(perfil( profissional)?|resumo( profissional)?|sobre mim|apresentacao)$/],
+  ['objetivo', /^(objectivo?s?( profissiona(l|is))?|objetivo?s?( profissiona(l|is))?|objectivo?s? de carreira|objetivo?s? de carreira)$/],
   ['experiencia', /^(experiencias?( profissional| profissionais| de trabalho| laboral)?|historico profissional|percurso profissional|carreira profissional|empregos anteriores)$/],
   ['formacao', /^(formacao( academica| escolar)?|habilitacoes( literarias| academicas)?( e profissionais)?|educacao|escolaridade|formacao e educacao|educacao e formacao|educacao e formacao academica|percurso academico)$/],
   ['competencias', /^(competencias( profissionais| tecnicas| pessoais)?|habilidades|aptidoes|capacidades|conhecimentos( informaticos| de informatica)?|outros conhecimentos|informatica|competencias digitais|competencias e habilidades)$/],
@@ -25,10 +26,13 @@ const SECCOES = [
   ['contactos', /^(contactos?|contatos?)$/],
 ];
 
+const SECCOES_JUNTAS = SECCOES.map(([id, re]) => [id, new RegExp(re.source.replace(/ /g, ''))]);
 function seccaoDe(linha) {
   const t = semAcentos(linha).replace(/[:：\-–—_*•.]+$/g, '').replace(/^[\d.)\s]+/, '').trim();
   if (!t || t.split(/\s+/).length > 5) return null;
   for (const [id, re] of SECCOES) if (re.test(t)) return id;
+  const junto = t.replace(/\s/g, '');
+  if (!t.includes(' ') || letrasEspacadas(linha)) for (const [id, re] of SECCOES_JUNTAS) if (re.test(junto)) return id;
   return null;
 }
 
@@ -87,6 +91,12 @@ function nivelLingua(t) {
   return '';
 }
 
+let CARGOS_SEM_ESPACO = new Map();
+function cargosConhecidos() {
+  if (!CARGOS_SEM_ESPACO.size) for (const a of Object.values(AREAS)) for (const c of a.cargos || []) for (const v of [noGenero(c, 'Masculino'), noGenero(c, 'Feminino')]) CARGOS_SEM_ESPACO.set(semAcentos(v).replace(/\s/g, ''), v);
+  return CARGOS_SEM_ESPACO;
+}
+
 const LINGUAS = ['Português', 'Inglês', 'Francês', 'Espanhol', 'Alemão', 'Italiano', 'Swahili', 'Changana', 'Ronga', 'Macua', 'Sena', 'Ndau', 'Chuwabo', 'Xitsua', 'Chope', 'Bitonga', 'Nhungue', 'Yao', 'Maconde', 'Kimbundu', 'Umbundu', 'Kikongo', 'Tchokwe', 'Kwanyama', 'Lingala'];
 
 // ---------------------------------------------------------------- área e nível
@@ -129,7 +139,7 @@ const ORDEM_NIVEL = ['7.ª classe', '10.ª classe', '12.ª classe', 'Curso técn
  * (só com o que foi encontrado) e R._import a lista das perguntas pré-preenchidas.
  */
 export function lerCV(textoOriginal) {
-  const texto = String(textoOriginal || '').replace(/\r/g, '').slice(0, 20000);
+  const texto = String(textoOriginal || '').replace(/\r/g, '').replace(/[\uE000-\uF8FF]/g, '').slice(0, 20000);
   const linhas = prepararLinhas(texto);
   const R = { exps: [], competencias: [], fortes: [], linguas: [], cursos: [], refs: [], formacoesExtra: [], _import: [] };
   const marca = (k) => { if (!R._import.includes(k)) R._import.push(k); };
@@ -152,7 +162,8 @@ export function lerCV(textoOriginal) {
   }
 
   // 2) contactos (em qualquer sítio do texto)
-  const email = texto.match(RE_EMAIL)?.[0];
+  const textoArrumado = linhas.join('\n');
+  const email = textoArrumado.match(RE_EMAIL)?.[0];
   if (email) { R.email = email; marca('email'); }
   const tel = texto.replace(RE_EMAIL, ' ').match(RE_TEL)?.[0];
   if (tel) { R.telefone = limpar(tel); marca('telefone'); }
@@ -161,6 +172,10 @@ export function lerCV(textoOriginal) {
   const cidade = cidades.find((c) => new RegExp(`\\b${semAcentos(c)}\\b`).test(semAcentos(morada || texto)));
   if (cidade) { R.cidade = cidade; R.pais = CIDADES_AO.includes(cidade) ? 'AO' : 'MZ'; marca('cidade'); }
   else if (morada) { R.cidade = morada.split(',')[0]; marca('cidade'); }
+  else {
+    const rua = [...(blocos.contactos || []), ...(blocos.topo || [])].find((l) => /^(bairro|av\.?|avenida|rua|quarteir[aã]o|zona)\b/i.test(l));
+    if (rua) { R.cidade = rua; marca('cidade'); }
+  }
 
   // 3) dados pessoais
   const nasc = valorDe(texto, ['data de nascimento', 'nascido em', 'nascida em', 'nascimento']).match(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}/)?.[0];
@@ -190,7 +205,8 @@ export function lerCV(textoOriginal) {
   }
 
   // 5) perfil (as palavras da própria pessoa)
-  const perfil = (blocos.perfil || []).filter(Boolean).join(' ');
+  // o perfil é o perfil; o "objectivo profissional" só serve de perfil quando não há perfil
+  const perfil = ((blocos.perfil || []).filter(Boolean).length ? blocos.perfil : blocos.objetivo || []).filter(Boolean).join(' ');
   if (perfil.length > 25) { R.perfilImportado = limpar(perfil).slice(0, 900); marca('perfil'); }
 
   // 6) experiência
@@ -221,7 +237,7 @@ export function lerCV(textoOriginal) {
       continue;
     }
     // linha comprida sem bala → tarefa; linha curta → cargo/empresa
-    if (l.split(/\s+/).length > 9) { if (!e) novo(); e.tarefas.push(l); continue; }
+    if (l.split(/\s+/).length > 9 || (e && (e.cargo || e.empresa) && !pareceCabecalho(l))) { if (!e) novo(); e.tarefas.push(l); continue; }
     if (!e || (e.cargo && e.empresa) || e.tarefas.length) novo();
     partirCargoEmpresa(e, l);
   }
@@ -282,6 +298,15 @@ export function lerCV(textoOriginal) {
     if (f && !f.escola && /universidade|instituto|escola|col[ée]gio|faculdade|centro/i.test(l)) { f.escola = limpar(l.replace(RE_PERIODO, '').replace(/[,(–—-]?\s*\(?(19|20)\d{2}\)?\s*$/, '')); if (!f.fim && p) f.fim = p.fim; continue; }
     if (f && !f.fim && p) f.fim = p.fim;
   }
+  if (!forms.length) {
+    const primeira = (blocos.formacao || []).find((l) => l && !periodoDe(l) && l.split(/\s+/).length <= 6 && /\p{L}{3}/u.test(l));
+    if (primeira) {
+      const celulas = primeira.split(/\s*\|\s*/);
+      R.nivel = celulas[0]; marca('nivel');
+      const ano = primeira.match(RE_ANO)?.[0];
+      if (ano) { R.anoForm = ano; marca('anoForm'); }
+    }
+  }
   if (forms.length) {
     forms.sort((a, b) => ORDEM_NIVEL.indexOf(b.nivel) - ORDEM_NIVEL.indexOf(a.nivel));
     const [top, ...resto] = forms;
@@ -310,12 +335,16 @@ export function lerCV(textoOriginal) {
     if (!blocos.idiomas && nome !== 'Português' && nome !== 'Inglês') continue; // fora da secção, só os óbvios
     const nivel = nivelLingua(m[0]);
     if (nome === 'Português') { R.portugues = nivel || 'Nativo'; marca('portugues'); }
-    else if (nome === 'Inglês') { if (blocos.idiomas || nivel) { R.ingles = nivel || 'Básico'; marca('ingles'); } }
+    else if (nome === 'Inglês') { if (nivel) { R.ingles = nivel; marca('ingles'); } else if (blocos.idiomas) R._inglesSemNivel = true; }
     else { R.linguas.push(nome); marca('linguas'); }
   }
 
   // 10) cursos / certificados
-  const cursos = (blocos.cursos || []).map((l) => limpar(l.replace(BALA, ''))).filter((c) => c.length > 3).slice(0, 6);
+  const cursos = (blocos.cursos || []).map((l) => limpar(l.replace(BALA, '')))
+    // a linha a seguir a "Curso de Inglês | 2023" é o sítio onde foi feito (não é outro curso)
+    .filter((c, k, todos) => !(k > 0 && /\|/.test(todos[k - 1]) && !/\|/.test(c) && !/^(curso|forma[cç][aã]o|certifica|workshop|semin[aá]rio|palestra|diploma|capacita)/i.test(c)))
+    .map((c) => c.split(/\s*\|\s*/).filter((x) => !/^(19|20)\d{2}$/.test(x)).join(' — '))
+    .filter((c) => c.length > 3).slice(0, 6);
   if (cursos.length) { R.cursos = cursos; marca('cursos'); }
   const carta = texto.match(/carta de condu[cç][aã]o[^\n]*/i)?.[0];
   if (carta) { R.carta = /pesad/i.test(carta) ? 'Pesados' : /moto/i.test(carta) ? 'Motociclos' : 'Ligeiros'; marca('carta'); }
@@ -329,7 +358,11 @@ export function lerCV(textoOriginal) {
       const t = l.match(RE_TEL)?.[0] || l.match(RE_EMAIL)?.[0] || '';
       const sem = limpar(l.replace(RE_TEL, '').replace(RE_EMAIL, '').replace(BALA, '').replace(/[,;–—-]\s*$/, ''));
       if (sem.length > 3 && (pessoas.length === 0 || pessoas.at(-1).contacto)) pessoas.push({ nome: sem.split(/[,–—|]/)[0].trim(), cargo: sem.split(/[,–—|]/).slice(1).join(',').trim(), contacto: t });
-      else if (pessoas.length && t && !pessoas.at(-1).contacto) pessoas.at(-1).contacto = t;
+      else if (pessoas.length && t && !pessoas.at(-1).contacto) {
+        pessoas.at(-1).contacto = t;
+        const cargo = sem.replace(/[·|,–—-]\s*$/, '').trim();
+        if (cargo && !pessoas.at(-1).cargo) pessoas.at(-1).cargo = cargo;
+      }
     }
     const ok = pessoas.filter((x) => x.nome).slice(0, 2);
     if (ok.length) {
@@ -349,7 +382,19 @@ export function lerCV(textoOriginal) {
 
 /** "G E S T O R A" (título com letras espaçadas, comum em CVs do Canva/Word): não é nome nem frase. */
 function letrasEspacadas(l) {
-  return /^(?:\p{L}\s){3,}\p{L}$/u.test(l.trim());
+  const t = l.trim();
+  if (/^(?:\p{L}\s){3,}\p{L}$/u.test(t)) return true;
+  const p = t.split(/\s+/);
+  return p.length >= 5 && t === t.toUpperCase() && /\p{L}/u.test(t) && p.every((x) => x.length <= 3 || x === '·')
+    && p.filter((x) => x.length === 1).length >= p.length * 0.55;
+}
+/** "E M P R E G A D O D E M E S A · AT E N D I M E N T O" → "EMPREGADO DE MESA · ATENDIMENTO" (quando o cargo é conhecido). */
+function juntarEspacadas(l) {
+  return l.split(/\s*·\s*/).map((seg) => {
+    const junto = seg.replace(/\s/g, '');
+    const conhecido = cargosConhecidos().get(semAcentos(junto));
+    return conhecido ? conhecido.toUpperCase() : junto;
+  }).join(' · ');
 }
 
 const NAO_NOME = /\b(microsoft|excel|word|office|powerpoint|internet|windows|gest[aã]o|atendimento|trabalho|equipa|lideran[cç]a|comunica[cç][aã]o|contabilidade|vendas|marketing|curriculum|curr[ií]culo|vitae)\b/i;
@@ -368,8 +413,12 @@ function nomeNoMeio(linhas, blocos) {
     const p = l.trim().split(/\s+/);
     return p.length >= 2 && p.length <= 5 && p.every((x) => x.length > 1) && !NAO_NOME.test(semAcentos(l)) && !lingua.test(semAcentos(l));
   };
-  const maiusculas = linhas.find((l) => pode(l) && l === l.toUpperCase() && /\p{Lu}/u.test(l));
-  if (maiusculas) return maiusculas;
+  const k = linhas.findIndex((l) => pode(l) && l === l.toUpperCase() && /\p{Lu}/u.test(l));
+  if (k >= 0) {
+    const seg = linhas[k + 1] || '';
+    const apelido = /^\p{Lu}[\p{Lu}'-]{2,}$/u.test(seg) && !seccaoDe(seg) && !NAO_NOME.test(semAcentos(seg)) && !cargosConhecidos().has(semAcentos(seg)) && !linhas.espacadas?.has(seg) && linhas[k].split(/\s+/).length <= 3;
+    return apelido ? `${linhas[k]} ${seg}` : linhas[k];
+  }
   const ligacao = /^(de|da|do|das|dos|e)$/i;
   return linhas.find((l) => pode(l) && l.trim().split(/\s+/).every((x) => ligacao.test(x) || /^\p{Lu}\p{Ll}/u.test(x)));
 }
@@ -389,6 +438,75 @@ function partirLista(t) {
   return partes.flatMap((x) => x.split(/\s-\s/));
 }
 
+// ---------------------------------------------------------------- texto de um PDF, pela posição
+/**
+ * Texto de uma página de PDF (itens do pdf.js), pela POSIÇÃO de cada pedaço e não pela ordem em que o
+ * programa que fez o PDF os guardou (há programas que escrevem as tarefas no fim de tudo).
+ *  - CV com barra lateral (duas colunas independentes): lê a coluna da esquerda de cima a baixo e
+ *    depois a da direita;
+ *  - tabelas e Europass (as linhas da esquerda e da direita estão alinhadas): lê linha a linha;
+ *  - na mesma linha, partes afastadas (colunas de uma tabela, datas à esquerda) ficam separadas por " | ".
+ */
+export function textoDoPdf(itens, largura = 595) {
+  // carateres "de uso privado" (U+E000–U+F8FF): símbolos próprios da letra do PDF (ícones, parênteses
+  // desenhados à parte…) que não significam nada fora dele — saem.
+  const its = (itens || []).map((it) => ({ ...it, str: String(it.str || '').replace(/[\uE000-\uF8FF]/g, '') })).filter((it) => it.str.trim()).map((it) => ({
+    s: it.str, x: it.transform?.[4] ?? 0, y: it.transform?.[5] ?? 0, w: it.width || 0, h: Math.abs(it.transform?.[3] || it.height || 10),
+  }));
+  const col = dividirColunas(its, largura);
+  if (col) return [...linhasPorPosicao(col.esq), ...linhasPorPosicao(col.dir)].join('\n');
+  return linhasPorPosicao(its).join('\n');
+}
+
+function dividirColunas(its, L) {
+  let melhor = null;
+  for (let f = 0.2; f <= 0.52; f += 0.01) {
+    const x = L * f;
+    const esq = []; const dir = []; let cruzam = 0;
+    for (const i of its) {
+      if (i.x + i.w <= x + 1) esq.push(i);
+      else if (i.x >= x - 1) dir.push(i);
+      else { cruzam++; (i.x + i.w / 2 < x ? esq : dir).push(i); }
+    }
+    if (esq.length < 6 || dir.length < 6 || cruzam > 3) continue;
+    // linhas alinhadas dos dois lados (tabelas, Europass, datas à esquerda) não são colunas independentes
+    const ys = dir.map((i) => i.y);
+    const alinhadas = esq.filter((i) => ys.some((y) => Math.abs(y - i.y) < 1.5)).length / esq.length;
+    if (alinhadas > 0.45) continue;
+    const nota = Math.min(esq.length, dir.length) - cruzam * 5;
+    if (!melhor || nota > melhor.nota) melhor = { nota, esq, dir };
+  }
+  return melhor;
+}
+
+/** Junta pedaços em linhas: de cima para baixo e, na mesma linha, da esquerda para a direita. */
+function linhasPorPosicao(its) {
+  const ordem = [...its].sort((a, b) => (Math.abs(b.y - a.y) > Math.min(a.h, b.h) * 0.45 ? b.y - a.y : a.x - b.x));
+  const linhas = [];
+  let atual = null;
+  for (const i of ordem) {
+    if (!atual || Math.abs(atual.y - i.y) > Math.min(atual.h, i.h) * 0.45) {
+      atual = { y: i.y, h: i.h, partes: [i] };
+      linhas.push(atual);
+    } else atual.partes.push(i);
+  }
+  return linhas.map((l) => {
+    const partes = l.partes.sort((a, b) => a.x - b.x);
+    let t = '';
+    let fim = null;
+    for (const p of partes) {
+      if (fim !== null) {
+        const gap = p.x - fim;
+        if (gap > Math.max(8, p.h * 1.2)) t = `${t.trimEnd()} | `;
+        else if (gap > p.h * 0.12 && !/\s$/.test(t) && !/^\s/.test(p.s)) t += ' ';
+      }
+      t += p.s;
+      fim = p.x + p.w;
+    }
+    return t.replace(/\s+/g, ' ').trim();
+  });
+}
+
 // ---------------------------------------------------------------- preparação do texto
 const LIGACAO_FINAL = /\s(e|de|da|do|das|dos|em|na|no|nas|nos|para|com|a|o|ao|à)$/i;
 /**
@@ -402,16 +520,23 @@ const LIGACAO_FINAL = /\s(e|de|da|do|das|dos|em|na|no|nas|nos|para|com|a|o|ao|à
 function prepararLinhas(texto) {
   const brutas = texto.split('\n').map(limpar);
   const saida = [];
+  saida.espacadas = new Set(); // linhas que vieram de letras espaçadas (títulos): nunca são apelidos
   let espacadasNoInicio = 0;
   let nomeJunto = false;
   for (let i = 0; i < brutas.length; i++) {
     let l = brutas[i];
     if (!l) { saida.push(l); continue; }
+    // e-mail partido em duas linhas ("nome051" / "@gmail.com")
+    if (/^@[\w.-]+\.[a-z]{2,}$/i.test(l) && saida.length && /[\w.+-]$/.test(saida[saida.length - 1])) {
+      saida[saida.length - 1] += l;
+      continue;
+    }
     if (letrasEspacadas(l) || /^(?:\p{L}\s){2,}\p{L}$/u.test(l)) {
-      const palavra = l.replace(/\s/g, '');
+      const palavra = juntarEspacadas(l);
       if (saida.filter(Boolean).length === espacadasNoInicio) espacadasNoInicio++;
       if (!nomeJunto && espacadasNoInicio === 2 && saida.filter(Boolean).length === 1) { const k = saida.findIndex(Boolean); saida[k] = `${saida[k]} ${palavra}`; nomeJunto = true; continue; }
       saida.push(palavra);
+      saida.espacadas.add(palavra);
       continue;
     }
     if (/\s\|\s/.test(l)) {
@@ -536,7 +661,9 @@ function maiuscula(t) {
 }
 
 function partirCargoEmpresa(e, texto) {
-  const t = limpar(texto).replace(/^[-–—|:,]+|[-–—|:,]+$/g, '').trim();
+  let t = limpar(texto).split(/\s*\|\s*/).filter((c) => !/^\d+\s*(anos?|meses|m[eê]s)$/i.test(c)).join(' | ');
+  if (!t.includes('(')) t = t.replace(/\)/g, '');
+  t = t.replace(/^[-–—|:,]+|[-–—|:,]+$/g, '').trim();
   if (!t) return;
   const sep = t.match(/\s+(?:[-–—|]|na|no|em|@)\s+|,\s*/i);
   if (sep) {

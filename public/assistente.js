@@ -368,6 +368,7 @@ export function calcularFaltam(R) {
   if (!R.perfilImportado) ids.push('fortes'); // com os pontos fortes (e o resto) escrevemos o perfil
   if ((R.competencias || []).length < 3) ids.push('competencias');
   if (!R.portugues && !R.ingles && !(R.linguas || []).length) ids.push('portugues', 'ingles');
+  else if (R._inglesSemNivel && !R.ingles) ids.push('ingles');
   return { ids, expTodas };
 }
 
@@ -380,10 +381,10 @@ function problemaDe(passo, R) {
     telefone: 'Sem número de telefone', email: 'Sem e-mail (muitas empresas pedem)', cidade: 'Sem cidade',
     nivel: 'Sem formação académica', curso: 'Sem formação académica', escola: 'Falta o nome da escola', anoForm: 'Falta o ano de conclusão',
     temExp: 'Sem experiência profissional', cargo: 'Sem experiência profissional', empresa: 'Sem experiência profissional', mais: 'Sem experiência profissional',
-    periodo: `Faltam as datas${e.empresa ? ` do trabalho na ${e.empresa}` : ' deste trabalho'}`,
-    tarefas: `Falta o que fazias${e.empresa ? ` na ${e.empresa}` : ' neste trabalho'}`,
+    periodo: `Faltam as datas deste trabalho${e.empresa ? `: ${e.empresa}` : ''}`,
+    tarefas: `Falta o que fazias neste trabalho${e.empresa ? `: ${e.empresa}` : ''}`,
     fortes: 'Sem perfil profissional: escrevemos um com as tuas respostas',
-    competencias: 'Poucas competências', portugues: 'Sem idiomas', ingles: 'Sem idiomas', linguas: 'Sem idiomas',
+    competencias: 'Poucas competências', portugues: 'Sem idiomas', ingles: R._inglesSemNivel ? 'Falta o teu nível de Inglês' : 'Sem idiomas', linguas: 'Sem idiomas',
   }[passo.id] || '';
 }
 
