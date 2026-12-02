@@ -145,3 +145,33 @@ test('análise: o mesmo CV dá SEMPRE a mesma nota e os mesmos pontos (sem sorte
     for (let i = 0; i < 5; i++) assert.equal(JSON.stringify(analisar(texto, lerCV(texto).R)), a, f);
   }
 });
+
+test('importar: CV de 2 colunas (Word/Canva) — nome a meio do texto, título com letras espaçadas', () => {
+  const texto = ler('cv5-duas-colunas.txt');
+  const { R } = lerCV(texto);
+  assert.equal(R.nome, 'Joana Mabunda', 'o nome é encontrado mesmo com a barra lateral lida primeiro');
+  assert.equal(R.objetivo, 'Gestora de Loja', 'o título vem do cargo, não das letras espaçadas');
+  assert.equal(R.escola, 'Universidade Eduardo Mondlane', 'a escola sem o ano agarrado');
+  assert.equal(R.anoForm, '2015');
+  assert.equal(R.exps[0].empresa, 'Shoprite Maputo');
+  assert.equal(R.exps[1].fim, '2020');
+  assert.equal(R.formacoesExtra[0].curso, '12.ª classe', '"12.ª classe" (com ponto) não se perde');
+  const a = analisar(texto, R);
+  const falhas = a.categorias.flatMap((c) => c.itens).filter((x) => !x.ok).map((x) => x.texto);
+  assert.ok(!falhas.some((x) => /formatos diferentes/.test(x)), '"Março 2020 – Presente" é um só formato');
+  assert.ok(!falhas.some((x) => /Nome/.test(x)));
+  assert.ok(a.nota >= 95, `um CV completo e bem feito tem nota alta (${a.nota})`);
+  // o CV "depois" leva o nome verdadeiro (nunca "O teu nome")
+  assert.equal(compilarCV(R).pessoal.nome, 'Joana Mabunda');
+});
+
+test('importar: competências em "Título" não são confundidas com o nome', () => {
+  const { R } = lerCV('CONTACTOS\n84 123 4567\nCOMPETÊNCIAS\nMicrosoft Excel\nTrabalho em Equipa\nIDIOMAS\nPortuguês Nativo\nCarlos Alberto Nhantumbo\nPERFIL\nMotorista com 5 anos de experiência em transporte de mercadorias.');
+  assert.equal(R.nome, 'Carlos Alberto Nhantumbo');
+});
+
+test('importar: níveis escritos de várias formas (12.ª, 12ª, 12a, 10.ª, 7ª classe)', () => {
+  for (const [t, n] of [['12.ª classe', '12.ª classe'], ['12ª classe', '12.ª classe'], ['12a classe', '12.ª classe'], ['10.ª classe', '10.ª classe'], ['7ª classe', '7.ª classe']]) {
+    assert.equal(lerCV(`Ana Maria\nFORMAÇÃO\n${t}, Escola Primária X`).R.nivel, n, t);
+  }
+});

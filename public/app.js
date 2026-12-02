@@ -1025,11 +1025,13 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
       ${htmlDores(antes)}
       <div class="categorias">${categorias}</div>
       <h3 class="ad-titulo">Antes e depois</h3>
-      <div class="antes-depois-cv">
-        <figure><figcaption><span>Antes</span><b class="nota-${corNota(antes.nota)}">${antes.nota}/100</b></figcaption>
-          <div class="folha-antes">${imagemOriginal ? `<img src="${imagemOriginal}" alt="O teu CV original">` : `<div class="texto-original">${esc((E.texto || '').slice(0, 1500))}</div>`}</div></figure>
-        <figure><figcaption><span>Depois</span><b class="nota-${corNota(depois.nota)}">${depois.nota}/100</b></figcaption>
-          <div class="folha-depois"><div class="previa" id="previa-depois"></div></div></figure>
+      <div class="ad-abas" role="tablist">
+        <button class="ad-aba" role="tab" aria-selected="false" data-ad="antes"><span>Antes</span><b class="nota-${corNota(antes.nota)}">${antes.nota}/100</b></button>
+        <button class="ad-aba ativa" role="tab" aria-selected="true" data-ad="depois"><span>Depois</span><b class="nota-${corNota(depois.nota)}">${depois.nota}/100</b></button>
+      </div>
+      <div class="ad-palco">
+        <div class="folha-antes" data-painel="antes" hidden>${imagemOriginal ? `<img src="${imagemOriginal}" alt="O teu CV original">` : `<div class="texto-original">${esc((E.texto || '').slice(0, 2500))}</div>`}</div>
+        <div class="folha-depois" data-painel="depois"><div class="previa" id="previa-depois"></div></div>
       </div>
       <p class="nota mesma-nota">${ic('info')}A nota é calculada por regras fixas: o mesmo CV tem sempre a mesma nota.</p>
       <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas, e depois do pagamento a IA melhora a escrita.</p>
@@ -1609,7 +1611,14 @@ function ligarEventos() {
     }
   });
   $('#btn-diagnostico').addEventListener('click', pedirDiagnostico);
-  $('#resultado-diagnostico').addEventListener('click', (ev) => { if (ev.target.closest('[data-organizar]')) organizarImportado(); });
+  $('#resultado-diagnostico').addEventListener('click', (ev) => {
+    if (ev.target.closest('[data-organizar]')) return organizarImportado();
+    const aba = ev.target.closest('[data-ad]');
+    if (!aba) return;
+    // "Antes" / "Depois": a mesma folha grande, troca o que se vê
+    $$('#resultado-diagnostico .ad-aba').forEach((b) => { const sim = b === aba; b.classList.toggle('ativa', sim); b.setAttribute('aria-selected', String(sim)); });
+    $$('#resultado-diagnostico [data-painel]').forEach((p) => { p.hidden = p.dataset.painel !== aba.dataset.ad; });
+  });
 
   // pagar
   $('#planos-escolha').addEventListener('change', (ev) => {

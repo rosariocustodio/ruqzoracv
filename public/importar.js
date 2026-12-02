@@ -109,12 +109,12 @@ function nivelDe(linha) {
   if (/licenciatura|bacharelato/.test(t)) return { nivel: 'Licenciatura', curso: depois(/(?:licenciatura|bacharelato)\s+(?:em|de)\s+([^,(\n–—|]+)/i) };
   if (/tecnico medio|nivel medio|medio tecnico/.test(t)) return { nivel: 'Curso técnico médio', curso: depois(/(?:m[ée]dio)\s+(?:em|de)\s+([^,(\n–—|]+)/i) };
   if (/tecnico basico|nivel basico/.test(t)) return { nivel: 'Curso técnico básico', curso: depois(/(?:b[áa]sico)\s+(?:em|de)\s+([^,(\n–—|]+)/i) };
-  if (/12[ªa.oº°]?\s*classe|12 classe|decima segunda/.test(t)) {
+  if (/12[ªa.oº°]{0,2}\s*classe|12 classe|decima segunda/.test(t)) {
     const sec = /letras/.test(t) ? 'Letras' : /ciencias/.test(t) ? 'Ciências' : '';
     return { nivel: '12.ª classe', curso: sec };
   }
-  if (/10[ªa.oº°]?\s*classe|decima classe/.test(t)) return { nivel: '10.ª classe', curso: '' };
-  if (/7[ªa.oº°]?\s*classe|setima classe/.test(t)) return { nivel: '7.ª classe', curso: '' };
+  if (/10[ªa.oº°]{0,2}\s*classe|decima classe/.test(t)) return { nivel: '10.ª classe', curso: '' };
+  if (/7[ªa.oº°]{0,2}\s*classe|setima classe/.test(t)) return { nivel: '7.ª classe', curso: '' };
   return null;
 }
 const ORDEM_NIVEL = ['7.ª classe', '10.ª classe', '12.ª classe', 'Curso técnico básico', 'Curso técnico médio', 'Licenciatura', 'Mestrado'];
@@ -169,7 +169,8 @@ export function lerCV(textoOriginal) {
   // 4) nome e título (no topo, antes da primeira secção)
   const ehContacto = (l) => RE_EMAIL.test(l) || RE_TEL.test(l) || /:/.test(l) || /curriculum|curr[ií]culo|^cv$/i.test(l);
   const topo = (blocos.topo || []).filter((l) => l && !ehContacto(l));
-  const candidatoNome = topo.find((l) => /^[\p{L}' .-]{5,60}$/u.test(l) && l.split(/\s+/).length >= 2 && l.split(/\s+/).length <= 6);
+  const candidatoNome = topo.find((l) => /^[\p{L}' .-]{5,60}$/u.test(l) && l.split(/\s+/).length >= 2 && l.split(/\s+/).length <= 6 && !letrasEspacadas(l))
+    || nomeNoMeio(linhas, blocos);
   const nomeRotulo = valorDe(texto, ['nome completo', 'nome']);
   if (nomeRotulo && /^[\p{L}' .-]{5,60}$/u.test(nomeRotulo)) {
     R.nome = capitalizarNome(nomeRotulo);
@@ -178,7 +179,7 @@ export function lerCV(textoOriginal) {
     R.nome = capitalizarNome(candidatoNome);
     marca('nome');
     const depois = topo[topo.indexOf(candidatoNome) + 1];
-    if (depois && depois.split(/\s+/).length <= 7 && !periodoDe(depois) && !seccaoDe(depois)) { R.objetivo = maiuscula(depois); marca('objetivo'); }
+    if (depois && depois.split(/\s+/).length <= 7 && !periodoDe(depois) && !seccaoDe(depois) && !letrasEspacadas(depois)) { R.objetivo = maiuscula(depois); marca('objetivo'); }
   }
 
   // 5) perfil (as palavras da própria pessoa)
@@ -268,7 +269,7 @@ export function lerCV(textoOriginal) {
       if (inst) f.escola = capitalizarSeMinusculas(limpar(inst.replace(RE_PERIODO, '').replace(/\b(19|20)\d{2}\b/g, '')));
       continue;
     }
-    if (f && !f.escola && /universidade|instituto|escola|col[ée]gio|faculdade|centro/i.test(l)) { f.escola = limpar(l.replace(RE_PERIODO, '')); if (!f.fim && p) f.fim = p.fim; continue; }
+    if (f && !f.escola && /universidade|instituto|escola|col[ée]gio|faculdade|centro/i.test(l)) { f.escola = limpar(l.replace(RE_PERIODO, '').replace(/[,(–—-]?\s*\(?(19|20)\d{2}\)?\s*$/, '')); if (!f.fim && p) f.fim = p.fim; continue; }
     if (f && !f.fim && p) f.fim = p.fim;
   }
   if (forms.length) {
@@ -329,6 +330,33 @@ export function lerCV(textoOriginal) {
   if (!R.objetivo && R.exps[0]?.cargo) { R.objetivo = R.exps[0].cargo; marca('objetivo'); }
 
   return { R, encontrado: R._import.length };
+}
+
+/** "G E S T O R A" (título com letras espaçadas, comum em CVs do Canva/Word): não é nome nem frase. */
+function letrasEspacadas(l) {
+  return /^(?:\p{L}\s){3,}\p{L}$/u.test(l.trim());
+}
+
+const NAO_NOME = /\b(microsoft|excel|word|office|powerpoint|internet|windows|gest[aã]o|atendimento|trabalho|equipa|lideran[cç]a|comunica[cç][aã]o|contabilidade|vendas|marketing|curriculum|curr[ií]culo|vitae)\b/i;
+/**
+ * Nome fora do topo (CVs de 2 colunas: a barra lateral é lida primeiro).
+ * Procura primeiro uma linha TODA EM MAIÚSCULAS com 2 a 5 palavras só de letras (é como os nomes
+ * aparecem nos modelos), depois uma linha "Nome Apelido" — sempre fora das listas de competências,
+ * línguas e cursos. Só devolve texto que está no CV (nunca inventa).
+ */
+function nomeNoMeio(linhas, blocos) {
+  const fora = new Set([...(blocos.competencias || []), ...(blocos.cursos || [])]);
+  const lingua = new RegExp(`\\b(${LINGUAS.map(semAcentos).join('|')})\\b`);
+  const pode = (l) => {
+    if (!l || fora.has(l) || seccaoDe(l) || BALA.test(l) || letrasEspacadas(l)) return false;
+    if (!/^[\p{L}' .-]{5,60}$/u.test(l)) return false;
+    const p = l.trim().split(/\s+/);
+    return p.length >= 2 && p.length <= 5 && p.every((x) => x.length > 1) && !NAO_NOME.test(semAcentos(l)) && !lingua.test(semAcentos(l));
+  };
+  const maiusculas = linhas.find((l) => pode(l) && l === l.toUpperCase() && /\p{Lu}/u.test(l));
+  if (maiusculas) return maiusculas;
+  const ligacao = /^(de|da|do|das|dos|e)$/i;
+  return linhas.find((l) => pode(l) && l.trim().split(/\s+/).every((x) => ligacao.test(x) || /^\p{Lu}\p{Ll}/u.test(x)));
 }
 
 function capitalizarSeMinusculas(t) {
@@ -412,7 +440,8 @@ function formatosDeData(texto) {
   const f = new Set();
   if (/\b\d{1,2}[/.-](19|20)\d{2}\b/.test(t)) f.add('mm/aaaa');
   if (/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*(de\s*)?(19|20)\d{2}\b/.test(t)) f.add('mes');
-  if (/(^|[^/\d.-])(19|20)\d{2}\s*(-|–|—|a|ate)\s*((19|20)\d{2}|atual|actual|presente)/.test(t)) f.add('ano');
+  const semMeses = t.replace(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\.?\s*(de\s*)?(19|20)\d{2}\b/g, 'mes');
+  if (/(^|[^/\d.a-z-])(19|20)\d{2}\s*(-|–|—|a|ate)\s*((19|20)\d{2}|atual|actual|presente)/.test(semMeses)) f.add('ano');
   return f.size;
 }
 

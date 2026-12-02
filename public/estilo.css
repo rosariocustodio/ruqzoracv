@@ -825,10 +825,6 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .cat-pct { background: none; border: 1.5px solid currentColor; }
 
 .ad-titulo { margin: 26px 0 12px; font-size: 20px; }
-.antes-depois-cv { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.antes-depois-cv figure { margin: 0; min-width: 0; }
-.antes-depois-cv figcaption { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); margin-bottom: 6px; }
-.antes-depois-cv figcaption b { font-size: 13px; letter-spacing: 0; }
 .folha-antes, .folha-depois { background: #eef1f5; border-radius: 10px; padding: 8px; aspect-ratio: 210 / 297; overflow: hidden; }
 .folha-antes img { width: 100%; display: block; background: #fff; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
 .texto-original { background: #fff; height: 100%; padding: 8px; font-size: 6.5px; line-height: 1.35; white-space: pre-wrap; overflow: hidden; color: #333; font-family: "Times New Roman", serif; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
@@ -931,3 +927,13 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .plano-lista { grid-column: 2 / 4; list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
 .plano-lista li { display: flex; gap: 7px; font-size: 14px; color: var(--suave); }
 .plano-lista li .ic { width: 15px; height: 15px; color: #0e9f7e; margin-top: 3px; stroke-width: 2.4; flex-shrink: 0; }
+
+/* Antes / Depois: uma folha grande, com dois botões */
+.ad-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eef1f5; padding: 4px; border-radius: 12px; max-width: 420px; margin: 0 auto 10px; }
+.ad-aba { display: flex; justify-content: center; align-items: baseline; gap: 8px; border: 0; background: transparent; font: inherit; font-weight: 700; font-size: 15px; color: var(--suave); padding: 10px; border-radius: 9px; cursor: pointer; }
+.ad-aba b { font-size: 14px; }
+.ad-aba.ativa { background: #fff; color: var(--tinta); box-shadow: 0 1px 4px rgba(15, 23, 42, .14); }
+.ad-palco { max-width: 420px; margin: 0 auto; }
+.ad-palco .folha-antes, .ad-palco .folha-depois { padding: 10px; border-radius: 12px; }
+.ad-palco .texto-original { font-size: 8.5px; padding: 14px; }
+.folha-antes[hidden], .folha-depois[hidden] { display: none; }

@@ -428,7 +428,12 @@ try {
     // antes: a 1.ª página do PDF original; depois: o mesmo conteúdo organizado (imagem com marca de água)
     assert.ok(await q.$('.folha-antes img'), 'antes = página do PDF original');
     await q.waitForSelector('#previa-depois canvas.previa-imagem', { timeout: 15000 });
-    const notas = await q.$$eval('.antes-depois-cv figcaption b', (e) => e.map((x) => parseInt(x.textContent, 10)));
+    const notas = await q.$$eval('.ad-aba b', (e) => e.map((x) => parseInt(x.textContent, 10)));
+    // trocar para "Antes" mostra o CV original; "Depois" volta ao organizado
+    await q.click('[data-ad="antes"]');
+    assert.ok(await q.isVisible('.folha-antes img') && !(await q.isVisible('#previa-depois')));
+    await q.click('[data-ad="depois"]');
+    assert.ok(await q.isVisible('#previa-depois canvas'));
     assert.ok(notas[1] >= notas[0], 'depois ≥ antes');
     assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal');
     await q.screenshot({ path: `${PASTA}/5-diagnostico.png`, fullPage: true });
