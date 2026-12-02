@@ -42,17 +42,20 @@ try {
 
   await passo('página de vendas mostra título, preços e exemplo', async () => {
     await p.waitForSelector('#lista-precos .preco');
-    assert.match(await p.textContent('h1'), /CV profissional/);
+    assert.match(await p.textContent('h1'), /quererem conhecer-te/);
     const precos = await p.$$eval('.preco .valor', (els) => els.map((e) => e.textContent));
     assert.deepEqual(precos, ['149 MT', '199 MT', '249 MT']);
     assert.ok(await p.$('#previa-exemplo .cv'));
     assert.ok(await p.isVisible('[data-whatsapp]'));
     // avaliações reais: 4 cartões, primeiro nome + cidade, sem números de telefone
     assert.equal(await p.$$eval('#avaliacoes .avaliacao', (e) => e.length), 4);
+    // o preço "a partir de" vem dos planos reais (nunca um número escrito à mão que fica desatualizado)
+    assert.deepEqual(await p.$$eval('[data-preco-min]', (e) => [...new Set(e.map((x) => x.textContent))]), ['149']);
+    assert.match(await p.textContent('.heroi .micro'), /antes|Grátis até veres/);
     assert.doesNotMatch(await p.textContent('#avaliacoes'), /\d{6,}/, 'sem números de telefone nas avaliações');
-    assert.ok(!(await p.$eval('.whats-flutuante', (e) => e.classList.contains('visivel'))), 'no topo não tapa o exemplo');
+    assert.ok(!(await p.$eval('.barra-cta', (e) => e.classList.contains('visivel'))), 'no topo não tapa o exemplo');
     await p.$eval('#avaliacoes', (e) => e.scrollIntoView());
-    await p.waitForSelector('.whats-flutuante.visivel');
+    await p.waitForSelector('.barra-cta.visivel');
     assert.match(await p.getAttribute('.whats-flutuante', 'href'), /^https:\/\/wa\.me\/258840000000/);
     await p.evaluate(() => window.scrollTo(0, 0));
     // a página nunca desliza para o lado no telemóvel

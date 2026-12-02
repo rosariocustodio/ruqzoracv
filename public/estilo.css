@@ -669,12 +669,6 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .av-inicial { width: 36px; height: 36px; border-radius: 50%; background: #e8eef5; color: var(--marca); font-weight: 700; display: grid; place-items: center; flex-shrink: 0; }
 .av-origem { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; }
 .av-origem .ic { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; }
-.whats-flutuante { position: fixed; right: 16px; bottom: 16px; z-index: 30; display: inline-flex; align-items: center; gap: 8px; background: #1f8f4e; color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 16px; border-radius: 999px; box-shadow: 0 6px 18px rgba(15, 23, 42, .22); }
-.whats-flutuante:hover { background: #18743f; }
-.whats-flutuante { opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .2s, transform .2s; }
-.whats-flutuante.visivel { opacity: 1; transform: none; pointer-events: auto; }
-.whats-flutuante .ic { width: 20px; height: 20px; }
-.whats-flutuante[hidden] { display: none; }
 
 /* =========================================================
    Tema tecnológico (SaaS): topo, herói, chamada e rodapé escuros,
@@ -840,3 +834,28 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .texto-original { background: #fff; height: 100%; padding: 8px; font-size: 6.5px; line-height: 1.35; white-space: pre-wrap; overflow: hidden; color: #333; font-family: "Times New Roman", serif; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
 .folha-depois .previa { box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
 .ad-nota { margin: 10px 0 0; }
+
+/* ---------- Página de vendas: texto que converte ---------- */
+.heroi p.sub strong { color: #fff; }
+.micro { margin: 12px 0 0; font-size: 13.5px; color: var(--suave-noite); }
+.lead { font-size: 17px; color: var(--suave); margin: -8px 0 20px; max-width: 46em; }
+.problema h2 { max-width: 22em; }
+.erros-ok { display: grid; gap: 12px; }
+@media (min-width: 720px) { .erros-ok { grid-template-columns: 1fr 1fr; } }
+.erros, .oks { list-style: none; margin: 0; padding: 18px 20px; border-radius: 14px; display: grid; gap: 10px; }
+.erros { background: #fff5f5; border: 1px solid #fde2e2; }
+.oks { background: #f0fbf8; border: 1px solid #cdeee5; }
+.erros li, .oks li { display: flex; gap: 10px; align-items: flex-start; font-size: 15.5px; color: var(--tinta); }
+.erros .ic { color: #dc2626; margin-top: 3px; stroke-width: 2.4; }
+.oks .ic { color: #0e9f7e; margin-top: 3px; stroke-width: 2.4; }
+.problema-acao { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-top: 20px; }
+.problema-acao .btn { background: var(--grad); border-color: transparent; color: #04211d; }
+.barra-cta { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 30; display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: 16px;
+  background: rgba(7, 17, 31, .92); border: 1px solid var(--vidro-linha); box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .2s, transform .2s; }
+.barra-cta.visivel { opacity: 1; transform: none; pointer-events: auto; }
+.barra-cta .btn { flex: 1; background: var(--grad); border-color: transparent; color: #04211d; min-height: 48px; }
+.whats-flutuante { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: #1f8f4e; color: #fff; }
+.whats-flutuante[hidden] { display: none; }
+.whats-flutuante .ic { width: 22px; height: 22px; }
+@media (min-width: 720px) { .barra-cta { left: auto; right: 20px; bottom: 20px; width: 380px; } }

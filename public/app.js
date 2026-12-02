@@ -149,9 +149,9 @@ function atualizarWhatsApp() {
   if (flut && link) flut.href = linkWhatsApp('Olá! Vim do site CVCerto e tenho uma dúvida.');
 }
 
-/** Botão "Dúvidas?" do WhatsApp: só aparece depois de passar o topo, para não tapar o exemplo. */
+/** Barra fixa "Criar o meu CV" + WhatsApp: só aparece depois de passar o topo, para não tapar o exemplo. */
 function ligarWhatsFlutuante() {
-  const flut = $('.whats-flutuante');
+  const flut = $('.barra-cta');
   if (!flut) return;
   const ver = () => flut.classList.toggle('visivel', window.scrollY > 500);
   window.addEventListener('scroll', ver, { passive: true });
@@ -455,6 +455,8 @@ function ligarExemplo() {
 }
 
 function desenharPrecos() {
+  const minimo = Math.min(...CONFIG.planos.map((p) => Number(p.preco)).filter((n) => n > 0));
+  if (Number.isFinite(minimo)) $$('[data-preco-min]').forEach((el) => { el.textContent = String(minimo); });
   $('#lista-precos').innerHTML = CONFIG.planos.map((p) => `
     <div class="preco ${p.id === 'cv2' ? 'destaque' : ''}">
       ${p.id === 'cv2' ? '<span class="selo">Recomendado</span>' : ''}
