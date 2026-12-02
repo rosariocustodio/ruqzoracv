@@ -106,7 +106,7 @@ function areaDoCargo(cargo, R) {
 /** Modelo de CV que combina com a área profissional escolhida. */
 export function modeloRecomendado(R) {
   // modelos validados da Curriculum Certo, cada um para a área indicada pelo dono
-  const mapa = { administracao: 'petroleo', financas: 'azul', vendas: 'terracota', hotelaria: 'terracota', educacao_saude: 'ardosia', logistica: 'moderno', tecnico: 'moderno', informatica: 'minimalista' };
+  const mapa = { administracao: 'petroleo', financas: 'azul', vendas: 'terracota', hotelaria: 'terracota', educacao_saude: 'ardosia', logistica: 'telha', tecnico: 'telha', informatica: 'verdeagua' };
   return mapa[R?.area] || 'azul';
 }
 
@@ -116,16 +116,17 @@ export function modeloRecomendado(R) {
  */
 const PREFERENCIA_POR_AREA = {
   // azul = Azul Executivo · petroleo = Petróleo e Cobre · ardosia = Ardósia com Oval · terracota = Terracota
-  administracao: ['petroleo', 'azul', 'executivo', 'terracota', 'elegante'],
-  financas: ['azul', 'petroleo', 'executivo', 'classico', 'elegante'],
-  vendas: ['terracota', 'moderno', 'azul', 'petroleo', 'elegante'],
-  hotelaria: ['terracota', 'moderno', 'petroleo', 'azul', 'ardosia'],
-  educacao_saude: ['ardosia', 'classico', 'elegante', 'azul', 'petroleo'],
-  logistica: ['moderno', 'azul', 'terracota', 'executivo', 'petroleo'],
-  tecnico: ['moderno', 'azul', 'executivo', 'terracota', 'petroleo'],
-  informatica: ['minimalista', 'moderno', 'azul', 'petroleo', 'executivo'],
+  // carvao = Carvão com Círculo · telha = Telha e Linho · verdeagua = Círculo Verde-Água
+  administracao: ['petroleo', 'carvao', 'azul', 'executivo', 'terracota'],
+  financas: ['azul', 'carvao', 'petroleo', 'executivo', 'classico'],
+  vendas: ['terracota', 'verdeagua', 'moderno', 'azul', 'petroleo'],
+  hotelaria: ['terracota', 'verdeagua', 'moderno', 'petroleo', 'azul'],
+  educacao_saude: ['ardosia', 'carvao', 'classico', 'azul', 'petroleo'],
+  logistica: ['telha', 'moderno', 'azul', 'terracota', 'executivo'],
+  tecnico: ['telha', 'moderno', 'azul', 'executivo', 'terracota'],
+  informatica: ['verdeagua', 'minimalista', 'moderno', 'azul', 'carvao'],
 };
-const PREFERENCIA_GERAL = ['azul', 'moderno', 'petroleo', 'terracota', 'ardosia', 'executivo', 'elegante', 'minimalista', 'classico'];
+const PREFERENCIA_GERAL = ['azul', 'carvao', 'petroleo', 'terracota', 'verdeagua', 'telha', 'ardosia', 'moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
 export const MAX_ESTILOS = 5;
 export function modelosParaEscolher(R) {
   const existentes = new Set(MODELOS.map((m) => m.id));

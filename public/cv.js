@@ -465,11 +465,198 @@ function modeloTerracota(cv, cor) {
   </div>`;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Modelos 19, 15 e 13 da Curriculum Certo (reproduzidos das imagens do dono, com as mesmas
+// proporções e cores). Cada um tem versão SEM foto e carta a combinar.
+// ---------------------------------------------------------------------------------------------
+
+/** Referências numa só linha ("Dr. Hélio Massango, Administrador, Grupo Savana · +258 …"), como nos modelos 19, 15 e 13. */
+function blocoReferenciasLinha(cv, titulo = 'Referências') {
+  const refs = (cv.referencias || []).filter((r) => tem(r.nome));
+  if (refs.length) {
+    return `<h2 class="cv-h">${titulo}</h2>` + refs.map((r) => `<div class="cv-q cv-ref-linha">${[r.nome, r.cargo, r.empresa].filter(tem).map(esc).join(', ')}${tem(r.contacto) ? ` · ${valorContacto(r.contacto)}` : ''}</div>`).join('');
+  }
+  return cv.referenciasDisponiveis ? `<h2 class="cv-h">${titulo}</h2><div class="cv-q"><p>Disponíveis mediante solicitação.</p></div>` : '';
+}
+
+/** Linha do tempo (Carvão com Círculo): "(2013 – 2017)" · TÍTULO · instituição, com traço e pontos. */
+function caLinhaTempo(titulo, itens) {
+  return itens.length ? `<h2 class="cv-h">${titulo}</h2>${itens.map((x) => `
+    <div class="cv-q cv-item ca-tempo">
+      ${x.periodo ? `<div class="ca-periodo">(${x.periodo})</div>` : ''}
+      <div class="ca-cargo">${esc(x.titulo)}</div>
+      ${x.sub ? `<div class="cv-sub">${x.sub}</div>` : ''}
+      ${x.tarefas?.length ? `<ul>${x.tarefas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    </div>`).join('')}` : '';
+}
+const itensFormacao = (cv) => (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao))
+  .map((f) => ({ periodo: periodo(f.inicio, f.fim), titulo: f.curso || f.instituicao, sub: tem(f.curso) ? esc(f.instituicao) : '', tarefas: [] }));
+const itensExperiencia = (cv) => (cv.experiencias || []).filter((e) => tem(e.cargo) || tem(e.empresa))
+  .map((e) => ({ periodo: periodo(e.inicio, e.fim), titulo: e.cargo || e.empresa, sub: [tem(e.cargo) ? e.empresa : '', e.local].filter(tem).map(esc).join(' — '), tarefas: (e.tarefas || []).filter(tem) }));
+const itensExtras = (cv) => (cv.extras || []).filter((x) => tem(x.titulo)).map((x) => ({ periodo: esc(x.ano), titulo: x.titulo, sub: esc(x.entidade), tarefas: [] }));
+
+function caLado(cv) {
+  const p = cv.pessoal || {};
+  return `
+      ${tem(cv.perfil) ? `<h3 class="cv-h">Perfil profissional</h3><div class="cv-q ca-perfil">${esc(cv.perfil)}</div>` : ''}
+      ${contactosSimples(p)}
+      ${dadosSimples(p)}
+      ${listaSimples('Competências', (cv.competencias || []).filter(tem))}
+      ${idiomasComNivel(cv)}`;
+}
+function caTopo(p) {
+  const [nome1, nome2] = partirNome(p.nome);
+  return `<header class="cv-q ca-topo"><h1><b>${esc(nome1)}</b><span>${esc(nome2)}</span></h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}</header>`;
+}
+
+// Modelo 19 — Carvão com Círculo: coluna escura com foto circular grande a sair por cima;
+// nome com o apelido fino; formação e experiência numa linha do tempo. (Secretariado e assessoria)
+function modeloCarvao(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const lado = coresModelo(cor, '#313439', (x) => x);
+  return `
+  <div class="cv cv-carvao ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${lado}">
+    <div class="ca-fundo"></div>
+    ${foto ? `<img class="ca-foto" src="${foto}" alt="">` : ''}
+    <aside class="cv-coluna ca-lado">${caLado(cv)}</aside>
+    <div class="cv-coluna ca-principal">
+      ${caTopo(p)}
+      ${caLinhaTempo('Formação Académica', itensFormacao(cv))}
+      ${caLinhaTempo('Experiência Profissional', itensExperiencia(cv))}
+      ${caLinhaTempo('Cursos e Certificações', itensExtras(cv))}
+      ${blocoReferenciasLinha(cv)}
+    </div>
+  </div>`;
+}
+
+function tlLado(cv) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  return `
+      ${foto ? `<div class="cv-q tl-foto-cel"><img class="tl-foto" src="${foto}" alt=""></div>` : ''}
+      ${contactosSimples(p)}
+      ${formacaoLateral(cv, 'tl-form')}
+      ${listaSimples('Competências', (cv.competencias || []).filter(tem))}
+      ${idiomasComNivel(cv)}
+      ${dadosSimples(p)}`;
+}
+function tlTopo(p) {
+  const [nome1, nome2] = partirNome(p.nome);
+  return `<header class="cv-q tl-topo"><h1>${esc(nome1)}${nome2 ? `<br>${esc(nome2)}` : ''}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}</header>`;
+}
+
+// Modelo 15 — Telha e Linho: barra lateral linho com foto retangular e faixas de título cor de
+// telha; datas à esquerda de uma linha vertical. (Ofícios, indústria e áreas técnicas)
+function modeloTelha(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const acento = coresModelo(cor, '#88431c', (x) => x);
+  const exps = (cv.experiencias || []).filter((e) => tem(e.cargo) || tem(e.empresa));
+  return `
+  <div class="cv cv-telha ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${acento}">
+    <aside class="cv-coluna tl-lado">${tlLado(cv)}</aside>
+    <div class="cv-coluna tl-principal">
+      ${tlTopo(p)}
+      ${blocoPerfil(cv)}
+      ${exps.length ? `<h2 class="cv-h">Experiência profissional</h2>${exps.map((e) => `
+      <div class="cv-q cv-item tl-exp">
+        <div class="tl-quando">${[e.inicio, e.fim].filter(tem).map(esc).join(' –<br>')}</div>
+        <div class="tl-oque"><strong>${esc(e.cargo || e.empresa)}</strong>${tem(e.cargo) && tem(e.empresa) ? `<div class="cv-sub">${esc(e.empresa)}</div>` : ''}
+        ${(e.tarefas || []).filter(tem).length ? `<ul>${e.tarefas.filter(tem).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>
+      </div>`).join('')}` : ''}
+      ${blocoExtras(cv, 'Certificações')}
+      ${blocoReferenciasLinha(cv)}
+    </div>
+  </div>`;
+}
+
+function vaLado(cv) {
+  const p = cv.pessoal || {};
+  return `
+      ${contactosSimples(p)}
+      ${formacaoLateral(cv, 'va-form')}
+      ${listaSimples('Competências', (cv.competencias || []).filter(tem))}
+      ${idiomasComNivel(cv)}
+      ${dadosSimples(p)}
+      <div class="cv-q va-reserva"></div>`;
+}
+function vaTopo(p) {
+  const [nome1, nome2] = partirNome(p.nome);
+  return `<header class="cv-q va-topo"><h1>${esc(nome1)}${nome2 ? `<br>${esc(nome2)}` : ''}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}</header>`;
+}
+const vaDecoracao = '<div class="va-forma1"></div><div class="va-forma2"></div><div class="va-onda"></div>';
+
+// Modelo 13 — Círculo Verde-Água: fundo claro, foto circular com aro verde-escuro, formas
+// geométricas no canto e onda no fundo. (Design, comunicação e áreas criativas)
+function modeloVerdeAgua(cv, cor) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const verde = coresModelo(cor, '#0f4645', (x) => x);
+  return `
+  <div class="cv cv-verdeagua ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${verde}">
+    ${vaDecoracao}
+    <aside class="cv-coluna va-lado">
+      ${foto ? `<div class="cv-q va-foto-cel"><img class="va-foto" src="${foto}" alt=""></div>` : ''}
+      ${vaLado(cv)}
+    </aside>
+    <div class="cv-coluna va-principal">
+      ${vaTopo(p)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoExtras(cv)}${blocoReferenciasLinha(cv)}
+      <div class="cv-q va-reserva"></div>
+    </div>
+  </div>`;
+}
+
+/** Corpo da carta (igual nos 3 modelos novos): data, destinatário, assunto, texto e assinatura. */
+function corpoCarta(p, c, data, classe) {
+  return `
+        ${tem(data) ? `<p class="cv-q carta-data">${esc(data)}</p>` : ''}
+        ${tem(c.empresa) ? `<p class="cv-q ${classe}-dest"><strong>Recursos Humanos</strong><br>${esc(c.empresa)}</p>` : ''}
+        ${tem(c.assunto) ? `<p class="cv-q ${classe}-assunto">Assunto: <strong>${esc(c.assunto.replace(/^assunto:\s*/i, ''))}</strong></p>` : ''}
+        ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
+        ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
+        ${tem(c.despedida) ? `<p class="cv-q carta-fim">${esc(c.despedida)}</p>` : ''}
+        <div class="cv-q carta-assinatura"><div class="carta-rubrica">${esc(p.nome)}</div><small>${[p.telefone, p.email].filter(tem).map(esc).join(' · ')}</small></div>`;
+}
+function cartaCarvao(cv, c, { cor, data }) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  return `
+  <div class="cv cv-carvao cv-carta-carvao ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${coresModelo(cor, '#313439', (x) => x)}">
+    <div class="ca-fundo"></div>
+    ${foto ? `<img class="ca-foto" src="${foto}" alt="">` : ''}
+    <aside class="cv-coluna ca-lado">${caLado(cv)}</aside>
+    <div class="cv-coluna ca-principal">${caTopo(p)}${corpoCarta(p, c, data, 'ca')}</div>
+  </div>`;
+}
+function cartaTelha(cv, c, { cor, data }) {
+  const p = cv.pessoal || {};
+  return `
+  <div class="cv cv-telha cv-carta-telha ${fotoSegura(p.foto) ? 'com-foto' : 'sem-foto'}" style="--cor:${coresModelo(cor, '#88431c', (x) => x)}">
+    <aside class="cv-coluna tl-lado">${tlLado(cv)}</aside>
+    <div class="cv-coluna tl-principal">${tlTopo(p)}${corpoCarta(p, c, data, 'tl')}</div>
+  </div>`;
+}
+function cartaVerdeAgua(cv, c, { cor, data }) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  return `
+  <div class="cv cv-verdeagua cv-carta-verdeagua ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${coresModelo(cor, '#0f4645', (x) => x)}">
+    ${vaDecoracao}
+    <aside class="cv-coluna va-lado">${foto ? `<div class="cv-q va-foto-cel"><img class="va-foto" src="${foto}" alt=""></div>` : ''}${vaLado(cv)}</aside>
+    <div class="cv-coluna va-principal">${vaTopo(p)}${corpoCarta(p, c, data, 'va')}<div class="cv-q va-reserva"></div></div>
+  </div>`;
+}
+
 export const MODELOS = [
   { id: 'azul', nome: 'Azul Executivo', descricao: 'Faixa azul-escura e barra lateral azul' },
   { id: 'petroleo', nome: 'Petróleo e Cobre', descricao: 'Barra lateral petróleo com pormenor em cobre' },
   { id: 'ardosia', nome: 'Ardósia com Oval', descricao: 'Foto oval sobre cabeçalho ardósia' },
   { id: 'terracota', nome: 'Terracota', descricao: 'Foto grande sobre a barra lateral' },
+  { id: 'carvao', nome: 'Carvão com Círculo', descricao: 'Coluna escura com foto circular grande' },
+  { id: 'telha', nome: 'Telha e Linho', descricao: 'Faixas de título cor de telha e barra lateral clara' },
+  { id: 'verdeagua', nome: 'Círculo Verde-Água', descricao: 'Foto circular com aro verde e formas nos cantos' },
   { id: 'moderno', nome: 'Moderno', descricao: 'Barra lateral colorida' },
   { id: 'executivo', nome: 'Executivo', descricao: 'Faixa de topo, duas colunas' },
   { id: 'elegante', nome: 'Elegante', descricao: 'Lateral clara à direita' },
@@ -487,6 +674,9 @@ export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
     case 'petroleo': return modeloPetroleo(cv, cor);
     case 'ardosia': return modeloArdosia(cv, cor);
     case 'terracota': return modeloTerracota(cv, cor);
+    case 'carvao': return modeloCarvao(cv, cor);
+    case 'telha': return modeloTelha(cv, cor);
+    case 'verdeagua': return modeloVerdeAgua(cv, cor);
     default: return modeloModerno(cv, cor);
   }
 }
@@ -495,6 +685,9 @@ export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '' } 
   const p = cv.pessoal || {};
   const c = carta || {};
   if (modelo === 'azul') return cartaAzul(cv, c, { cor, data });
+  if (modelo === 'carvao') return cartaCarvao(cv, c, { cor, data });
+  if (modelo === 'telha') return cartaTelha(cv, c, { cor, data });
+  if (modelo === 'verdeagua') return cartaVerdeAgua(cv, c, { cor, data });
   return `
   <div class="cv cv-carta" style="--cor:${esc(cor)}">
     <div class="cv-coluna">
