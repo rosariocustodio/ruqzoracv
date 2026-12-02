@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { lerCV, diagnosticar, analisar } from '../public/importar.js';
-import { compilarCV } from '../public/assistente.js';
+import { compilarCV, calcularFaltam, sequencia } from '../public/assistente.js';
 
 const ler = (f) => readFileSync(new URL(`./cvs/${f}`, import.meta.url), 'utf8');
 const norma = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -174,4 +174,22 @@ test('importar: níveis escritos de várias formas (12.ª, 12ª, 12a, 10.ª, 7ª
   for (const [t, n] of [['12.ª classe', '12.ª classe'], ['12ª classe', '12.ª classe'], ['12a classe', '12.ª classe'], ['10.ª classe', '10.ª classe'], ['7ª classe', '7.ª classe']]) {
     assert.equal(lerCV(`Ana Maria\nFORMAÇÃO\n${t}, Escola Primária X`).R.nivel, n, t);
   }
+});
+
+test('melhorar: só pergunta o que falta no CV (ligado aos pontos negativos)', () => {
+  const f3 = calcularFaltam(lerCV(ler('cv3-desarrumado.txt')).R);
+  for (const k of ['email', 'fortes', 'competencias', 'genero']) assert.ok(f3.ids.includes(k), `cv3 devia perguntar ${k}`);
+  for (const k of ['telefone', 'cidade', 'nivel', 'temExp']) assert.ok(!f3.ids.includes(k), `cv3 já tem ${k}: não pergunta`);
+  assert.ok(f3.ids.includes('tarefas0'), 'o trabalho sem tarefas (Clínica São José) é perguntado');
+  // um CV completo quase não tem perguntas
+  const R5 = lerCV(ler('cv5-duas-colunas.txt')).R;
+  const f5 = calcularFaltam(R5);
+  assert.ok(f5.ids.length <= 2, `CV completo: poucas perguntas (${f5.ids.join(', ')})`);
+  // CV sem experiência: pergunta tudo da experiência
+  const f0 = calcularFaltam(lerCV('Ana Maria Cossa\n84 123 4567\nFORMAÇÃO\n12.ª classe, Escola X, 2020').R);
+  assert.ok(f0.expTodas && f0.ids.includes('temExp'));
+  // todas as perguntas pedidas existem na sequência (nada fica perdido)
+  const R3 = lerCV(ler('cv3-desarrumado.txt')).R;
+  const chaves = sequencia(R3).map((p) => `${p.id}${p.i ?? ''}`);
+  for (const k of f3.ids.filter((k) => k !== 'curso')) assert.ok(chaves.includes(k), `${k} está na sequência`);
 });

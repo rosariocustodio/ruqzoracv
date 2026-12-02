@@ -333,6 +333,59 @@ export function sequencia(R) {
   return s;
 }
 
+// ---------------------------------------------------------------- "Melhorar o meu CV": só o que falta
+const IDS_EXP = ['cargo', 'empresa', 'periodo', 'tarefas', 'mais'];
+/** Grupos do ecrã "Confirma o que encontrámos" (o botão "Corrigir" de cada um percorre só estas perguntas). */
+export const GRUPOS = {
+  pessoal: { titulo: 'Dados e contactos', ids: ['nome', 'genero', 'telefone', 'email', 'cidade'] },
+  objetivo: { titulo: 'Trabalho que procuras', ids: ['area', 'objetivo'] },
+  experiencia: { titulo: 'Experiência profissional', ids: ['temExp', ...IDS_EXP] },
+  formacao: { titulo: 'Formação académica', ids: ['nivel', 'curso', 'escola', 'anoForm'] },
+  competencias: { titulo: 'Competências', ids: ['competencias', 'fortes'] },
+  idiomas: { titulo: 'Idiomas', ids: ['portugues', 'ingles', 'linguas'] },
+};
+
+/**
+ * Perguntas que faltam num CV lido (só o que NÃO está no CV, ligado aos pontos negativos da análise).
+ * Devolve { ids: ['email', 'tarefas1', …], expTodas } — com expTodas, todas as perguntas de experiência.
+ */
+export function calcularFaltam(R) {
+  const ids = [];
+  if (!R.genero) ids.push('genero'); // para escrever bem os cargos e as frases (masculino / feminino)
+  if (!R.area) ids.push('area');
+  if (!R.objetivo) ids.push('objetivo');
+  for (const k of ['telefone', 'email', 'cidade']) if (!R[k]) ids.push(k);
+  if (!R.nivel) ids.push('nivel', 'curso', 'escola', 'anoForm');
+  else {
+    if (!R.escola) ids.push('escola');
+    if (!R.anoForm) ids.push('anoForm');
+  }
+  const exps = R.temExp === 'Sim' ? experiencias(R) : [];
+  let expTodas = false;
+  if (!exps.length) { ids.push('temExp'); expTodas = true; }
+  else exps.forEach((e, i) => { if (!e.inicio) ids.push(`periodo${i}`); if (!e.tarefas?.length) ids.push(`tarefas${i}`); });
+  if (!R.perfilImportado) ids.push('fortes'); // com os pontos fortes (e o resto) escrevemos o perfil
+  if ((R.competencias || []).length < 3) ids.push('competencias');
+  if (!R.portugues && !R.ingles && !(R.linguas || []).length) ids.push('portugues', 'ingles');
+  return { ids, expTodas };
+}
+
+/** O problema da análise que cada pergunta resolve (mostrado por cima da pergunta). */
+function problemaDe(passo, R) {
+  const e = (R.exps || [])[passo.i] || {};
+  return {
+    genero: 'Para escrever bem o teu CV',
+    area: 'Falta o trabalho que procuras', objetivo: 'Falta o trabalho que procuras',
+    telefone: 'Sem número de telefone', email: 'Sem e-mail (muitas empresas pedem)', cidade: 'Sem cidade',
+    nivel: 'Sem formação académica', curso: 'Sem formação académica', escola: 'Falta o nome da escola', anoForm: 'Falta o ano de conclusão',
+    temExp: 'Sem experiência profissional', cargo: 'Sem experiência profissional', empresa: 'Sem experiência profissional', mais: 'Sem experiência profissional',
+    periodo: `Faltam as datas${e.empresa ? ` do trabalho na ${e.empresa}` : ' deste trabalho'}`,
+    tarefas: `Falta o que fazias${e.empresa ? ` na ${e.empresa}` : ' neste trabalho'}`,
+    fortes: 'Sem perfil profissional: escrevemos um com as tuas respostas',
+    competencias: 'Poucas competências', portugues: 'Sem idiomas', ingles: 'Sem idiomas', linguas: 'Sem idiomas',
+  }[passo.id] || '';
+}
+
 // ---------------------------------------------------------------- respostas → CV
 const minuscula = (t) => (t && !/^[A-ZÀ-Ý]{2}/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
 function juntar(lista) {
@@ -430,7 +483,16 @@ export function criarAssistente(ctx) {
   let mostrarOutro = false;
 
   const A = () => ctx.estado().assist;
-  const lista = () => sequencia(A().R);
+  const melhorar = () => A()?.modo === 'melhorar';
+  /** No modo "melhorar": só as perguntas do que falta, ou só as de uma parte que a pessoa quer corrigir. */
+  const lista = () => {
+    const s = sequencia(A().R);
+    if (!melhorar()) return s;
+    const fim = s[s.length - 1];
+    if (A().etapa === 'corrigir') return [...s.filter((p) => GRUPOS[A().corrigir]?.ids.includes(p.id)), fim];
+    const f = A().faltam || { ids: [] };
+    return [...s.filter((p) => p.id !== 'final' && (f.ids.includes(`${p.id}${p.i ?? ''}`) || (f.expTodas && (p.id === 'temExp' || IDS_EXP.includes(p.id))))), fim];
+  };
   const atual = () => {
     const s = lista();
     A().pos = Math.min(Math.max(0, A().pos | 0), s.length - 1);
@@ -450,6 +512,15 @@ export function criarAssistente(ctx) {
     A().pos = Math.min(idx + 1, s.length - 1);
     mostrarOutro = false;
     if (passo.id === 'nome') ctx.evento?.('inicio_perguntas');
+    if (melhorar() && passo.id === 'fortes') A().R._perfilRespondido = true;
+    if (melhorar() && A().etapa === 'corrigir' && s[A().pos].id === 'final') {
+      // terminou de corrigir uma parte: volta ao resumo
+      A().etapa = 'confirmar';
+      A().pos = 0;
+      ctx.guardar();
+      desenhar();
+      return caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     if (s[A().pos].id === 'final' && passo.id !== 'final') {
       A().fase = 'pronto';
       ctx.evento?.('fim_perguntas');
@@ -468,6 +539,7 @@ export function criarAssistente(ctx) {
 
   function voltar() {
     A().fase = null;
+    if (melhorar() && A().etapa !== 'confirmar' && A().pos <= 0) { A().etapa = 'confirmar'; ctx.guardar(); return desenhar(); }
     A().pos = Math.max(0, A().pos - 1);
     mostrarOutro = false;
     ctx.guardar();
@@ -554,13 +626,46 @@ export function criarAssistente(ctx) {
   let temporizadores = [];
   let indiceSlide = 0;
 
+  // 0) Modo "melhorar": o que lemos no CV, numa só página, para confirmar de uma vez.
+  function htmlConfirmar() {
+    const R = A().R;
+    const v = (t) => (t ? esc(t) : '<em class="falta">Em falta</em>');
+    const exps = R.temExp === 'Sim' ? experiencias(R) : [];
+    const blocos = {
+      pessoal: [R.nome, R.telefone, R.email, R.cidade].map(v).join('<br>'),
+      objetivo: v(R.objetivo),
+      experiencia: exps.length ? exps.map((e) => `${esc(e.cargo || '')}${e.empresa ? ` · ${esc(e.empresa)}` : ''}${e.inicio ? ` <small>(${esc(e.inicio)} – ${esc(e.atual === 'Sim' ? 'Atual' : e.fim || '?')})</small>` : ''}`).join('<br>') : v(''),
+      formacao: R.nivel ? [esc(NIVEIS[R.nivel]?.texto?.(R.curso) || R.nivel), R.escola ? esc(R.escola) : '', R.anoForm ? esc(R.anoForm) : ''].filter(Boolean).join('<br>') : v(''),
+      competencias: (R.competencias || []).length ? esc(R.competencias.join(', ')) : v(''),
+      idiomas: [R.portugues ? `Português (${R.portugues})` : '', R.ingles && R.ingles !== 'Não falo' ? `Inglês (${R.ingles})` : '', ...(R.linguas || [])].filter(Boolean).map(esc).join(', ') || v(''),
+    };
+    const n = lista().length - 1;
+    return `
+      <div class="assist-fim confirmar">
+        <p class="sobretitulo">Melhorar o meu CV · passo 1 de 2</p>
+        <h2>Confirma o que encontrámos no teu CV</h2>
+        <p class="assist-ajuda">Lemos o teu CV e organizámos tudo. Se algo estiver errado, carrega em «Corrigir».</p>
+        <div class="encontrado">
+          ${Object.entries(GRUPOS).map(([id, g]) => `
+          <div class="enc-bloco"><div class="enc-cabeca"><strong>${esc(g.titulo)}</strong><button class="ligacao" data-corrigir="${id}">Corrigir</button></div><div class="enc-valor">${blocos[id]}</div></div>`).join('')}
+        </div>
+        <button class="btn btn-grande btn-bloco btn-revelar" data-tudo-certo>${ic('check')}Está tudo certo</button>
+        <p class="nota-seguinte">${n > 0 ? `A seguir: ${n === 1 ? '1 pergunta rápida' : `${n} perguntas rápidas`} para completar o que falta.` : 'Não falta nada: a seguir vês o teu CV nos modelos.'}</p>
+        <div class="assist-nav"><button class="btn btn-suave btn-peq" data-inicio-melhorar>${ic('voltar')}Voltar à nota</button></div>
+      </div>`;
+  }
+
   // 1) Conclusão: resumo do que foi montado + botão para ver.
   function htmlPronto() {
     const nome = primeiroNome();
+    const nota = melhorar() ? ctx.notaAtual?.() : null;
+    const subiu = nota && A().notaInicial != null ? `
+        <div class="nota-subiu"><span>A nota do teu CV</span><strong><s class="nota-de">${A().notaInicial}</s> ${ic('seta')} <b class="nota-para">${nota.nota}</b><small>/100</small></strong>
+        ${nota.escritaPorMelhorar ? '<p>Os pontos de escrita (verbos de ação, frases curtas) são melhorados pela IA depois de desbloqueares o CV.</p>' : ''}</div>` : '';
     return `
       <div class="assist-fim pronto">
         <div class="assist-fim-icone grande">${ic('check')}</div>
-        <h2>${nome ? `${nome}, o teu CV está pronto!` : 'O teu CV está pronto!'}</h2>
+        <h2>${nome ? `${nome}, o teu CV está pronto!` : 'O teu CV está pronto!'}</h2>${subiu}
         <p>Montámos o teu CV com tudo o que respondeste:</p>
         <ul class="resumo">${resumoCV(A().R).map((l) => `<li>${ic('check')}<span>${esc(l)}</span></li>`).join('')}</ul>
         <p class="pronto-convite">Podes carregar no botão abaixo para o ver.</p>
@@ -698,6 +803,11 @@ export function criarAssistente(ctx) {
     if (novaCaixa) caixa = novaCaixa;
     if (!caixa) return;
     const R = A().R;
+    if (melhorar() && A().etapa === 'confirmar') {
+      temporizadores.forEach(clearTimeout);
+      caixa.innerHTML = htmlConfirmar();
+      return;
+    }
     const { passo, total } = atual();
     const def = P[passo.id];
     if (def.tipo === 'fim') {
@@ -768,19 +878,27 @@ export function criarAssistente(ctx) {
     const valorAtual = def.get?.(R, passo.i);
     const temValor = Array.isArray(valorAtual) ? valorAtual.length > 0 : def.tipo === 'periodo' ? Boolean(valorAtual?.inicio) : Boolean(valorAtual);
     const doCV = (R._import || []).includes(chave) && temValor;
-    const introImport = A().pos === 0 && (R._import || []).length > 0
+    const introImport = !melhorar() && A().pos === 0 && (R._import || []).length > 0
       ? 'Lemos o teu CV e já preenchemos as respostas. Em cada pergunta, carrega em «Está certo» ou corrige.' : '';
-    caixa.innerHTML = `
-      <div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>Parte ${iSec + 1} de ${ordem.length}</span></div>
+    const emMelhorar = melhorar() && A().etapa === 'perguntas';
+    const nota = emMelhorar ? ctx.notaAtual?.() : null;
+    const faltamN = lista().length - 1 - A().pos;
+    const topo = emMelhorar
+      ? `<div class="assist-topo"><span class="seccao-nome">Melhorar o meu CV</span><span>${faltamN === 1 ? 'Última pergunta' : `Faltam ${faltamN} perguntas`}</span></div>
+      <div class="assist-barra"><i style="width:${Math.max(8, Math.round((A().pos / Math.max(1, lista().length - 1)) * 100))}%"></i></div>
+      <div class="melhorar-info">${problemaDe(passo, R) ? `<span class="resolve">${ic('alerta')}${esc(problemaDe(passo, R))}</span>` : '<span></span>'}${nota ? `<span class="nota-viva">Nota: <b>${nota.nota}</b>/100</span>` : ''}</div>`
+      : `<div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>Parte ${iSec + 1} de ${ordem.length}</span></div>
       <div class="assist-barra"><i style="width:${pct}%"></i></div>
-      ${introImport || incentivo ? `<p class="incentivo">${ic('check')}<span>${introImport || incentivo}</span></p>` : ''}
+      ${introImport || incentivo ? `<p class="incentivo">${ic('check')}<span>${introImport || incentivo}</span></p>` : ''}`;
+    caixa.innerHTML = `
+      ${topo}
       ${doCV ? `<div class="do-cv">${ic('ficheiro')}<div><small>Encontrado no teu CV</small><strong>${esc(resumoValor(def, valorAtual))}</strong></div></div>` : ''}
       <h2 class="assist-pergunta">${esc(def.pergunta(R, passo.i))}</h2>
       ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
       ${doCV ? `<button class="btn btn-grande btn-bloco btn-confirmar" data-confirmar>${ic('check')}Está certo</button>` : ''}
       ${corpo}
       <div class="assist-nav">
-        ${A().pos > 0 ? `<button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar</button>` : `<button class="btn btn-suave btn-peq" data-inicio>${ic('voltar')}Início</button>`}
+        ${A().pos > 0 || melhorar() ? `<button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar</button>` : `<button class="btn btn-suave btn-peq" data-inicio>${ic('voltar')}Início</button>`}
         ${def.saltar ? `<button class="btn btn-suave btn-peq" data-saltar>${esc(def.saltar)}${ic('seta')}</button>` : ''}
       </div>
       <p class="assist-manual"><button class="ligacao" data-fim="editar">Prefiro preencher o formulário completo</button></p>`;
@@ -798,6 +916,24 @@ export function criarAssistente(ctx) {
     const { passo } = atual();
     const def = P[passo.id];
     const R = A().R;
+    if (b.hasAttribute('data-tudo-certo')) {
+      A().etapa = 'perguntas';
+      A().pos = 0;
+      if (lista().length <= 1) A().fase = 'pronto'; // não falta nada: vai direto ao fim
+      ctx.guardar();
+      try { history.pushState({ cvcerto: 'pergunta' }, '', location.hash || '#criar'); } catch { /* sem histórico */ }
+      desenhar();
+      return caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (b.dataset.corrigir) {
+      A().etapa = 'corrigir';
+      A().corrigir = b.dataset.corrigir;
+      A().pos = 0;
+      ctx.guardar();
+      desenhar();
+      return caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (b.hasAttribute('data-inicio-melhorar')) { location.hash = '#melhorar'; return; }
     if (b.dataset.escolha !== undefined) return aplicar(b.dataset.escolha);
     if (b.hasAttribute('data-outro')) { mostrarOutro = true; return desenhar(); }
     if (b.hasAttribute('data-continuar-texto')) {
@@ -915,10 +1051,12 @@ export function criarAssistente(ctx) {
     el.addEventListener('keydown', (ev) => { if (ativo()) aoTeclar(ev); });
   }
   const ativo = () => Boolean(A()?.ativo) && caixa?.isConnected && caixa.querySelector('.assist-barra, .assist-fim, .montar');
+  // (o ecrã "Confirma o que encontrámos" usa .assist-fim, por isso também conta como ativo)
 
   /** Botão "voltar" do telemóvel: volta uma pergunta (só se já estávamos nas perguntas). */
   function aoVoltarNoTelemovel() {
-    if (!A()?.ativo || !caixa?.isConnected || A().pos <= 0) return false;
+    if (!A()?.ativo || !caixa?.isConnected) return false;
+    if (A().pos <= 0 && !(melhorar() && A().etapa !== 'confirmar')) return false;
     voltar();
     return true;
   }

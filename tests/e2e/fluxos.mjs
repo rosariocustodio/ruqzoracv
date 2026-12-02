@@ -439,21 +439,41 @@ try {
     await q.screenshot({ path: `${PASTA}/5-diagnostico.png`, fullPage: true });
   });
 
-  await passo('melhorar: o código organiza o CV sem IA; a pessoa confirma com "Está certo"', async () => {
-    await q.click('[data-organizar]');
+  await passo('melhorar: "Melhorar o meu CV" → confirma o que foi lido → só as perguntas do que falta → a nota sobe', async () => {
+    // o botão aparece logo a seguir à nota
+    const btn = await q.$('.analise .btn-melhorar');
+    assert.ok(btn && (await btn.isVisible()), 'botão "Melhorar o meu CV" logo a seguir à nota');
+    const notaAntes = Number(await q.textContent('.mostrador.principal .analise-nota'));
+    await btn.click();
+    // 1) um só ecrã com tudo o que foi lido
+    await q.waitForSelector('.confirmar >> text=Confirma o que encontrámos');
+    const resumo = await q.textContent('.encontrado');
+    assert.match(resumo, /Ana Lúcia Macamo/);
+    assert.match(resumo, /anamacamo@gmail\.com/);
+    assert.match(resumo, /Assistente Administrativa · Banco Exemplo/);
+    await q.screenshot({ path: `${PASTA}/5b-confirmar.png`, fullPage: true });
+    // "Corrigir" uma parte: percorre só essas perguntas (já preenchidas) e volta ao resumo
+    await q.click('[data-corrigir="pessoal"]');
     await q.waitForSelector('.assist-pergunta');
-    // 1.ª pergunta já preenchida com o nome lido do CV
     assert.equal(await q.inputValue('#assist-texto'), 'Ana Lúcia Macamo');
-    assert.ok(await q.isVisible('.do-cv'), 'mostra "Encontrado no teu CV"');
-    await q.screenshot({ path: `${PASTA}/5b-organizado.png` });
-    // percorre as perguntas: confirma o que veio do CV e responde ao resto
-    let confirmacoes = 0;
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 12 && !(await q.$('.confirmar')); i++) {
+      if (await q.$('[data-confirmar]')) await q.click('[data-confirmar]');
+      else if (await q.$('[data-escolha]')) await q.click('[data-escolha] >> nth=1'); // género: Feminino
+      else throw new Error('pergunta inesperada ao corrigir: ' + await q.textContent('.assist-pergunta'));
+    }
+    await q.waitForSelector('.confirmar');
+    // 2) só as perguntas do que falta, cada uma com o problema que resolve e a nota
+    await q.click('[data-tudo-certo]');
+    let perguntas = 0;
+    const notas = [];
+    for (let i = 0; i < 30; i++) {
       if (await q.$('[data-fim="revelar"]')) break;
-      if (await q.$('[data-confirmar]')) { await q.click('[data-confirmar]'); confirmacoes++; continue; }
+      perguntas++;
+      assert.ok(await q.isVisible('.nota-viva'), 'mostra a nota enquanto responde');
+      notas.push(Number(await q.textContent('.nota-viva b')));
       if (await q.$('#periodo-inicio')) { await q.selectOption('#periodo-inicio', '2019'); await q.selectOption('#periodo-fim', 'Atual'); await q.click('[data-continuar-periodo]'); continue; }
       if (await q.$('[data-continuar-multi]')) {
-        if (await q.$('[data-continuar-multi][disabled]')) await q.click('[data-alternar] >> nth=0');
+        for (let k = 0; k < 3; k++) await q.click(`[data-alternar]:not(.ativa) >> nth=0`).catch(() => {});
         await q.click('[data-continuar-multi]'); continue;
       }
       if (await q.$('[data-escolha]')) { await q.click('[data-escolha] >> nth=0'); continue; }
@@ -461,7 +481,14 @@ try {
       if (await q.$('#assist-texto')) { await q.fill('#assist-texto', 'Teste'); await q.click('[data-continuar-texto]'); continue; }
       throw new Error('pergunta sem resposta possível: ' + await q.textContent('.assist-pergunta'));
     }
-    assert.ok(confirmacoes >= 10, `muitas respostas vieram do CV (${confirmacoes} confirmadas)`);
+    assert.ok(perguntas >= 1 && perguntas <= 8, `só as perguntas do que falta (${perguntas}), não 15+`);
+    // 3) a nota subiu (pelas mesmas regras) e nunca desce
+    const de = Number(await q.textContent('.nota-subiu .nota-de'));
+    const para = Number(await q.textContent('.nota-subiu .nota-para'));
+    assert.equal(de, notaAntes, 'parte da nota da análise');
+    assert.ok(para >= de, `a nota não pode descer (${de} → ${para})`);
+    assert.ok(notas.every((n, i) => i === 0 || n >= notas[i - 1]), `nota sempre a subir: ${notas.join(' → ')}`);
+    await q.screenshot({ path: `${PASTA}/5c-nota-subiu.png`, fullPage: true });
     // o CV montado tem os dados do CV antigo (e nada inventado)
     const cv = await q.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv);
     assert.equal(cv.pessoal.email, 'anamacamo@gmail.com');
@@ -469,6 +496,7 @@ try {
     assert.deepEqual(cv.experiencias[0].tarefas, ['Atendi clientes ao balcão e por telefone', 'Organizei o arquivo físico e digital', 'Redigi cartas e ofícios']);
     assert.match(cv.perfil, /^Assistente administrativa organizada/, 'perfil com as palavras da própria pessoa');
     assert.ok(cv.formacao.some((f) => /12\.ª classe/.test(f.curso)), 'a 2.ª formação não se perdeu');
+    assert.match(cv.pessoal.titulo, /Assistente Administrativa/, 'no feminino (corrigido para Feminino)');
     await q.click('[data-fim="revelar"]');
     await q.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 });
     assert.equal(await q.textContent('#carrossel .slide-topo strong'), 'Petróleo e Cobre', 'administração → Petróleo e Cobre');

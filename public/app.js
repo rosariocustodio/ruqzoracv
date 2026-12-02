@@ -1,7 +1,7 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
-import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia } from './assistente.js';
+import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar } from './importar.js';
 
@@ -705,6 +705,14 @@ const assistente = criarAssistente({
     E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
   },
   evento: registarEvento,
+  /** Nota do CV com as respostas dadas até agora (mesmas regras da análise; já organizado num modelo). */
+  notaAtual() {
+    const R = { ...E.assist.R };
+    if (R._perfilRespondido && !R.perfilImportado) R.perfilImportado = compilarCV(R).perfil;
+    const a = analisar(E.texto || '', R, { depois: true });
+    const escrita = a.categorias.find((c) => c.id === 'escrita');
+    return { nota: a.nota, escritaPorMelhorar: Boolean(escrita && escrita.pct < 100) };
+  },
   prepararCV() {
     E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
     if (!E.modeloEscolhido) E.modelo = modeloRecomendado(E.assist.R);
@@ -1022,6 +1030,7 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
         <div><h2>A nota do teu CV</h2><p>${esc(antes.resumo)}</p>
           <p class="analise-conta">${antes.verificacoes} verificações · <strong>${antes.problemas} ${antes.problemas === 1 ? 'ponto a melhorar' : 'pontos a melhorar'}</strong></p></div>
       </div>
+      <button class="btn btn-grande btn-bloco btn-melhorar" data-organizar>${ic('ia')}Melhorar o meu CV${ic('seta')}</button>
       ${htmlDores(antes)}
       <div class="categorias">${categorias}</div>
       <h3 class="ad-titulo">Antes e depois</h3>
@@ -1036,9 +1045,10 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
       <p class="nota mesma-nota">${ic('info')}A nota é calculada por regras fixas: o mesmo CV tem sempre a mesma nota.</p>
       <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas, e depois do pagamento a IA melhora a escrita.</p>
     </div>
-    <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirma cada resposta com um toque e completa o que falta.</p>
+    <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirmas o que encontrámos e respondes só ao que falta.</p>
+    <div class="barra-melhorar"><button class="btn" data-organizar>${ic('ia')}Melhorar o meu CV</button></div>
     <div class="navegacao" style="flex-direction:column">
-      <button class="btn btn-grande" data-organizar>Organizar o meu CV${ic('seta')}</button>
+      <button class="btn btn-grande" data-organizar>Melhorar o meu CV${ic('seta')}</button>
       <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
     </div>`;
   // "depois": o mesmo conteúdo, já organizado no modelo recomendado (imagem com marca de água)
@@ -1122,8 +1132,9 @@ async function pedirDiagnostico() {
 
 /** Leva o CV lido para as perguntas, já preenchidas: a pessoa confirma ("Está certo ✓") ou corrige. */
 function organizarImportado() {
-  const R = E.importado || lerCV(E.texto || '').R;
-  E.assist = { R: { ...respostasNovas(), ...R }, pos: 0, ativo: true, fase: null };
+  const R = { ...respostasNovas(), ...(E.importado || lerCV(E.texto || '').R) };
+  // Modo "melhorar": 1) confirmar o que foi lido, 2) só as perguntas do que falta, 3) os modelos.
+  E.assist = { R, pos: 0, ativo: true, fase: null, modo: 'melhorar', etapa: 'confirmar', faltam: calcularFaltam(R), notaInicial: E.diagnostico?.antes?.nota ?? analisar(E.texto || '', R).nota };
   E.cv = compilarCV(E.assist.R, E.cv.pessoal.foto);
   E.origem = 'criar';
   E.modeloEscolhido = false;
