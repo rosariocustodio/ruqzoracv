@@ -306,8 +306,8 @@ function azLado(cv) {
     ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q az-contactos">${contactos(p).map(([, v]) => `<div>${valorContacto(v)}</div>`).join('')}</div>` : ''}
     ${blocoDadosLateral(p)}
     ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
-    ${forms.length ? `<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
-      <div class="cv-q az-form"><div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>${tem(f.instituicao) ? `<div class="az-inst">${esc(f.instituicao)}</div>` : ''}</div>`).join('')}` : ''}
+    ${forms.length ? marcarTroca(`<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
+      <div class="cv-q az-form"><div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>${tem(f.instituicao) ? `<div class="az-inst">${esc(f.instituicao)}</div>` : ''}</div>`).join('')}`, 'lado') : ''}
     ${idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}`;
 }
 
@@ -320,7 +320,7 @@ function modeloAzul(cv, cor) {
     ${azTopo(p)}
     <div class="az-corpo">
       <aside class="cv-coluna az-lado">${azLado(cv)}</aside>
-      <div class="cv-coluna az-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}</div>
+      <div class="cv-coluna az-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${formacaoTroca(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}</div>
     </div>
   </div>`;
 }
@@ -361,10 +361,19 @@ function listaSimples(titulo, itens, classe = 'cv-comp') {
   return itens.length ? `<h3 class="cv-h">${titulo}</h3>${itens.map((c) => `<div class="cv-q ${classe}">${esc(c)}</div>`).join('')}` : '';
 }
 
+/**
+ * Formação que pode mudar de coluna: nos modelos com barra lateral, a formação está na barra, mas o CV
+ * leva também uma cópia escondida para a coluna principal. `paginar()` mede as duas colunas e fica com
+ * a versão que as deixa mais equilibradas (CV com pouca experiência → formação na coluna principal, sem
+ * meia folha vazia); a outra é apagada. O conteúdo é o mesmo, só muda de sítio.
+ */
+const marcarTroca = (html, onde) => html.replace(/<(h[23]|div)( class=")/g, `<$1 data-troca="${onde}"${onde === 'principal' ? ' hidden' : ''}$2`);
+const formacaoTroca = (cv) => marcarTroca(blocoFormacao(cv), 'principal');
+
 function formacaoLateral(cv, classe) {
   const forms = (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao));
-  return forms.length ? `<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
-    <div class="cv-q ${classe}"><div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>${tem(f.instituicao) ? `<div class="lt-inst">${esc(f.instituicao)}</div>` : ''}</div>`).join('')}` : '';
+  return forms.length ? marcarTroca(`<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
+    <div class="cv-q ${classe}"><div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>${tem(f.instituicao) ? `<div class="lt-inst">${esc(f.instituicao)}</div>` : ''}</div>`).join('')}`, 'lado') : '';
 }
 
 function idiomasComNivel(cv) {
@@ -408,7 +417,7 @@ function modeloPetroleo(cv, cor) {
         ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
         <i class="pe-traco"></i>
       </header>
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${formacaoTroca(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
   </div>`;
 }
@@ -565,6 +574,7 @@ function modeloTelha(cv, cor) {
         <div class="tl-oque"><strong>${esc(e.cargo || e.empresa)}</strong>${tem(e.cargo) && tem(e.empresa) ? `<div class="cv-sub">${esc(e.empresa)}</div>` : ''}
         ${(e.tarefas || []).filter(tem).length ? `<ul>${e.tarefas.filter(tem).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>
       </div>`).join('')}` : ''}
+      ${formacaoTroca(cv)}
       ${blocoExtras(cv, 'Certificações')}
       ${blocoReferenciasLinha(cv)}
     </div>
@@ -602,7 +612,7 @@ function modeloVerdeAgua(cv, cor) {
     </aside>
     <div class="cv-coluna va-principal">
       ${vaTopo(p)}
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoExtras(cv)}${blocoReferenciasLinha(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${formacaoTroca(cv)}${blocoExtras(cv)}${blocoReferenciasLinha(cv)}
       <div class="cv-q va-reserva"></div>
     </div>
   </div>`;
@@ -939,7 +949,35 @@ const RESPIRO_MAX_N = 1.6; // em várias páginas (para não ficar esticado)
  *  - nunca corta blocos ao meio e diz o número exato de páginas (sem página em branco).
  * Devolve { paginas, cabe }.
  */
+/** Fundo do conteúdo de uma coluna (último elemento visível). */
+function fundoColuna(col) {
+  for (let u = col.lastElementChild; u; u = u.previousElementSibling) {
+    if (!u.hidden && u.offsetHeight) return u.offsetTop + u.offsetHeight;
+  }
+  return 0;
+}
+
+/** Escolhe onde fica a formação (barra lateral ou coluna principal): a versão com as colunas mais equilibradas. */
+function equilibrarColunas(el) {
+  const lado = [...el.querySelectorAll('[data-troca="lado"]')];
+  const princ = [...el.querySelectorAll('[data-troca="principal"]')];
+  if (!lado.length || !princ.length) { princ.forEach((x) => x.remove()); return; }
+  const colLado = lado[0].closest('.cv-coluna');
+  const colPrinc = princ[0].closest('.cv-coluna');
+  medir(el, 1, 1);
+  const a1 = fundoColuna(colLado), b1 = fundoColuna(colPrinc);
+  lado.forEach((x) => { x.hidden = true; });
+  princ.forEach((x) => { x.hidden = false; });
+  medir(el, 1, 1);
+  const a2 = fundoColuna(colLado), b2 = fundoColuna(colPrinc);
+  const mudar = Math.abs(a2 - b2) < Math.abs(a1 - b1) && Math.max(a2, b2) <= Math.max(a1, b1);
+  if (mudar) lado.forEach((x) => x.remove());
+  else { princ.forEach((x) => x.remove()); lado.forEach((x) => { x.hidden = false; }); }
+  el.dataset.formacao = mudar ? 'principal' : 'lado';
+}
+
 export function paginar(el, maxPaginas) {
+  equilibrarColunas(el);
   const capacidade = (n) => n * A4_A;
   const natural = medir(el, 1, 1);
   let alvo = Math.max(1, Math.ceil((natural - 2) / A4_A));

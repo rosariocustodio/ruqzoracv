@@ -310,6 +310,13 @@ try {
         const ultima = fim - (r.paginas - 1) * 1123;
         if (fim > r.paginas * 1123) problemas.push({ modelo, nexp, nt, nform, max, erro: 'conteúdo maior do que as páginas declaradas' });
         if (r.cabe && r.paginas > 1 && ultima < 250) problemas.push({ modelo, nexp, nt, nform, max, erro: 'página extra quase vazia', ultima });
+        // a formação pode mudar de coluna, mas aparece sempre UMA vez (nunca repetida nem perdida)
+        const vezes = el.textContent.split('Instituto Industrial').length - 1;
+        if (vezes !== nform) problemas.push({ modelo, nexp, nt, nform, max, erro: `formação aparece ${vezes} vezes` });
+        if (el.querySelector('[hidden], [data-troca="principal"][hidden]')) problemas.push({ modelo, nexp, erro: 'ficou uma versão escondida' });
+        // CV curto num modelo com barra lateral: a formação passa para a coluna principal (sem meia folha vazia)
+        if (['azul', 'petroleo'].includes(modelo) && nexp === 0 && nform === 1 && el.dataset.formacao !== 'principal') problemas.push({ modelo, erro: 'CV curto com a coluna principal vazia' });
+        if (['azul', 'petroleo', 'telha', 'verdeagua'].includes(modelo) && nexp >= 5 && nt >= 4 && el.dataset.formacao !== 'lado') problemas.push({ modelo, nexp, nt, erro: 'CV longo: a formação devia ficar na barra lateral' });
         d.remove();
       }
       return problemas;

@@ -1308,3 +1308,6 @@ body.sem-scroll { overflow: hidden; }
 }
 .analise-revelar:not(.revelada) .mostrador.principal::after { content: 'A calcular a tua nota…'; position: absolute; top: 100%; left: -50px; right: -50px; margin-top: 14px; text-align: center; color: var(--suave); font-size: 14px; font-weight: 600; }
 .analise-revelar .mostrador.principal[data-final="1"]::after { content: none; }
+
+/* versão da formação que não foi escolhida por paginar() (nunca se vê) */
+.cv [hidden] { display: none !important; }
