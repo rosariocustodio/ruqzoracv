@@ -32,6 +32,11 @@ explicar decisões em português simples (norma europeia/Moçambique, nunca port
 - **Token:** `base64url(JSON{s,p,o,exp}).HMAC(APP_SECRET)`, válido 7 dias.
 - **Telefone:** só dígitos; tira `00`; 9 dígitos a começar por 8 → `258…`; 9 dígitos a começar por 9 → `244…`.
 
+## Visual e ordem das perguntas (pedido do dono)
+- Tema CLARO (light mode): bloco "Tema claro" no FIM de `estilo.css` (substituiu o tema escuro). Botões principais azuis (`--primaria` #2563eb, gradiente, sombra, seta que avança), secundários brancos com contorno; verde só para confirmações; título com `.destaque-titulo` (traço de marcador animado, funciona em várias linhas — nunca `nowrap`, a página não pode deslizar para o lado).
+- Perguntas: transição ao mudar de pergunta (`q-frente`/`q-tras` no `#formulario`, opções a aparecer uma a uma; repintar a mesma pergunta não anima; com "reduzir animações" fica curta).
+- Ordem do "Criar": começa pelo trabalho que procura (área → género → cargo, só tocar, com boas-vindas "Vamos a isso!…"), depois formação, experiência, competências, idiomas, extras; o NOME e os contactos só depois ("O teu CV já está quase pronto!"), e no fim os dados pessoais opcionais e as referências. Cada pergunta tem uma ajuda que explica PORQUE se pergunta. No "Corrigir" do modo melhorar, as perguntas seguem a ordem do grupo (`GRUPOS`).
+
 ## Carta de candidatura (SEM IA)
 - `public/cartas.js`: perguntas (`PERGUNTAS_CARTA`, `sequenciaCarta`: tipo, género se o CV não diz, vaga, empresa, a quem se dirige, onde viu (só anúncio), porquê a empresa, pontos fortes, resultado opcional, disponibilidade) e `montarCarta(cv, r, {genero})`, que escreve o texto com frases fixas + dados do CV e das respostas (nada inventado; frases sem resposta não aparecem; determinística). 5 situações (`tipoDeCarta`): anúncio, primeiro emprego (sem experiência), espontânea, estágio, técnica/operacional (cargos de `CARGOS_TECNICOS`, carta curta). Testes em `tests/cartas.test.mjs`.
 - Modelo ÚNICO tradicional para todos os CVs (decisão do dono, imagem enviada): `cartaTradicional()` em `cv.js` — remetente à direita, data, "À Direcção de Recursos Humanos" + empresa, Assunto a negrito, texto justificado, linha de assinatura. `htmlCarta()` usa-o sempre; as cartas a combinar antigas só com `{aCombinar:true}`.

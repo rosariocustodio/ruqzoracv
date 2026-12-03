@@ -82,13 +82,13 @@ try {
     await p.click('.heroi >> text=Criar o meu CV');
     const responder = async (texto) => { await p.fill('#assist-texto', texto); await p.click('[data-continuar-texto]'); };
     const escolher = (op) => p.click(`[data-escolha="${op}"]`);
-    await responder('Ana <b>Teste</b>');
-    await escolher('Feminino');
+    // começa pelo trabalho que procura (sem pedir logo o nome), com uma mensagem de boas-vindas
+    assert.match(await p.textContent('.assist-pergunta'), /Em que área queres trabalhar/);
+    assert.match(await p.textContent('.incentivo'), /5 minutos/);
+    assert.equal(await p.$('#assist-texto'), null, 'a 1.ª pergunta é só tocar');
     await escolher('vendas');
+    await escolher('Feminino');
     await escolher('Vendedora');
-    await responder('84 000 0001');
-    await p.click('[data-saltar]'); // e-mail
-    await escolher('Beira');
     await escolher('12.ª classe');
     await escolher('Letras');
     await p.click('[data-saltar]'); // escola
@@ -115,6 +115,13 @@ try {
     await p.click('[data-saltar]'); // outras línguas
     await escolher('Não tenho');
     await p.click('[data-saltar]'); // cursos
+    // nome e contactos depois de a pessoa já ter investido
+    assert.match(await p.textContent('.assist-pergunta'), /nome completo/);
+    assert.match(await p.textContent('.incentivo'), /quase pronto/);
+    await responder('Ana <b>Teste</b>');
+    await responder('84 000 0001');
+    await p.click('[data-saltar]'); // e-mail
+    await escolher('Beira');
     // dados pessoais só no fim; nacionalidade já escolhida pelo país do IP; sem BI
     await responder('12/03/1998'); // data de nascimento
     assert.ok(await p.$('[data-escolha="Moçambicana"].ativa'), 'nacionalidade já escolhida');
@@ -323,21 +330,23 @@ try {
     await pg.click('[data-inicio]');
     await pg.waitForSelector('#ecra-inicio:not([hidden])');
     await pg.click('.heroi >> text=Criar o meu CV');
-    await pg.fill('#assist-texto', 'Rui Teste'); await pg.click('[data-continuar-texto]');
-    await pg.click('[data-escolha="Masculino"]');
-    assert.match(await pergunta(), /área/);
+    await pg.click('[data-escolha="vendas"]');
+    assert.match(await pergunta(), /masculino ou no feminino/);
     // botão "Voltar" no ecrã
     await pg.click('[data-voltar]');
-    assert.match(await pergunta(), /masculino ou no feminino/);
-    await pg.click('[data-escolha="Masculino"]');
+    assert.match(await pergunta(), /área/);
+    // a pergunta entra com uma transição (da esquerda ao voltar, da direita ao avançar)
+    assert.ok(await pg.$eval('#formulario', (f) => f.classList.contains('q-tras')), 'transição ao voltar');
     await pg.click('[data-escolha="vendas"]');
+    assert.ok(await pg.$eval('#formulario', (f) => f.classList.contains('q-frente')), 'transição ao avançar');
+    await pg.click('[data-escolha="Masculino"]');
     assert.match(await pergunta(), /Que trabalho procuras/);
     // botão "voltar" do telemóvel: volta à pergunta anterior, sem sair do site
     await pg.goBack();
-    await pg.waitForFunction(() => /área/.test(document.querySelector('.assist-pergunta')?.textContent || ''));
+    await pg.waitForFunction(() => /masculino ou no feminino/.test(document.querySelector('.assist-pergunta')?.textContent || ''));
     assert.ok(await pg.isVisible('#ecra-criar'));
     await pg.goBack();
-    await pg.waitForFunction(() => /masculino ou no feminino/.test(document.querySelector('.assist-pergunta')?.textContent || ''));
+    await pg.waitForFunction(() => /área/.test(document.querySelector('.assist-pergunta')?.textContent || ''));
     // Formulário completo: 1.º passo tem "Voltar ao meu CV"/"Início"
     await pg.click('[data-fim="editar"]');
     await pg.waitForSelector('[data-acao="sair-formulario"]');
@@ -347,7 +356,8 @@ try {
     await pg.waitForSelector('#ecra-inicio:not([hidden])');
     await pg.goto(BASE + '/#pagar');
     await pg.click('#ecra-pagar [data-ir="voltar-pagar"]');
-    await pg.waitForSelector('#ecra-criar:not([hidden])');
+    // sem CV ainda: volta ao último sítio onde estava (aqui, o "Melhorar")
+    await pg.waitForSelector('#ecra-criar:not([hidden]), #ecra-melhorar:not([hidden])');
     await c.close();
   });
 
@@ -358,10 +368,17 @@ try {
     await pg.goto(BASE + '/#criar');
     await pg.waitForTimeout(500); // deixa chegar o /api/config com o país
     const r = async (t) => { await pg.fill('#assist-texto', t); await pg.click('[data-continuar-texto]'); };
-    await r('Joana Teste');
-    await pg.click('[data-escolha="Feminino"]');
     await pg.click('[data-escolha="vendas"]');
+    await pg.click('[data-escolha="Feminino"]');
     await pg.click('[data-escolha="Vendedora"]');
+    // responde ao resto com o mais simples até chegar ao nome
+    for (let i = 0; i < 30 && !/nome completo/.test(await pg.textContent('.assist-pergunta')); i++) {
+      if (await pg.$('[data-escolha="Não"]')) await pg.click('[data-escolha="Não"]');
+      else if (await pg.$('[data-saltar]')) await pg.click('[data-saltar]');
+      else if (await pg.$('[data-alternar]')) { await pg.click('[data-alternar] >> nth=0'); await pg.click('[data-continuar-multi]'); }
+      else await pg.click('[data-escolha] >> nth=0');
+    }
+    await r('Joana Teste');
     assert.match(await pg.getAttribute('#assist-texto', 'placeholder'), /923/);
     await r('923 456 789');
     await pg.click('[data-saltar]');
@@ -404,7 +421,7 @@ try {
     })));
     await pg.goto(BASE + '/#criar');
     await pg.reload();
-    await pg.waitForSelector('.assist-pergunta >> text=Qual é o teu nome completo?');
+    await pg.waitForSelector('.assist-pergunta >> text=Em que área queres trabalhar?');
     await c.close();
   });
 

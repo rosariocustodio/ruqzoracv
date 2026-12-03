@@ -200,21 +200,21 @@ function experiencias(R) {
 // ---------------------------------------------------------------- perguntas
 // tipo: opcoes (escolha única, avança logo) | multi | texto | foto | fim
 const P = {
-  nome: { tipo: 'texto', pergunta: () => 'Qual é o teu nome completo?', ph: 'ex.: Maria João Cossa', obrigatorio: true, get: (R) => R.nome, set: (R, v) => { R.nome = v; } },
-  genero: { tipo: 'opcoes', pergunta: () => 'O teu CV deve ser escrito no masculino ou no feminino?', ajuda: 'Serve só para escrever bem os cargos (ex.: Vendedor / Vendedora).', opcoes: () => ['Masculino', 'Feminino'], get: (R) => R.genero, set: (R, v) => { R.genero = v; } },
+  nome: { tipo: 'texto', pergunta: () => 'Qual é o teu nome completo?', ajuda: 'Escreve como está no teu BI: é o nome que aparece no topo do CV.', ph: 'ex.: Maria João Cossa', obrigatorio: true, get: (R) => R.nome, set: (R, v) => { R.nome = v; } },
+  genero: { tipo: 'opcoes', pergunta: () => 'Escrevemos o teu CV no masculino ou no feminino?', ajuda: 'Assim os cargos ficam certos (ex.: Vendedor / Vendedora).', opcoes: () => ['Masculino', 'Feminino'], get: (R) => R.genero, set: (R, v) => { R.genero = v; } },
   area: {
-    tipo: 'opcoes', pergunta: () => 'Em que área queres trabalhar?',
+    tipo: 'opcoes', pergunta: () => 'Em que área queres trabalhar?', ajuda: 'Escolhe a que está mais perto. Assim mostramos só as opções que fazem sentido para ti.',
     opcoes: () => [...Object.entries(AREAS).map(([v, a]) => ({ v, t: a.nome })), { v: 'outra', t: 'Outra área' }],
     get: (R) => R.area, set: (R, v) => { R.area = v; },
   },
   objetivo: {
-    tipo: 'opcoes', outro: true, pergunta: () => 'Que trabalho procuras?', ajuda: 'Vai aparecer no topo do teu CV.',
+    tipo: 'opcoes', outro: true, pergunta: () => 'Que trabalho procuras?', ajuda: 'Vai aparecer no topo do CV, logo por baixo do teu nome. É a primeira coisa que o recrutador lê.',
     opcoes: (R) => (AREAS[R.area]?.cargos || []).map((c) => noGenero(c, R.genero)),
     get: (R) => R.objetivo, set: (R, v) => { R.objetivo = v; },
   },
-  telefone: { tipo: 'texto', input: 'tel', pergunta: () => 'Qual é o teu número de telemóvel?', ph: (R) => `ex.: ${EXEMPLO_TEL[paisDe(R)]}`, obrigatorio: true, valida: (v, R) => (v.replace(/\D/g, '').length >= 9 ? '' : `Escreve o número completo (ex.: ${EXEMPLO_TEL[paisDe(R)]}).`), get: (R) => R.telefone, set: (R, v) => { R.telefone = v; R.pais = paisDe(R); } },
-  email: { tipo: 'texto', input: 'email', valida: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Esse e-mail não parece certo. Confirma, ou carrega em “Não tenho e-mail”.'), pergunta: () => 'Qual é o teu e-mail?', ph: 'ex.: nome@gmail.com', saltar: 'Não tenho e-mail', get: (R) => R.email, set: (R, v) => { R.email = v; } },
-  cidade: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que cidade vives?', opcoes: (R) => (paisDe(R) === 'AO' ? CIDADES_AO : CIDADES_MZ), get: (R) => R.cidade, set: (R, v) => { R.cidade = v; R.pais = paisDe(R); } },
+  telefone: { tipo: 'texto', input: 'tel', pergunta: () => 'Qual é o teu número de telemóvel?', ajuda: 'É por aqui que as empresas te ligam ou mandam mensagem. Confirma bem os números.', ph: (R) => `ex.: ${EXEMPLO_TEL[paisDe(R)]}`, obrigatorio: true, valida: (v, R) => (v.replace(/\D/g, '').length >= 9 ? '' : `Escreve o número completo (ex.: ${EXEMPLO_TEL[paisDe(R)]}).`), get: (R) => R.telefone, set: (R, v) => { R.telefone = v; R.pais = paisDe(R); } },
+  email: { tipo: 'texto', input: 'email', valida: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Esse e-mail não parece certo. Confirma, ou carrega em “Não tenho e-mail”.'), pergunta: () => 'Qual é o teu e-mail?', ajuda: 'Muitas empresas respondem por e-mail. Se não tens, podes saltar.', ph: 'ex.: nome@gmail.com', saltar: 'Não tenho e-mail', get: (R) => R.email, set: (R, v) => { R.email = v; } },
+  cidade: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que cidade vives?', ajuda: 'As empresas preferem candidatos perto do local de trabalho.', opcoes: (R) => (paisDe(R) === 'AO' ? CIDADES_AO : CIDADES_MZ), get: (R) => R.cidade, set: (R, v) => { R.cidade = v; R.pais = paisDe(R); } },
   nivel: {
     tipo: 'opcoes', pergunta: () => 'Qual é o teu nível de estudos mais alto?', ajuda: 'Se ainda estás a estudar, escolhe o nível que estás a fazer.',
     opcoes: () => Object.keys(NIVEIS), outro: true, get: (R) => R.nivel, set: (R, v) => { R.nivel = v; },
@@ -228,7 +228,7 @@ const P = {
   },
   escola: { tipo: 'texto', pergunta: () => 'Em que escola ou instituição estudaste?', ph: 'ex.: Escola Secundária da Polana', saltar: 'Saltar', get: (R) => R.escola, set: (R, v) => { R.escola = v; } },
   anoForm: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano terminaste?', opcoes: () => ['Ainda estou a estudar', ...anos()], saltar: 'Saltar', get: (R) => R.anoForm, set: (R, v) => { R.anoForm = v; } },
-  temExp: { tipo: 'opcoes', pergunta: () => 'Já trabalhaste?', ajuda: 'Contam também estágios, biscates, voluntariado e negócio próprio.', opcoes: () => ['Sim', 'Não'], get: (R) => R.temExp, set: (R, v) => { R.temExp = v; } },
+  temExp: { tipo: 'opcoes', pergunta: () => 'Já trabalhaste antes?', ajuda: 'Contam também estágios, biscates, voluntariado e negócio próprio. Se nunca trabalhaste, não faz mal: damos destaque à tua formação.', opcoes: () => ['Sim', 'Não'], get: (R) => R.temExp, set: (R, v) => { R.temExp = v; } },
   cargo: {
     tipo: 'opcoes', outro: true,
     pergunta: (R, i) => (i === 0 ? 'Qual foi o teu trabalho mais recente?' : 'Qual foi o trabalho antes desse?'),
@@ -259,20 +259,20 @@ const P = {
   },
   tarefas: {
     tipo: 'multi', outro: true, max: 5,
-    pergunta: () => 'O que fazias nesse trabalho?', ajuda: 'Escolhe só o que fazias mesmo (até 5). Podes escrever outras em “Outro”.',
+    pergunta: () => 'O que fazias nesse trabalho?', ajuda: 'Escolhe só o que fazias mesmo (até 5). É isto que mostra ao recrutador que sabes fazer o trabalho.',
     opcoes: (R, i) => AREAS[areaDoCargo(exp(R, i).cargo, R)]?.tarefas || [],
     get: (R, i) => exp(R, i).tarefas, set: (R, v, i) => { exp(R, i).tarefas = v; },
   },
   mais: { tipo: 'opcoes', pergunta: () => 'Tens outro trabalho para acrescentar?', opcoes: () => ['Sim', 'Não'], get: (R, i) => exp(R, i).mais, set: (R, v, i) => { exp(R, i).mais = v; if (v === 'Sim') exp(R, i + 1); } },
   competencias: {
-    tipo: 'multi', outro: true, max: 10, pergunta: () => 'O que sabes fazer bem?', ajuda: 'Escolhe as tuas competências (até 10).',
+    tipo: 'multi', outro: true, max: 10, pergunta: () => 'O que sabes fazer bem?', ajuda: 'Escolhe até 10. Os sistemas automáticos das empresas procuram estas palavras no CV.',
     opcoes: (R) => {
       const areas = new Set([R.area, ...experiencias(R).map((e) => areaDoCargo(e.cargo, R))]);
       return [...new Set([...[...areas].flatMap((a) => AREAS[a]?.competencias || []), ...COMPETENCIAS_GERAIS])];
     },
     get: (R) => R.competencias, set: (R, v) => { R.competencias = v; },
   },
-  fortes: { tipo: 'multi', max: 3, pergunta: () => 'Quais são os teus 3 pontos fortes?', opcoes: () => FORTES, get: (R) => R.fortes, set: (R, v) => { R.fortes = v; } },
+  fortes: { tipo: 'multi', max: 3, pergunta: () => 'Quais são os teus 3 pontos fortes?', ajuda: 'Usamo-los para escrever o teu perfil, no início do CV.', opcoes: () => FORTES, get: (R) => R.fortes, set: (R, v) => { R.fortes = v; } },
   portugues: { tipo: 'opcoes', pergunta: () => 'Como é o teu Português?', opcoes: () => ['Nativo', 'Fluente', 'Intermédio', 'Básico'], get: (R) => R.portugues ?? 'Nativo', set: (R, v) => { R.portugues = v; } },
   ingles: { tipo: 'opcoes', pergunta: () => 'E o teu Inglês?', opcoes: () => ['Não falo', 'Básico', 'Intermédio', 'Avançado', 'Fluente'], get: (R) => R.ingles, set: (R, v) => { R.ingles = v; } },
   linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: (R) => [...(paisDe(R) === 'AO' ? LINGUAS_AO : LINGUAS_MZ), ...LINGUAS_ESTRANGEIRAS], get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
@@ -311,9 +311,9 @@ export const PERGUNTAS = P;
 export function sequencia(R) {
   const s = [];
   const add = (id, i) => s.push({ id, i });
-  ['nome', 'genero', 'area'].forEach((id) => add(id));
-  add('objetivo');
-  ['telefone', 'email', 'cidade', 'nivel'].forEach((id) => add(id));
+  // Começa pelo que é fácil e motivador (o trabalho que procura, quase tudo de tocar);
+  // o nome e os contactos só vêm depois, quando a pessoa já viu o CV a ganhar forma.
+  ['area', 'genero', 'objetivo', 'nivel'].forEach((id) => add(id));
   if (NIVEIS[R.nivel]?.seccao || NIVEIS[R.nivel]?.curso) add('curso');
   ['escola', 'anoForm', 'temExp'].forEach((id) => add(id));
   if (R.temExp === 'Sim') {
@@ -325,7 +325,9 @@ export function sequencia(R) {
   }
   // Dados pessoais só no fim: depois de a pessoa já ter investido tempo, responde-os sem estranhar.
   // (O BI fica só no formulário completo: é um dado sensível e raramente pedido no CV.)
-  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos', 'nascimento', 'nacionalidade', 'estadoCivil', 'temRef'].forEach((id) => add(id));
+  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos'].forEach((id) => add(id));
+  ['nome', 'telefone', 'email', 'cidade'].forEach((id) => add(id));
+  ['nascimento', 'nacionalidade', 'estadoCivil', 'temRef'].forEach((id) => add(id));
   if (R.temRef === 'Sim, quero indicar') {
     for (let i = 0; i < 2; i++) {
       ['refNome', 'refCargo', 'refContacto'].forEach((id) => add(id, i));
@@ -486,6 +488,8 @@ export function compilarCV(R, foto = '') {
 export function criarAssistente(ctx) {
   let caixa = null;
   let mostrarOutro = false;
+  let ultimaAnim = ''; // para animar só quando muda de pergunta
+  let ultimaPos = null;
 
   const A = () => ctx.estado().assist;
   const melhorar = () => A()?.modo === 'melhorar';
@@ -494,7 +498,11 @@ export function criarAssistente(ctx) {
     const s = sequencia(A().R);
     if (!melhorar()) return s;
     const fim = s[s.length - 1];
-    if (A().etapa === 'corrigir') return [...s.filter((p) => GRUPOS[A().corrigir]?.ids.includes(p.id)), fim];
+    if (A().etapa === 'corrigir') {
+      // pela ordem do grupo (ex.: o nome primeiro nos "Dados e contactos"), mesmo que no "Criar" a ordem seja outra
+      const ids = GRUPOS[A().corrigir]?.ids || [];
+      return [...s.filter((p) => ids.includes(p.id)).sort((x, y) => (x.i ?? -1) - (y.i ?? -1) || ids.indexOf(x.id) - ids.indexOf(y.id)), fim];
+    }
     const f = A().faltam || { ids: [] };
     return [...s.filter((p) => p.id !== 'final' && (f.ids.includes(`${p.id}${p.i ?? ''}`) || (f.expTodas && (p.id === 'temExp' || IDS_EXP.includes(p.id))))), fim];
   };
@@ -797,11 +805,12 @@ export function criarAssistente(ctx) {
   }
 
   const SECCOES = {
-    nome: 'Dados pessoais', genero: 'Dados pessoais', area: 'Objetivo', objetivo: 'Objetivo', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
+    area: 'Objetivo', genero: 'Objetivo', objetivo: 'Objetivo',
     nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
     temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', periodo: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
     competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas',
     carta: 'Extras', cursos: 'Extras',
+    nome: 'Contactos', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
     nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',
     temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências',
   };
@@ -868,18 +877,18 @@ export function criarAssistente(ctx) {
     const pct = Math.max(8, Math.round((0.08 + 0.92 * ((iSec + posDentro / Math.max(1, dentro.length)) / ordem.length)) * 100));
     const nome = primeiroNome();
     const INCENTIVO = {
-      Objetivo: nome ? `Prazer, ${nome}! Agora, o trabalho que procuras.` : 'Agora, o trabalho que procuras.',
-      Contactos: 'Boa escolha. Agora os teus contactos.',
-      'Mais sobre ti': 'Estás quase lá! Uns dados pessoais opcionais: podes saltar os que quiseres.',
-      Formação: 'Contactos guardados. Vamos à tua formação.',
-      Experiência: 'Formação feita. Agora a parte mais importante: a tua experiência.',
-      Competências: 'A parte mais difícil já está feita!',
-      Idiomas: 'Estás quase lá.',
-      Extras: 'Só mais uns detalhes.',
+      Objetivo: 'Vamos a isso! São uns 5 minutos e quase tudo é só tocar.',
+      Formação: 'Boa escolha! Agora a tua formação: os recrutadores olham logo para ela.',
+      Experiência: 'Formação feita. Agora a parte que mais pesa no CV: a tua experiência.',
+      Competências: 'Excelente, a parte mais difícil já está feita! Agora o que sabes fazer.',
+      Idiomas: 'Falar várias línguas é uma vantagem. Diz-nos quais falas.',
+      Extras: 'Só mais uns detalhes que fazem diferença.',
+      Contactos: 'O teu CV já está quase pronto! Agora, como é que as empresas te contactam.',
+      'Mais sobre ti': `Falta pouco${nome ? `, ${nome}` : ''}! Uns dados pessoais opcionais: podes saltar os que quiseres.`,
       Referências: 'Última parte!',
       Foto: 'Última pergunta!',
     };
-    const incentivo = posDentro === 0 && iSec > 0 ? INCENTIVO[SECCOES[passo.id]] : '';
+    const incentivo = posDentro === 0 && (iSec > 0 || A().pos === 0) ? INCENTIVO[SECCOES[passo.id]] : '';
     // Resposta lida do CV antigo: mostrar de onde veio e pedir só uma confirmação
     const chave = `${passo.id}${passo.i ?? ''}`;
     const valorAtual = def.get?.(R, passo.i);
@@ -909,6 +918,15 @@ export function criarAssistente(ctx) {
         ${def.saltar ? `<button class="btn btn-suave btn-peq" data-saltar>${esc(def.saltar)}${ic('seta')}</button>` : ''}
       </div>
       <p class="assist-manual"><button class="ligacao" data-fim="editar">Prefiro preencher o formulário completo</button></p>`;
+    const chaveAnim = `${A().modo || ''}|${A().etapa || ''}|${A().corrigir || ''}|${A().pos}`;
+    if (chaveAnim !== ultimaAnim) {
+      const sentido = ultimaPos != null && A().pos < ultimaPos ? 'q-tras' : 'q-frente';
+      caixa.classList.remove('q-frente', 'q-tras');
+      void caixa.offsetWidth; // recomeça a animação
+      caixa.classList.add(sentido);
+      ultimaAnim = chaveAnim;
+      ultimaPos = A().pos;
+    }
     const input = caixa.querySelector('#assist-texto');
     if (input && (def.tipo === 'texto' || mostrarOutro)) input.focus({ preventScroll: true });
   }

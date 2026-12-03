@@ -144,3 +144,11 @@ test('assistente: no máximo 5 estilos para escolher, o recomendado primeiro', a
   assert.equal(modelosParaEscolher({ area: 'vendas' })[0], 'terracota', 'Terracota para comércio');
   assert.equal(modelosParaEscolher({}).length, 5, 'mesmo com 9 modelos, no máximo 5');
 });
+
+test('assistente: começa pelo trabalho que procura; o nome e os contactos só depois das competências', () => {
+  const s = ids({ ...respostasNovas(), temExp: 'Não' });
+  assert.deepEqual(s.slice(0, 3), ['area', 'genero', 'objetivo'], 'não pede o nome logo ao início');
+  assert.ok(s.indexOf('nome') > s.indexOf('competencias'), 'nome depois das competências');
+  assert.deepEqual(s.slice(s.indexOf('nome'), s.indexOf('nome') + 4), ['nome', 'telefone', 'email', 'cidade']);
+  assert.ok(s.indexOf('nascimento') > s.indexOf('cidade'), 'dados pessoais opcionais no fim');
+});
