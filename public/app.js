@@ -1093,10 +1093,23 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
   const R = E.importado || lerCV(E.texto || '').R;
   const cv = compilarCV({ ...respostasNovas(), ...R });
   // o CV todo, com todas as páginas (nada cortado)
-  requestAnimationFrame(() => desenharPrevia($('#previa-depois'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 2, { marcaAgua: true }));
+  const desenharDepois = () => desenharPrevia($('#previa-depois'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 2, { marcaAgua: true });
   $('.mostrador.principal', caixa).dataset.nota = String(antes.nota);
-  if (animar) animarNota($('.mostrador.principal', caixa), antes.nota);
-  ligarBarraMelhorar(caixa);
+  if (!animar) { requestAnimationFrame(desenharDepois); ligarBarraMelhorar(caixa); return; }
+  // Revelação: primeiro só o mostrador, com a nota a subir à vista; o resto aparece depois, uma parte de cada vez.
+  // O CV "depois" só é desenhado no fim: desenhá-lo pesa e faria a nota saltar em vez de subir.
+  const itens = [$('.analise-topo > :not(.mostrador)', caixa), ...caixa.querySelectorAll('.analise > :not(.analise-topo)'), ...caixa.querySelectorAll(':scope > :not(.analise):not(.barra-melhorar)')];
+  itens.forEach((el, i) => { el.classList.add('revelar-item'); el.style.setProperty('--i', String(Math.min(i, 8))); });
+  caixa.classList.add('analise-revelar');
+  animarNota($('.mostrador.principal', caixa), antes.nota).then(() => {
+    caixa.classList.add('revelada');
+    setTimeout(() => {
+      caixa.classList.remove('analise-revelar', 'revelada');
+      itens.forEach((el) => el.classList.remove('revelar-item'));
+    }, 1400);
+    requestAnimationFrame(desenharDepois);
+    ligarBarraMelhorar(caixa);
+  });
 }
 
 /**
@@ -1164,18 +1177,23 @@ function animarNota(el, nota) {
   // Com "reduzir animações" ligado (comum nos Samsung e na poupança de bateria) a nota sobe na mesma,
   // só mais depressa: é a parte que mostra o trabalho feito, não pode desaparecer.
   const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dur = reduzir ? 800 : 1400;
-  const t0 = performance.now();
+  const dur = reduzir ? 800 : 2400;
+  let t0 = null;
+  let fim;
+  const pronto = new Promise((r) => { fim = r; });
   const passo = (t) => {
+    if (t0 === null) t0 = t;
     const k = dur ? Math.min(1, (t - t0) / dur) : 1;
     const v = Math.round(nota * (1 - (1 - k) ** 3));
     valor.textContent = v;
     arco.setAttribute('stroke-dashoffset', String(L * (1 - v / 100)));
     el.className = el.className.replace(/nota-\w+/, `nota-${corNota(v)}`);
     if (k < 1) requestAnimationFrame(passo);
-    else el.dataset.final = '1';
+    else { el.dataset.final = '1'; setTimeout(fim, reduzir ? 150 : 450); }
   };
-  requestAnimationFrame(passo);
+  // um instante parado no 0 antes de começar a subir (a pessoa vê de onde parte)
+  setTimeout(() => requestAnimationFrame(passo), reduzir ? 100 : 350);
+  return pronto;
 }
 
 /** Ecrã "A analisar…": as verificações aparecem uma a uma (mostra o trabalho real que está a ser feito). */
@@ -1216,8 +1234,11 @@ async function pedirDiagnostico() {
   analiseVisivel = true;
   $('#exemplo-relatorio').hidden = true;
   await mostrarAAnalisar(antes.categorias.flatMap((c) => c.itens));
+  // o ecrã "A analisar…" sai suavemente antes de a nota aparecer
+  $('.a-analisar')?.classList.add('sair');
+  await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 80 : 280));
   desenharDiagnostico('', { animar: true });
-  $('#resultado-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#resultado-diagnostico').scrollIntoView({ block: 'start' });
 }
 
 /** Leva o CV lido para as perguntas, já preenchidas: a pessoa confirma ("Está certo ✓") ou corrige. */

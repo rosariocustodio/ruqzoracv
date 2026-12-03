@@ -443,8 +443,23 @@ try {
     assert.match(await q.inputValue('#texto-cv'), /Banco Exemplo/);
     // a análise começa sozinha: primeiro as verificações a aparecer…
     await q.waitForSelector('.a-analisar >> text=A analisar o teu CV');
-    // …depois a nota sobe até ao valor real
+    // …depois a nota sobe à vista, sozinha no ecrã: o resto (e o CV "depois") só aparece quando ela chega ao fim
+    await q.waitForSelector('#resultado-diagnostico.analise-revelar .mostrador.principal', { timeout: 15000 });
+    await q.waitForTimeout(700);
+    const aSubir = await q.evaluate(() => ({
+      n: Number(document.querySelector('.mostrador.principal .analise-nota').textContent),
+      final: Number(document.querySelector('.mostrador.principal').dataset.nota),
+      cats: getComputedStyle(document.querySelector('.categorias')).opacity,
+      texto: getComputedStyle(document.querySelector('.analise-topo h2').parentElement).opacity,
+      cv: Boolean(document.querySelector('#previa-depois canvas')),
+    }));
+    assert.ok(aSubir.n < aSubir.final, `a nota ainda está a subir (${aSubir.n} → ${aSubir.final})`);
+    assert.equal(aSubir.cats, '0', 'enquanto a nota sobe, o resto ainda não aparece');
+    assert.equal(aSubir.texto, '0', 'enquanto a nota sobe, só o mostrador está à vista');
+    assert.equal(aSubir.cv, false, 'o CV só é desenhado depois (não trava a animação)');
     await q.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 15000 });
+    await q.waitForFunction(() => !document.querySelector('#resultado-diagnostico.analise-revelar'), null, { timeout: 5000 });
+    assert.equal(await q.$eval('.categorias', (e) => getComputedStyle(e).opacity), '1', 'no fim aparece tudo');
     const nota = Number(await q.textContent('.mostrador.principal .analise-nota'));
     assert.ok(nota > 0 && nota <= 100, `nota ${nota}`);
     assert.equal(nota, Number(await q.getAttribute('.mostrador.principal', 'data-nota')), 'a animação termina na nota real');

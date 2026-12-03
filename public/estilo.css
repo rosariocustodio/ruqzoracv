@@ -1288,3 +1288,23 @@ a { color: var(--primaria-2); }
 .ver-grande-folha { width: 794px; padding: 16px; box-sizing: content-box; }
 .ver-grande-folha .previa { box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
 body.sem-scroll { overflow: hidden; }
+
+/* Análise: a nota sobe à vista (só o mostrador), depois o resto aparece uma parte de cada vez */
+.a-analisar.sair { animation: analisar-sai .28s ease both; }
+@keyframes analisar-sai { to { opacity: 0; transform: translateY(-10px) scale(.98); } }
+.analise-revelar .mostrador.principal { animation: nota-entra .55s cubic-bezier(.22, 1, .36, 1) both; }
+.analise-revelar .revelar-item { opacity: 0; }
+.analise-revelar .barra-melhorar { display: none; }
+.analise-revelar.revelada .revelar-item { animation: q-op .5s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i) * 90ms); }
+.mostrador-valor strong { display: inline-block; }
+.analise-revelar .mostrador.principal[data-final="1"] .mostrador-valor strong { animation: nota-pop .5s cubic-bezier(.22, 1, .36, 1); }
+.analise-revelar .mostrador.principal[data-final="1"] svg { animation: nota-brilho .9s ease; }
+@keyframes nota-entra { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes nota-pop { 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes nota-brilho { 40% { filter: drop-shadow(0 0 10px currentColor); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .a-analisar.sair, .analise-revelar .mostrador.principal, .analise-revelar.revelada .revelar-item { animation-duration: .15s !important; animation-delay: 0s !important; }
+  .analise-revelar .mostrador.principal[data-final="1"] .mostrador-valor strong, .analise-revelar .mostrador.principal[data-final="1"] svg { animation: none; }
+}
+.analise-revelar:not(.revelada) .mostrador.principal::after { content: 'A calcular a tua nota…'; position: absolute; top: 100%; left: -50px; right: -50px; margin-top: 14px; text-align: center; color: var(--suave); font-size: 14px; font-weight: 600; }
+.analise-revelar .mostrador.principal[data-final="1"]::after { content: none; }
