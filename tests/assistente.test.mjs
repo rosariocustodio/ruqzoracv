@@ -132,22 +132,29 @@ test('assistente: datas do trabalho num ecrã; nacionalidade e Português já es
   assert.equal(compilarCV({ ...respostasNovas() }).pessoal.nacionalidade, '');
 });
 
-test('assistente: só os 6 estilos do site para escolher, o recomendado primeiro', async () => {
+test('assistente: 5 estilos para escolher, o recomendado primeiro e os fixos (Azul Executivo e ATS Moderno) sempre lá', async () => {
   const { modelosParaEscolher, MAX_ESTILOS } = await import('../public/assistente.js');
-  const { MODELOS_SITE } = await import('../public/cv.js');
-  assert.equal(MAX_ESTILOS, 6);
-  assert.deepEqual([...MODELOS_SITE].sort(), ['atsmoderno', 'azul', 'carvao', 'petroleo', 'telha', 'verdeagua']);
+  const { MODELOS_FIXOS } = await import('../public/cv.js');
+  assert.equal(MAX_ESTILOS, 5);
+  assert.deepEqual(MODELOS_FIXOS, ['azul', 'atsmoderno']);
   const fin = modelosParaEscolher({ area: 'financas' });
   assert.equal(fin[0], 'azul', 'Azul Executivo recomendado para finanças');
-  assert.ok(fin.length <= 6);
+  assert.ok(fin.length <= 5);
   assert.equal(new Set(fin).size, fin.length, 'sem repetidos');
   assert.equal(modelosParaEscolher({ area: 'tecnico' })[0], 'telha', 'Telha e Linho para técnicos');
-  assert.equal(modelosParaEscolher({ area: 'informatica' })[0], 'verdeagua', 'Círculo Verde-Água para informática');
+  assert.equal(modelosParaEscolher({ area: 'educacao_saude' })[0], 'ardosia', 'Ardósia com Oval para saúde');
+  assert.equal(modelosParaEscolher({ area: 'vendas' })[0], 'terracota', 'Terracota para comércio');
   assert.equal(modelosParaEscolher({ area: 'administracao' })[0], 'petroleo', 'Petróleo e Cobre para administração');
-  for (const area of ['vendas', 'hotelaria', 'educacao_saude', 'financas', undefined]) {
+  const vistos = new Set();
+  for (const area of ['vendas', 'hotelaria', 'educacao_saude', 'financas', 'tecnico', 'informatica', 'administracao', 'logistica', undefined]) {
     const ids = modelosParaEscolher({ area });
-    assert.deepEqual([...ids].sort(), [...MODELOS_SITE].sort(), `${area}: sempre e só os 6 do site`);
+    assert.equal(ids.length, 5, String(area));
+    assert.equal(new Set(ids).size, 5, `${area}: sem repetidos`);
+    assert.ok(ids.includes('azul'), `${area}: Azul Executivo é fixo`);
+    assert.equal(ids[4], 'atsmoderno', `${area}: ATS Moderno é fixo e fica em último`);
+    ids.forEach((x) => vistos.add(x));
   }
+  assert.ok(vistos.size > 5, 'os outros lugares mudam com a área');
 });
 
 test('assistente: começa pelo trabalho que procura; o nome e os contactos só depois das competências', () => {

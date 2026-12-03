@@ -2,7 +2,7 @@
 // Tudo é feito pelo código (sem IA, custo zero). As respostas ficam em R e são
 // convertidas num CV por compilarCV(). Nada é inventado: o CV só usa o que o
 // cliente escolheu ou escreveu.
-import { esc, MODELOS, MODELOS_SITE } from './cv.js';
+import { esc, MODELOS, MODELOS_FIXOS } from './cv.js';
 import { ic } from './icones.js';
 
 // ---------------------------------------------------------------- dados
@@ -107,36 +107,42 @@ function areaDoCargo(cargo, R) {
 /** Modelo de CV que combina com a área profissional escolhida. */
 export function modeloRecomendado(R) {
   // modelos validados da Curriculum Certo, cada um para a área indicada pelo dono
-  // (só entre os 6 estilos do site: MODELOS_SITE)
-  const mapa = { administracao: 'petroleo', financas: 'azul', vendas: 'carvao', hotelaria: 'telha', educacao_saude: 'petroleo', logistica: 'telha', tecnico: 'telha', informatica: 'verdeagua' };
+  const mapa = { administracao: 'petroleo', financas: 'azul', vendas: 'terracota', hotelaria: 'terracota', educacao_saude: 'ardosia', logistica: 'telha', tecnico: 'telha', informatica: 'verdeagua' };
   return mapa[R?.area] || 'azul';
 }
 
 /**
- * Os estilos que o cliente vê para escolher: os 6 do site (MODELOS_SITE).
- * Primeiro o recomendado para a área; depois, pela ordem em que achamos que vendem melhor para essa área;
- * o último é sempre o ATS Moderno (o CV simples, sem cor, que os sistemas automáticos leem melhor).
+ * Os estilos que o cliente vê para escolher: 5.
+ *  - FIXOS (sempre lá, MODELOS_FIXOS em cv.js): Azul Executivo e ATS Moderno (este sempre em último);
+ *  - os outros 3 mudam com a área: primeiro o recomendado, depois os que achamos que vendem melhor nessa área.
+ * Ordem: recomendado · Azul Executivo · 2 da área · ATS Moderno (se o recomendado for o Azul, entram 3 da área).
  */
 const PREFERENCIA_POR_AREA = {
-  // azul = Azul Executivo · petroleo = Petróleo e Cobre · carvao = Carvão com Círculo
-  // telha = Telha e Linho · verdeagua = Círculo Verde-Água
-  administracao: ['petroleo', 'carvao', 'azul', 'telha', 'verdeagua'],
-  financas: ['azul', 'petroleo', 'carvao', 'telha', 'verdeagua'],
-  vendas: ['carvao', 'azul', 'verdeagua', 'petroleo', 'telha'],
-  hotelaria: ['telha', 'carvao', 'azul', 'verdeagua', 'petroleo'],
-  educacao_saude: ['petroleo', 'carvao', 'azul', 'telha', 'verdeagua'],
-  logistica: ['telha', 'azul', 'carvao', 'petroleo', 'verdeagua'],
-  tecnico: ['telha', 'azul', 'carvao', 'petroleo', 'verdeagua'],
-  informatica: ['verdeagua', 'azul', 'carvao', 'petroleo', 'telha'],
+  // azul = Azul Executivo · petroleo = Petróleo e Cobre · ardosia = Ardósia com Oval · terracota = Terracota
+  // carvao = Carvão com Círculo · telha = Telha e Linho · verdeagua = Círculo Verde-Água
+  administracao: ['petroleo', 'carvao', 'executivo', 'terracota'],
+  financas: ['carvao', 'petroleo', 'executivo', 'classico'],
+  vendas: ['terracota', 'verdeagua', 'moderno', 'petroleo'],
+  hotelaria: ['terracota', 'verdeagua', 'moderno', 'petroleo'],
+  educacao_saude: ['ardosia', 'carvao', 'classico', 'petroleo'],
+  logistica: ['telha', 'moderno', 'terracota', 'executivo'],
+  tecnico: ['telha', 'moderno', 'executivo', 'terracota'],
+  informatica: ['verdeagua', 'minimalista', 'moderno', 'carvao'],
 };
-const PREFERENCIA_GERAL = ['azul', 'carvao', 'petroleo', 'telha', 'verdeagua'];
-export const MAX_ESTILOS = 6;
+const PREFERENCIA_GERAL = ['carvao', 'petroleo', 'terracota', 'verdeagua', 'telha', 'ardosia', 'moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
+export const MAX_ESTILOS = 5;
 export function modelosParaEscolher(R) {
-  const doSite = new Set(MODELOS_SITE.filter((id) => MODELOS.some((m) => m.id === id)));
+  const existe = (id) => MODELOS.some((m) => m.id === id);
   const ats = new Set(MODELOS.filter((m) => m.ats).map((m) => m.id));
-  const ordem = [modeloRecomendado(R), ...(PREFERENCIA_POR_AREA[R?.area] || PREFERENCIA_GERAL), ...PREFERENCIA_GERAL, ...MODELOS_SITE];
-  const comDesign = [...new Set(ordem)].filter((id) => doSite.has(id) && !ats.has(id));
-  return [...comDesign.slice(0, MAX_ESTILOS - 1), ...(doSite.has('atsmoderno') ? ['atsmoderno'] : [])];
+  const fixos = MODELOS_FIXOS.filter(existe);
+  const fixosComDesign = fixos.filter((id) => !ats.has(id));
+  const fixosAts = fixos.filter((id) => ats.has(id));
+  const rec = modeloRecomendado(R);
+  const inicio = [...new Set([rec, ...fixosComDesign])].filter(existe);
+  const area = [...new Set([...(PREFERENCIA_POR_AREA[R?.area] || []), ...PREFERENCIA_GERAL, ...MODELOS.map((m) => m.id)])]
+    .filter((id) => existe(id) && !ats.has(id) && !inicio.includes(id));
+  const vagas = MAX_ESTILOS - inicio.length - fixosAts.length;
+  return [...inicio, ...area.slice(0, Math.max(0, vagas)), ...fixosAts];
 }
 
 /** Resumo do que foi montado (para o ecrã de conclusão). */
@@ -689,7 +695,7 @@ export function criarAssistente(ctx) {
       </div>`;
   }
 
-  // 2) "A preparar o teu CV em 6 estilos…": o código ajusta os dados à folha A4 em cada estilo
+  // 2) "A preparar o teu CV em 5 estilos…": o código ajusta os dados à folha A4 em cada estilo
   //    e prepara as imagens (por baixo, escondido) enquanto os passos se vão marcando.
   const PASSOS_PREPARAR = ['A organizar os teus dados', 'A ajustar tudo à folha A4', 'A aplicar os estilos ao teu CV', 'A escolher o melhor para a tua área'];
   function htmlPreparar(n) {

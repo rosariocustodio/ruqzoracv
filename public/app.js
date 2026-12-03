@@ -1,6 +1,6 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
-import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, MODELOS_VISIVEIS, A4_L, A4_A, carregarScript } from './cv.js';
+import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
@@ -653,7 +653,7 @@ function htmlEscolhaModelo() {
   return `
     <label class="campo">Modelo <small>· toca para escolher (vês o teu próprio CV)</small></label>
     <div class="galeria">
-      ${MODELOS_VISIVEIS.map((m) => `
+      ${MODELOS.map((m) => `
         <button class="modelo-mini ${E.modelo === m.id ? 'ativa' : ''}" data-acao="modelo" data-valor="${m.id}" aria-pressed="${E.modelo === m.id}">
           <div class="mini-papel"><div class="previa" data-mini="${m.id}"></div></div>
           <strong>${esc(m.nome)}</strong><small>${esc(m.descricao)}</small>

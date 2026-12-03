@@ -143,15 +143,15 @@ try {
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
     await p.click('[data-fim="revelar"]');
     // A preparar os estilos → escolher o estilo (carrossel, no máximo 5, recomendado primeiro)
-    await p.waitForSelector('text=A preparar o teu CV em 6 estilos');
+    await p.waitForSelector('text=A preparar o teu CV em 5 estilos');
     await p.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 }); // o carrossel aparece depois da preparação
     await p.waitForSelector('#carrossel .slide', { timeout: 15000 });
     await p.waitForSelector('#carrossel [data-estilo="azul"] canvas.previa-imagem', { timeout: 15000 });
     const slides = await p.$$eval('#carrossel .slide-topo strong', (e) => e.map((x) => x.textContent));
-    assert.equal(slides.length, 6, 'os 6 estilos do site');
-    assert.equal(slides[0], 'Carvão com Círculo', 'recomendado para vendas (comércio) aparece primeiro');
-    assert.deepEqual([...slides].sort(), ['ATS Moderno', 'Azul Executivo', 'Carvão com Círculo', 'Círculo Verde-Água', 'Petróleo e Cobre', 'Telha e Linho'], 'só os 6 estilos do site');
-    assert.equal(slides[5], 'ATS Moderno', 'o último estilo é sempre o CV simples para sistemas automáticos (ATS)');
+    assert.equal(slides.length, 5, '5 estilos para escolher');
+    assert.equal(slides[0], 'Terracota', 'recomendado para vendas (comércio) aparece primeiro');
+    assert.ok(slides.includes('Azul Executivo'), 'o Azul Executivo é fixo');
+    assert.equal(slides[4], 'ATS Moderno', 'o 5.º estilo é sempre o CV simples para sistemas automáticos (ATS), também fixo');
     const iModerno = slides.indexOf('Azul Executivo');
     assert.ok(await p.isVisible('#carrossel .selo-rec'));
     assert.equal(await p.$('#previa-final'), null, 'ainda sem preço antes de escolher');
