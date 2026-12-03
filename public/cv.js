@@ -124,15 +124,15 @@ function modeloModerno(cv, cor) {
       ${foto ? `<div class="cv-q"><img class="cv-foto" src="${foto}" alt=""></div>` : ''}
       ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${valorContacto(v)}</div>`).join('')}</div>` : ''}
       ${blocoDadosLateral(p)}
-      ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
-      ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}
+      ${comp.length ? marcarTroca(`<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}`, 'lado', 'comp') : ''}
+      ${idi.length ? marcarTroca(`<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}`, 'lado', 'ling') : ''}
     </aside>
     <div class="cv-principal cv-coluna">
       <header class="cv-q cv-topo">
         <h1>${esc(p.nome) || 'O teu nome'}</h1>
         ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
       </header>
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${trocaPrincipal(cv, { form: false })}${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
   </div>`;
 }
@@ -174,8 +174,8 @@ function listasLaterais(cv) {
   const comp = (cv.competencias || []).filter(tem);
   const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
   return `
-    ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
-    ${idi.length ? `<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}`;
+    ${comp.length ? marcarTroca(`<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}`, 'lado', 'comp') : ''}
+    ${idi.length ? marcarTroca(`<h3 class="cv-h">Idiomas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}`, 'lado', 'ling') : ''}`;
 }
 
 // Executivo: faixa de topo colorida com nome e contactos; corpo em duas colunas.
@@ -193,7 +193,7 @@ function modeloExecutivo(cv, cor) {
       ${foto ? `<img class="cv-foto" src="${foto}" alt="">` : ''}
     </header>
     <div class="ex-corpo">
-      <div class="cv-coluna ex-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoReferencias(cv)}</div>
+      <div class="cv-coluna ex-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${trocaPrincipal(cv, { form: false })}${blocoReferencias(cv)}</div>
       <aside class="cv-coluna ex-lado">${blocoDadosLateral(p)}${listasLaterais(cv)}${blocoExtras(cv)}</aside>
     </div>
   </div>`;
@@ -253,7 +253,7 @@ function modeloElegante(cv, cor) {
           ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
         </div>
       </header>
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${trocaPrincipal(cv, { form: false })}${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
     <aside class="cv-coluna el-lado">
       ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q">${contactos(p).map(([k, v]) => `<div class="cv-contacto"><small>${k}</small>${valorContacto(v)}</div>`).join('')}</div>` : ''}
@@ -305,10 +305,10 @@ function azLado(cv) {
   return `
     ${contactos(p).length ? `<h3 class="cv-h">Contactos</h3><div class="cv-q az-contactos">${contactos(p).map(([, v]) => `<div>${valorContacto(v)}</div>`).join('')}</div>` : ''}
     ${blocoDadosLateral(p)}
-    ${comp.length ? `<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}` : ''}
+    ${comp.length ? marcarTroca(`<h3 class="cv-h">Competências</h3>${comp.map((c) => `<div class="cv-q cv-comp">${esc(c)}</div>`).join('')}`, 'lado', 'comp') : ''}
     ${forms.length ? marcarTroca(`<h3 class="cv-h">Formação académica</h3>${forms.map((f) => `
       <div class="cv-q az-form"><div class="cv-linha"><strong>${esc(f.curso)}</strong><span class="cv-data">${periodo(f.inicio, f.fim)}</span></div>${tem(f.instituicao) ? `<div class="az-inst">${esc(f.instituicao)}</div>` : ''}</div>`).join('')}`, 'lado') : ''}
-    ${idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : ''}`;
+    ${idi.length ? marcarTroca(`<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}`, 'lado', 'ling') : ''}`;
 }
 
 // Azul Executivo (modelo validado da Curriculum Certo): faixa de topo azul-escura com foto e nome,
@@ -320,7 +320,7 @@ function modeloAzul(cv, cor) {
     ${azTopo(p)}
     <div class="az-corpo">
       <aside class="cv-coluna az-lado">${azLado(cv)}</aside>
-      <div class="cv-coluna az-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${formacaoTroca(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}</div>
+      <div class="cv-coluna az-principal">${blocoPerfil(cv)}${blocoExperiencias(cv)}${trocaPrincipal(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}</div>
     </div>
   </div>`;
 }
@@ -358,7 +358,8 @@ function partirNome(nome) {
 }
 
 function listaSimples(titulo, itens, classe = 'cv-comp') {
-  return itens.length ? `<h3 class="cv-h">${titulo}</h3>${itens.map((c) => `<div class="cv-q ${classe}">${esc(c)}</div>`).join('')}` : '';
+  const html = itens.length ? `<h3 class="cv-h">${titulo}</h3>${itens.map((c) => `<div class="cv-q ${classe}">${esc(c)}</div>`).join('')}` : '';
+  return titulo === 'Competências' ? marcarTroca(html, 'lado', 'comp') : html;
 }
 
 /**
@@ -367,8 +368,15 @@ function listaSimples(titulo, itens, classe = 'cv-comp') {
  * a versão que as deixa mais equilibradas (CV com pouca experiência → formação na coluna principal, sem
  * meia folha vazia); a outra é apagada. O conteúdo é o mesmo, só muda de sítio.
  */
-const marcarTroca = (html, onde) => html.replace(/<(h[23]|div)( class=")/g, `<$1 data-troca="${onde}"${onde === 'principal' ? ' hidden' : ''}$2`);
-const formacaoTroca = (cv) => marcarTroca(blocoFormacao(cv), 'principal');
+const marcarTroca = (html, onde, grupo = 'form') => html.replace(/<(h[23]|div|p)( class=")/g, `<$1 data-troca="${onde}" data-grupo="${grupo}"${onde === 'principal' ? ' hidden' : ''}$2`);
+/** Versões para a coluna principal (escondidas até `paginar()` decidir): formação, competências e línguas numa linha. */
+function trocaPrincipal(cv, { form = true } = {}) {
+  const comp = (cv.competencias || []).filter(tem);
+  const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
+  return (form ? marcarTroca(blocoFormacao(cv), 'principal', 'form') : '')
+    + (comp.length ? marcarTroca(`<h2 class="cv-h">Competências</h2><p class="cv-q cv-lista-linha">${comp.map(esc).join(' · ')}</p>`, 'principal', 'comp') : '')
+    + (idi.length ? marcarTroca(`<h2 class="cv-h">Línguas</h2><p class="cv-q cv-lista-linha">${idi.map((i) => esc(i.idioma) + (tem(i.nivel) ? ` (${esc(i.nivel)})` : '')).join(' · ')}</p>`, 'principal', 'ling') : '');
+}
 
 function formacaoLateral(cv, classe) {
   const forms = (cv.formacao || []).filter((f) => tem(f.curso) || tem(f.instituicao));
@@ -378,7 +386,7 @@ function formacaoLateral(cv, classe) {
 
 function idiomasComNivel(cv) {
   const idi = (cv.idiomas || []).filter((i) => tem(i.idioma));
-  return idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}` : '';
+  return idi.length ? marcarTroca(`<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q cv-idioma"><span>${esc(i.idioma)}</span>${tem(i.nivel) ? `<small>${esc(i.nivel)}</small>` : ''}</div>`).join('')}`, 'lado', 'ling') : '';
 }
 
 function contactosSimples(p, titulo = 'Contactos') {
@@ -417,7 +425,7 @@ function modeloPetroleo(cv, cor) {
         ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
         <i class="pe-traco"></i>
       </header>
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${formacaoTroca(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${trocaPrincipal(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
   </div>`;
 }
@@ -440,10 +448,10 @@ function modeloArdosia(cv, cor) {
       <aside class="cv-coluna ar-lado">
         ${contactosSimples(p)}
         ${dadosSimples(p)}
-        ${idi.length ? `<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q ar-lingua"><span>${esc(i.idioma)}</span><i style="--n:${NIVEL_BARRA[i.nivel] || 55}%"></i></div>`).join('')}` : ''}
+        ${idi.length ? marcarTroca(`<h3 class="cv-h">Línguas</h3>${idi.map((i) => `<div class="cv-q ar-lingua"><span>${esc(i.idioma)}</span><i style="--n:${NIVEL_BARRA[i.nivel] || 55}%"></i></div>`).join('')}`, 'lado', 'ling') : ''}
         ${listaSimples('Competências', (cv.competencias || []).filter(tem), 'cv-comp ar-traco')}
       </aside>
-      <div class="cv-coluna ar-principal">${blocoPerfil(cv)}${blocoFormacao(cv)}${blocoExperiencias(cv)}${blocoExtras(cv, 'Certificações')}${blocoReferencias(cv)}</div>
+      <div class="cv-coluna ar-principal">${blocoPerfil(cv)}${blocoFormacao(cv)}${blocoExperiencias(cv)}${trocaPrincipal(cv, { form: false })}${blocoExtras(cv, 'Certificações')}${blocoReferencias(cv)}</div>
     </div>
   </div>`;
 }
@@ -469,7 +477,7 @@ function modeloTerracota(cv, cor) {
         <h1>${esc(nome1)} <span>${esc(nome2)}</span></h1>
         ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
       </header>
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${blocoExtras(cv)}${blocoReferencias(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${blocoFormacao(cv)}${trocaPrincipal(cv, { form: false })}${blocoExtras(cv)}${blocoReferencias(cv)}
     </div>
   </div>`;
 }
@@ -507,7 +515,7 @@ const itensExtras = (cv) => (cv.extras || []).filter((x) => tem(x.titulo)).map((
 function caLado(cv) {
   const p = cv.pessoal || {};
   return `
-      ${tem(cv.perfil) ? `<h3 class="cv-h">Perfil profissional</h3><div class="cv-q ca-perfil">${esc(cv.perfil)}</div>` : ''}
+      ${tem(cv.perfil) ? marcarTroca(`<h3 class="cv-h">Perfil profissional</h3><div class="cv-q ca-perfil">${esc(cv.perfil)}</div>`, 'lado', 'perfil') : ''}
       ${contactosSimples(p)}
       ${dadosSimples(p)}
       ${listaSimples('Competências', (cv.competencias || []).filter(tem))}
@@ -531,8 +539,10 @@ function modeloCarvao(cv, cor) {
     <aside class="cv-coluna ca-lado">${caLado(cv)}</aside>
     <div class="cv-coluna ca-principal">
       ${caTopo(p)}
+      ${marcarTroca(blocoPerfil(cv), 'principal', 'perfil')}
       ${caLinhaTempo('Formação Académica', itensFormacao(cv))}
       ${caLinhaTempo('Experiência Profissional', itensExperiencia(cv))}
+      ${trocaPrincipal(cv, { form: false })}
       ${caLinhaTempo('Cursos e Certificações', itensExtras(cv))}
       ${blocoReferenciasLinha(cv)}
     </div>
@@ -574,7 +584,7 @@ function modeloTelha(cv, cor) {
         <div class="tl-oque"><strong>${esc(e.cargo || e.empresa)}</strong>${tem(e.cargo) && tem(e.empresa) ? `<div class="cv-sub">${esc(e.empresa)}</div>` : ''}
         ${(e.tarefas || []).filter(tem).length ? `<ul>${e.tarefas.filter(tem).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>
       </div>`).join('')}` : ''}
-      ${formacaoTroca(cv)}
+      ${trocaPrincipal(cv)}
       ${blocoExtras(cv, 'Certificações')}
       ${blocoReferenciasLinha(cv)}
     </div>
@@ -612,7 +622,7 @@ function modeloVerdeAgua(cv, cor) {
     </aside>
     <div class="cv-coluna va-principal">
       ${vaTopo(p)}
-      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${formacaoTroca(cv)}${blocoExtras(cv)}${blocoReferenciasLinha(cv)}
+      ${blocoPerfil(cv)}${blocoExperiencias(cv)}${trocaPrincipal(cv)}${blocoExtras(cv)}${blocoReferenciasLinha(cv)}
       <div class="cv-q va-reserva"></div>
     </div>
   </div>`;
@@ -957,23 +967,40 @@ function fundoColuna(col) {
   return 0;
 }
 
-/** Escolhe onde fica a formação (barra lateral ou coluna principal): a versão com as colunas mais equilibradas. */
+/**
+ * Equilíbrio das colunas: perfil, formação, competências e línguas podem estar na barra lateral ou na
+ * coluna principal. Experimenta passar cada parte (por esta ordem) para a coluna principal e só a deixa lá
+ * se as colunas ficarem mais equilibradas. No fim apaga as versões que não ficaram (nada repetido).
+ */
 function equilibrarColunas(el) {
-  const lado = [...el.querySelectorAll('[data-troca="lado"]')];
-  const princ = [...el.querySelectorAll('[data-troca="principal"]')];
-  if (!lado.length || !princ.length) { princ.forEach((x) => x.remove()); return; }
-  const colLado = lado[0].closest('.cv-coluna');
-  const colPrinc = princ[0].closest('.cv-coluna');
-  medir(el, 1, 1);
-  const a1 = fundoColuna(colLado), b1 = fundoColuna(colPrinc);
-  lado.forEach((x) => { x.hidden = true; });
-  princ.forEach((x) => { x.hidden = false; });
-  medir(el, 1, 1);
-  const a2 = fundoColuna(colLado), b2 = fundoColuna(colPrinc);
-  const mudar = Math.abs(a2 - b2) < Math.abs(a1 - b1) && Math.max(a2, b2) <= Math.max(a1, b1);
-  if (mudar) lado.forEach((x) => x.remove());
-  else { princ.forEach((x) => x.remove()); lado.forEach((x) => { x.hidden = false; }); }
-  el.dataset.formacao = mudar ? 'principal' : 'lado';
+  const doGrupo = (onde, g) => [...el.querySelectorAll(`[data-troca="${onde}"][data-grupo="${g}"]`)];
+  const grupos = ['perfil', 'form', 'comp', 'ling'];
+  const escolha = {};
+  let colLado = null, colPrinc = null;
+  for (const g of grupos) {
+    const lado = doGrupo('lado', g), princ = doGrupo('principal', g);
+    if (lado.length && princ.length) { colLado = lado[0].closest('.cv-coluna'); colPrinc = princ[0].closest('.cv-coluna'); break; }
+  }
+  if (colLado && colPrinc) {
+    const medida = () => { medir(el, 1, 1); return [fundoColuna(colLado), fundoColuna(colPrinc)]; };
+    let [a, b] = medida();
+    for (const g of grupos) {
+      const lado = doGrupo('lado', g), princ = doGrupo('principal', g);
+      if (!lado.length || !princ.length) continue;
+      lado.forEach((x) => { x.hidden = true; });
+      princ.forEach((x) => { x.hidden = false; });
+      const [a2, b2] = medida();
+      if (Math.abs(a2 - b2) < Math.abs(a - b) && Math.max(a2, b2) <= Math.max(a, b)) { escolha[g] = 'principal'; a = a2; b = b2; }
+      else { lado.forEach((x) => { x.hidden = false; }); princ.forEach((x) => { x.hidden = true; }); }
+    }
+  }
+  for (const g of grupos) {
+    const fica = escolha[g] || 'lado';
+    el.querySelectorAll(`[data-troca][data-grupo="${g}"]`).forEach((x) => { if (x.dataset.troca !== fica) x.remove(); });
+  }
+  el.querySelectorAll('[data-troca]').forEach((x) => { x.hidden = false; });
+  el.dataset.formacao = escolha.form || 'lado';
+  el.dataset.mudou = Object.keys(escolha).join(' ');
 }
 
 export function paginar(el, maxPaginas) {

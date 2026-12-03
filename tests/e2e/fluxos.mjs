@@ -313,6 +313,10 @@ try {
         // a formação pode mudar de coluna, mas aparece sempre UMA vez (nunca repetida nem perdida)
         const vezes = el.textContent.split('Instituto Industrial').length - 1;
         if (vezes !== nform) problemas.push({ modelo, nexp, nt, nform, max, erro: `formação aparece ${vezes} vezes` });
+        for (const t of ['Condução defensiva', 'Inventários', 'Português']) {
+          const n = el.textContent.split(t).length - 1;
+          if (n !== 1) problemas.push({ modelo, nexp, nt, nform, max, erro: `"${t}" aparece ${n} vezes` });
+        }
         if (el.querySelector('[hidden], [data-troca="principal"][hidden]')) problemas.push({ modelo, nexp, erro: 'ficou uma versão escondida' });
         // CV curto num modelo com barra lateral: a formação passa para a coluna principal (sem meia folha vazia)
         if (['azul', 'petroleo'].includes(modelo) && nexp === 0 && nform === 1 && el.dataset.formacao !== 'principal') problemas.push({ modelo, erro: 'CV curto com a coluna principal vazia' });
