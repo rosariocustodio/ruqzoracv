@@ -7,7 +7,7 @@ import { compilarCV, calcularFaltam, sequencia } from '../public/assistente.js';
 
 const ler = (f) => readFileSync(new URL(`./cvs/${f}`, import.meta.url), 'utf8');
 // (linhas com letras espaçadas, "P A U L O", contam como a palavra "PAULO": é o mesmo texto)
-const norma = (t) => String(t).split('\n').map((l) => (/^(?:\p{L}\s){2,}\p{L}$/u.test(l.trim()) ? l.replace(/\s/g, '') : l)).join('\n')
+const norma = (t) => String(t).replace(/\u0363/g, 'ª').replace(/◦/g, 'º').split('\n').map((l) => (/^(?:\p{L}\s){2,}\p{L}$/u.test(l.trim()) ? l.replace(/\s/g, '') : l)).join('\n')
   .replace(/[\uE000-\uF8FF]/g, '') // símbolos privados da letra do PDF (não são texto)
   .replace(/\s+@/g, '@') // e-mail partido em duas linhas ("nome051" / "@gmail.com") é o mesmo e-mail
   .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -22,12 +22,15 @@ function textosTirados(R) {
   return v.filter((x) => x && x !== 'Atual' && x !== 'A frequentar');
 }
 
-test('importar: NADA é inventado — tudo o que foi encontrado existe no CV original (todos os CVs de teste, em 11 formatos)', () => {
+test('importar: NADA é inventado — tudo o que foi encontrado existe no CV original (todos os CVs de teste, em 12 formatos)', () => {
   for (const f of readdirSync(new URL('./cvs/', import.meta.url))) {
     const texto = ler(f);
     const { R } = lerCV(texto);
     for (const t of textosTirados(R)) {
-      assert.ok(norma(texto).includes(norma(t)), `${f}: "${t}" não está no CV original`);
+      // (pontuação e espaços não contam: "ex; Trabalhadores" → "ex-Trabalhadores", "deGestão" → "de Gestão" é o mesmo texto;
+      //  um curso "Curso X (2024)" é a linha "2024: Curso X" com o ano no fim; dois telefones vêm juntos com " / ")
+      const so = (x) => norma(x).replace(/[^\p{L}\p{N}]/gu, '');
+      for (const parte of String(t).split(/ \/ |\s\((?=(?:19|20)\d{2}\)$)/)) assert.ok(so(texto).includes(so(parte)), `${f}: "${parte}" não está no CV original`);
     }
   }
 });
@@ -272,4 +275,34 @@ test('carateres de uso privado do PDF (ex.: um "(" desenhado com um símbolo pr�
   assert.equal(R.exps[0].cargo, 'Empregado de Mesa Servente');
   const it = (s, x) => ({ str: s, transform: [1, 0, 0, 10, x, 700], width: 40 });
   assert.equal(textoDoPdf([it('Cargo \uE081X)', 40)], 595), 'Cargo X)');
+});
+
+test('CV do Word sem datas (Moçambique): trabalhos em lista, tabela de línguas, Bacharelato e classes como estão escritos', () => {
+  const texto = ler('cv13-docx-sem-datas.txt');
+  const { R } = lerCV(texto);
+  const cv = compilarCV(R);
+  assert.equal(R.nome, 'Armando José Cossa');
+  assert.equal(R.telefone, '841110000 / 821110000', 'os dois números da pessoa');
+  assert.equal(R.nascimento, '12 de Março de 1965', 'data por extenso fica como está');
+  assert.equal(R.bi, undefined, 'o BI não é importado (dado sensível)');
+  // 7 trabalhos, um por linha, pela ordem da pessoa (sem datas não sabemos qual é o mais recente)
+  assert.equal(cv.experiencias.length, 7);
+  assert.deepEqual(cv.experiencias.map((e) => e.cargo), ['Professor', 'Coordenador do projecto de Assistência a ex-Trabalhadores Migrantes OTM/OIT', 'Monitor de cursos de Formação Sindical a nível nacional',
+    'Facilitador de estudo colectivo da legislação', 'Facilitador de estudos colectivos das Posturas Municipais', 'Coordenador e monitor da área de formação', 'Chefe de Repartição de Recursos Humanos']);
+  assert.equal(cv.experiencias[0].empresa, 'Escola Secundária da Polana');
+  assert.deepEqual(cv.experiencias[0].tarefas, ['Em regime de contrato quatro anos']);
+  assert.equal(cv.experiencias[3].empresa, 'Conselho Municipal do Maputo, Direcção Municipal de Saneamento e Limpeza');
+  assert.ok(!JSON.stringify(cv.experiencias).match(/Idioma|Fluente|Línguas|;/), 'nada da tabela de línguas nem ";" nas experiências');
+  assert.ok(!R.objetivo && !cv.pessoal.titulo, 'sem datas o objetivo não é adivinhado: é perguntado');
+  // formação: cada nível com as palavras da pessoa, escola sem a cidade colada
+  assert.deepEqual(cv.formacao.map((f) => f.curso), ['Mestrado em Gestão de Recursos Humanos e Liderança', 'Licenciatura em Administração Pública', 'Bacharelato em Administração Pública',
+    '11ª Classe, Nível Médio do Ensino Geral (Antigo Sistema)', '9ª Classe, Nível Básico do Ensino Geral']);
+  assert.equal(cv.formacao[3].instituicao, 'Escola Secundária Exemplo Um');
+  assert.equal(cv.formacao[0].fim, '2023');
+  // línguas lidas da tabela "Idioma / Fala / Escrita"
+  assert.deepEqual(cv.idiomas.map((i) => `${i.idioma}:${i.nivel}`), ['Português:Fluente', 'Inglês:Básico', 'Changana:Fluente', 'Ronga:Fluente']);
+  assert.ok(cv.competencias.includes('Espírito de equipa') && cv.competencias.length === 6);
+  assert.equal(cv.extras.length, 11, 'todos os cursos e certificados');
+  assert.ok(cv.extras.some((x) => x.titulo === 'Curso de Metodologia de Ensino pela Universidade Pedagógica do Maputo (2024)'));
+  assert.ok(cv.extras.some((x) => x.titulo.includes('formação sobre Planificação')), 'palavras coladas do Word separadas');
 });

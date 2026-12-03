@@ -841,8 +841,13 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 /* ---------- Melhorar o meu CV (modo do assistente) ---------- */
 .btn-melhorar { margin: 4px 0 18px; background: var(--grad); border-color: transparent; color: #04211d; box-shadow: 0 8px 24px -8px rgba(45, 212, 191, .6); }
 .btn-melhorar:hover { background: var(--grad); filter: brightness(1.06); }
-.barra-melhorar { position: sticky; bottom: 12px; z-index: 10; margin-top: 16px; padding: 8px; border-radius: 16px; background: rgba(7, 17, 31, .92); box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .45); }
-.barra-melhorar .btn { width: 100%; background: var(--grad); border-color: transparent; color: #04211d; min-height: 48px; }
+/* barra fixa clara (igual à da página de vendas); só aparece quando os outros botões "Melhorar" não estão à vista */
+.barra-melhorar { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 30; padding: 8px; border-radius: 16px;
+  background: rgba(255, 255, 255, .96); border: 1px solid var(--linha); box-shadow: 0 -8px 30px -12px rgba(16, 24, 40, .25);
+  opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .2s, transform .2s; }
+.barra-melhorar.visivel { opacity: 1; transform: none; pointer-events: auto; }
+.barra-melhorar .btn { width: 100%; min-height: 48px; }
+@media (min-width: 720px) { .barra-melhorar { left: auto; right: 20px; bottom: 20px; width: 380px; } }
 .confirmar h2 { margin: 0 0 6px; }
 .encontrado { display: grid; gap: 8px; margin: 14px 0 16px; text-align: left; }
 .enc-bloco { border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; background: #fff; }
@@ -1269,3 +1274,14 @@ a { color: var(--primaria-2); }
 .ficheiro-grande { border: 2px dashed #a9c1f4; background: linear-gradient(180deg, #f5f8ff, #fff); border-radius: 16px; }
 .ficheiro-grande:hover { border-color: var(--primaria); }
 .analise-envio .sobretitulo { color: var(--primaria-2); }
+
+/* Antes / depois: o CV inteiro (todas as páginas), sem cortes, e "Ver o CV em grande" no tamanho real */
+.ad-palco .folha-depois { aspect-ratio: auto; overflow: visible; }
+.ad-ampliar { display: flex; width: 100%; margin-top: 10px; }
+.ver-grande { position: fixed; inset: 0; z-index: 100; background: #eef1f5; overflow: auto; -webkit-overflow-scrolling: touch; }
+.ver-grande-topo { position: sticky; top: 0; left: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--linha); }
+.ver-grande-topo .btn { min-height: 40px; padding: 8px 14px; }
+.ver-grande-folha { width: 794px; padding: 16px; box-sizing: content-box; }
+.ver-grande-folha .previa { box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
+body.sem-scroll { overflow: hidden; }

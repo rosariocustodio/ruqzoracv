@@ -789,6 +789,14 @@ export const MODELOS = [
   { id: 'classico', nome: 'Clássico', descricao: 'Uma coluna, tradicional' },
 ];
 
+/**
+ * Os 6 estilos que o site usa (decisão do dono): é o que o cliente vê no carrossel e na galeria.
+ * Os outros modelos continuam no código (testes de paginação, CVs antigos), só não aparecem.
+ * Para trocar um estilo, basta mudar esta lista.
+ */
+export const MODELOS_SITE = ['azul', 'petroleo', 'carvao', 'telha', 'verdeagua', 'atsmoderno'];
+export const MODELOS_VISIVEIS = MODELOS_SITE.map((id) => MODELOS.find((m) => m.id === id)).filter(Boolean);
+
 export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
   switch (modelo) {
     case 'classico': return modeloClassico(cv);

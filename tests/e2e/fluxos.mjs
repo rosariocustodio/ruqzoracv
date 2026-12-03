@@ -143,29 +143,28 @@ try {
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
     await p.click('[data-fim="revelar"]');
     // A preparar os estilos → escolher o estilo (carrossel, no máximo 5, recomendado primeiro)
-    await p.waitForSelector('text=A preparar o teu CV em 5 estilos');
+    await p.waitForSelector('text=A preparar o teu CV em 6 estilos');
     await p.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 }); // o carrossel aparece depois da preparação
     await p.waitForSelector('#carrossel .slide', { timeout: 15000 });
-    await p.waitForSelector('#carrossel [data-estilo="moderno"] canvas.previa-imagem', { timeout: 15000 });
+    await p.waitForSelector('#carrossel [data-estilo="azul"] canvas.previa-imagem', { timeout: 15000 });
     const slides = await p.$$eval('#carrossel .slide-topo strong', (e) => e.map((x) => x.textContent));
-    assert.equal(slides.length, 5, 'no máximo 5 estilos');
-    assert.equal(slides[0], 'Terracota', 'recomendado para vendas (comércio) aparece primeiro');
-    assert.ok(slides.includes('Moderno'), 'o Moderno também está entre os 5');
-    assert.ok(slides.includes('Círculo Verde-Água'), 'os modelos novos aparecem no carrossel');
-    assert.equal(slides[4], 'ATS Moderno', 'o 5.º estilo é sempre o CV simples para sistemas automáticos (ATS)');
-    const iModerno = slides.indexOf('Moderno');
+    assert.equal(slides.length, 6, 'os 6 estilos do site');
+    assert.equal(slides[0], 'Carvão com Círculo', 'recomendado para vendas (comércio) aparece primeiro');
+    assert.deepEqual([...slides].sort(), ['ATS Moderno', 'Azul Executivo', 'Carvão com Círculo', 'Círculo Verde-Água', 'Petróleo e Cobre', 'Telha e Linho'], 'só os 6 estilos do site');
+    assert.equal(slides[5], 'ATS Moderno', 'o último estilo é sempre o CV simples para sistemas automáticos (ATS)');
+    const iModerno = slides.indexOf('Azul Executivo');
     assert.ok(await p.isVisible('#carrossel .selo-rec'));
     assert.equal(await p.$('#previa-final'), null, 'ainda sem preço antes de escolher');
     assert.equal(await p.$('.desbloquear'), null, 'o preço só aparece depois de escolher');
     assert.equal(await p.$('#carrossel .cv'), null, 'estilos também protegidos (imagem)');
     await p.screenshot({ path: `${PASTA}/2c-escolher.png` });
-    // desliza até ao Moderno e escolhe-o
+    // desliza até ao Azul Executivo e escolhe-o
     await p.$eval('#carrossel', (c, i) => c.scrollTo({ left: c.querySelectorAll('.slide')[i].offsetLeft - 18 }), iModerno);
     await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos i')[i]?.classList.contains('ativo'), iModerno);
     await p.click('[data-escolher-estilo]');
     // O estilo escolhido em grande, com o preço e o pedido com o nome da cliente
     await p.waitForSelector('#previa-final canvas.previa-imagem');
-    assert.match(await p.textContent('.revelado-topo'), /Moderno/, 'o estilo escolhido');
+    assert.match(await p.textContent('.revelado-topo'), /Azul Executivo/, 'o estilo escolhido');
     assert.match(await p.textContent('.desbloquear'), /Desbloquear o CV da Ana/);
     assert.match(await p.textContent('.desbloquear'), /CV Profissional/);
     assert.match(await p.textContent('.desbloquear'), /199 MT/, 'um só preço para o CV');
@@ -190,15 +189,15 @@ try {
     const est = await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')));
     assert.equal(est.semFoto, true);
     assert.equal(est.cv.pessoal.foto, '', 'a silhueta nunca entra no CV');
-    // "Mudar de estilo" volta ao carrossel; escolhe o Moderno outra vez
+    // "Mudar de estilo" volta ao carrossel; escolhe o Azul Executivo outra vez
     await p.click('[data-fim="trocar"]');
-    await p.waitForSelector('#carrossel [data-estilo="moderno"] canvas.previa-imagem');
+    await p.waitForSelector('#carrossel [data-estilo="azul"] canvas.previa-imagem');
     await p.$eval('#carrossel', (c, i) => c.scrollTo({ left: c.querySelectorAll('.slide')[i].offsetLeft - 18 }), iModerno);
     await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos i')[i]?.classList.contains('ativo'), iModerno);
     await p.click('[data-escolher-estilo]');
     await p.waitForSelector('#previa-final canvas.previa-imagem');
-    assert.match(await p.textContent('.revelado-topo'), /Moderno/);
-    // A imagem tem o CV INTEIRO: no Moderno a barra lateral ocupa ~31 % da largura.
+    assert.match(await p.textContent('.revelado-topo'), /Azul Executivo/);
+    // A imagem tem o CV INTEIRO: no Azul Executivo a barra lateral ocupa ~36 % da largura (285 de 794 px).
     // Marca de água muito leve: o topo (nome) fica limpo e há só traços muito claros mais abaixo.
     const analise = await p.$eval('#previa-final canvas', (c) => {
       const ctx = c.getContext('2d');
@@ -209,7 +208,7 @@ try {
       const contar = (x0, y0, w, h) => { const d = ctx.getImageData(Math.round(c.width * x0), Math.round(c.height * y0), Math.round(c.width * w), Math.round(c.height * h)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 250 && d[i] > 205) n++; return n; };
       return { lateral: fimLateral / c.width, marcaBaixo: contar(0.45, 0.82, 0.5, 0.12) };
     });
-    assert.ok(analise.lateral > 0.27 && analise.lateral < 0.36, `barra lateral devia ter ~31 % (tem ${Math.round(analise.lateral * 100)} %)`);
+    assert.ok(analise.lateral > 0.31 && analise.lateral < 0.41, `barra lateral devia ter ~36 % (tem ${Math.round(analise.lateral * 100)} %)`);
     assert.ok(analise.marcaBaixo > 3, 'há uma marca de água leve gravada na imagem');
     // CV com MUITO pouca informação (1 trabalho, 2 tarefas): o código ajusta letra e espaços
     // para a folha não ficar meio vazia. Num CV normal a ocupação passa dos 90 %.
@@ -464,6 +463,25 @@ try {
     assert.ok(await q.isVisible('#previa-depois canvas'));
     assert.ok(notas[1] >= notas[0], 'depois ≥ antes');
     assert.ok(await q.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal');
+    // o CV "depois" aparece inteiro (nada cortado pela moldura)
+    assert.ok(await q.$eval('#previa-depois', (el) => el.closest('.folha-depois').scrollHeight <= el.closest('.folha-depois').clientHeight + 1), 'CV depois sem cortes');
+    // nunca dois botões "Melhorar" iguais no ecrã: a barra fixa (clara) só aparece quando os outros não estão à vista
+    const barraVisivel = () => q.$eval('.barra-melhorar', (b) => b.classList.contains('visivel'));
+    await q.$eval('.analise .btn-melhorar', (b) => b.scrollIntoView({ block: 'center' })); await q.waitForTimeout(300);
+    assert.equal(await barraVisivel(), false, 'sem barra quando o botão da nota está à vista');
+    await q.$eval('.ad-palco', (b) => b.scrollIntoView({ block: 'center' })); await q.waitForTimeout(300);
+    assert.equal(await barraVisivel(), false, 'a barra não tapa o CV');
+    await q.$eval('.acoes-fim', (b) => b.scrollIntoView({ block: 'center' })); await q.waitForTimeout(300);
+    assert.equal(await barraVisivel(), false, 'sem barra quando os botões do fim estão à vista');
+    assert.notEqual(await q.$eval('.barra-melhorar', (b) => getComputedStyle(b).backgroundColor), 'rgba(7, 17, 31, 0.92)', 'barra clara, não a caixa escura');
+    // "Ver o CV em grande": folha A4 no tamanho real, ainda protegida; o "voltar" do telemóvel fecha-a
+    await q.click('[data-ampliar]');
+    await q.waitForSelector('#previa-grande canvas.previa-imagem', { timeout: 15000 });
+    assert.equal(await q.$eval('#previa-grande', (el) => el.offsetWidth), 794);
+    assert.equal(await q.$('#previa-grande .cv'), null, 'em grande continua a ser imagem com marca de água');
+    await q.goBack();
+    await q.waitForSelector('.ver-grande', { state: 'detached' });
+    assert.equal(await q.evaluate(() => location.hash), '#melhorar', 'continua na análise');
     await q.screenshot({ path: `${PASTA}/5-diagnostico.png`, fullPage: true });
   });
 

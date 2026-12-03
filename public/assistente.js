@@ -2,7 +2,7 @@
 // Tudo é feito pelo código (sem IA, custo zero). As respostas ficam em R e são
 // convertidas num CV por compilarCV(). Nada é inventado: o CV só usa o que o
 // cliente escolheu ou escreveu.
-import { esc, MODELOS } from './cv.js';
+import { esc, MODELOS, MODELOS_SITE } from './cv.js';
 import { ic } from './icones.js';
 
 // ---------------------------------------------------------------- dados
@@ -81,6 +81,7 @@ export const NIVEIS = {
   '12.ª classe': { texto: (c) => `12.ª classe${c ? ` (${c})` : ''}`, artigo: 'a', seccao: true },
   'Curso técnico básico': { texto: (c) => `Curso Técnico Básico${c ? ` de ${c}` : ''}`, artigo: 'o', curso: true },
   'Curso técnico médio': { texto: (c) => `Curso Técnico Médio${c ? ` de ${c}` : ''}`, artigo: 'o', curso: true },
+  'Bacharelato': { texto: (c) => `Bacharelato${c ? ` em ${c}` : ''}`, artigo: 'o', curso: true },
   'Licenciatura': { texto: (c) => `Licenciatura${c ? ` em ${c}` : ''}`, artigo: 'a', curso: true },
   'Mestrado': { texto: (c) => `Mestrado${c ? ` em ${c}` : ''}`, artigo: 'o', curso: true },
 };
@@ -106,35 +107,36 @@ function areaDoCargo(cargo, R) {
 /** Modelo de CV que combina com a área profissional escolhida. */
 export function modeloRecomendado(R) {
   // modelos validados da Curriculum Certo, cada um para a área indicada pelo dono
-  const mapa = { administracao: 'petroleo', financas: 'azul', vendas: 'terracota', hotelaria: 'terracota', educacao_saude: 'ardosia', logistica: 'telha', tecnico: 'telha', informatica: 'verdeagua' };
+  // (só entre os 6 estilos do site: MODELOS_SITE)
+  const mapa = { administracao: 'petroleo', financas: 'azul', vendas: 'carvao', hotelaria: 'telha', educacao_saude: 'petroleo', logistica: 'telha', tecnico: 'telha', informatica: 'verdeagua' };
   return mapa[R?.area] || 'azul';
 }
 
 /**
- * Os estilos que o cliente vê para escolher: NO MÁXIMO 5, mesmo que um dia haja muitos mais modelos.
- * Primeiro o recomendado para a área; depois, pela ordem em que achamos que vendem melhor para essa área.
+ * Os estilos que o cliente vê para escolher: os 6 do site (MODELOS_SITE).
+ * Primeiro o recomendado para a área; depois, pela ordem em que achamos que vendem melhor para essa área;
+ * o último é sempre o ATS Moderno (o CV simples, sem cor, que os sistemas automáticos leem melhor).
  */
 const PREFERENCIA_POR_AREA = {
-  // azul = Azul Executivo · petroleo = Petróleo e Cobre · ardosia = Ardósia com Oval · terracota = Terracota
-  // carvao = Carvão com Círculo · telha = Telha e Linho · verdeagua = Círculo Verde-Água
-  administracao: ['petroleo', 'carvao', 'azul', 'executivo', 'terracota'],
-  financas: ['azul', 'carvao', 'petroleo', 'executivo', 'classico'],
-  vendas: ['terracota', 'verdeagua', 'moderno', 'azul', 'petroleo'],
-  hotelaria: ['terracota', 'verdeagua', 'moderno', 'petroleo', 'azul'],
-  educacao_saude: ['ardosia', 'carvao', 'classico', 'azul', 'petroleo'],
-  logistica: ['telha', 'moderno', 'azul', 'terracota', 'executivo'],
-  tecnico: ['telha', 'moderno', 'azul', 'executivo', 'terracota'],
-  informatica: ['verdeagua', 'minimalista', 'moderno', 'azul', 'carvao'],
+  // azul = Azul Executivo · petroleo = Petróleo e Cobre · carvao = Carvão com Círculo
+  // telha = Telha e Linho · verdeagua = Círculo Verde-Água
+  administracao: ['petroleo', 'carvao', 'azul', 'telha', 'verdeagua'],
+  financas: ['azul', 'petroleo', 'carvao', 'telha', 'verdeagua'],
+  vendas: ['carvao', 'azul', 'verdeagua', 'petroleo', 'telha'],
+  hotelaria: ['telha', 'carvao', 'azul', 'verdeagua', 'petroleo'],
+  educacao_saude: ['petroleo', 'carvao', 'azul', 'telha', 'verdeagua'],
+  logistica: ['telha', 'azul', 'carvao', 'petroleo', 'verdeagua'],
+  tecnico: ['telha', 'azul', 'carvao', 'petroleo', 'verdeagua'],
+  informatica: ['verdeagua', 'azul', 'carvao', 'petroleo', 'telha'],
 };
-const PREFERENCIA_GERAL = ['azul', 'carvao', 'petroleo', 'terracota', 'verdeagua', 'telha', 'ardosia', 'moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
-export const MAX_ESTILOS = 5;
+const PREFERENCIA_GERAL = ['azul', 'carvao', 'petroleo', 'telha', 'verdeagua'];
+export const MAX_ESTILOS = 6;
 export function modelosParaEscolher(R) {
-  const existentes = new Set(MODELOS.map((m) => m.id));
+  const doSite = new Set(MODELOS_SITE.filter((id) => MODELOS.some((m) => m.id === id)));
   const ats = new Set(MODELOS.filter((m) => m.ats).map((m) => m.id));
-  const ordem = [modeloRecomendado(R), ...(PREFERENCIA_POR_AREA[R?.area] || PREFERENCIA_GERAL), ...PREFERENCIA_GERAL, ...MODELOS.map((m) => m.id)];
-  const comDesign = [...new Set(ordem)].filter((id) => existentes.has(id) && !ats.has(id));
-  // o 5.º estilo é sempre o ATS Moderno: o CV simples, sem cor, que os sistemas automáticos leem melhor
-  return [...comDesign.slice(0, MAX_ESTILOS - 1), ...(existentes.has('atsmoderno') ? ['atsmoderno'] : comDesign.slice(MAX_ESTILOS - 1, MAX_ESTILOS))];
+  const ordem = [modeloRecomendado(R), ...(PREFERENCIA_POR_AREA[R?.area] || PREFERENCIA_GERAL), ...PREFERENCIA_GERAL, ...MODELOS_SITE];
+  const comDesign = [...new Set(ordem)].filter((id) => doSite.has(id) && !ats.has(id));
+  return [...comDesign.slice(0, MAX_ESTILOS - 1), ...(doSite.has('atsmoderno') ? ['atsmoderno'] : [])];
 }
 
 /** Resumo do que foi montado (para o ecrã de conclusão). */
@@ -411,7 +413,7 @@ export function compilarCV(R, foto = '') {
   const artigoCurso = nivel ? `${nivel.artigo} ` : '';
   if (exps.length) {
     // "Tenho experiência como motorista e ajudante de armazém, desde 2017."
-    const cargos = juntar([...new Set(exps.map((e) => minuscula(e.cargo)))]);
+    const cargos = juntar([...new Set(exps.map((e) => minuscula(e.cargo)))].slice(0, 3));
     const anos = exps.map((e) => Number(e.inicio)).filter((n) => n > 1950);
     const desde = exps.some((e) => e.atual === 'Sim') && anos.length ? `, desde ${Math.min(...anos)}` : '';
     frases.push(`Tenho experiência como ${cargos}${desde}.`);
@@ -438,7 +440,7 @@ export function compilarCV(R, foto = '') {
   const idiomas = [];
   if (R.portugues) idiomas.push({ idioma: 'Português', nivel: R.portugues });
   if (R.ingles && R.ingles !== 'Não falo') idiomas.push({ idioma: 'Inglês', nivel: R.ingles });
-  for (const l of R.linguas || []) idiomas.push({ idioma: l, nivel: '' });
+  for (const l of R.linguas || []) idiomas.push({ idioma: l, nivel: R.nivelLinguas?.[l] || '' });
 
   const extras = [];
   if (R.carta && R.carta !== 'Não tenho') extras.push({ titulo: `Carta de condução (${R.carta.toLowerCase()})`, entidade: '', ano: '', detalhes: '' });
@@ -447,7 +449,8 @@ export function compilarCV(R, foto = '') {
   return {
     pessoal: {
       nome: R.nome || '',
-      titulo: R.objetivo || exps[0]?.cargo || '',
+      // sem objetivo, o título é o trabalho mais recente — só se tiver datas (senão não sabemos qual é)
+      titulo: R.objetivo || (exps[0]?.inicio ? exps[0].cargo : '') || '',
       email: R.email || '',
       telefone: R.telefone || '',
       localidade: R.cidade ? (pais ? `${R.cidade}, ${pais}` : R.cidade) : '',
@@ -459,7 +462,7 @@ export function compilarCV(R, foto = '') {
       foto,
     },
     perfil: R.perfilImportado || frases.join(' '),
-    experiencias: exps.map((e) => ({
+    experiencias: [...exps, ...(exps.length ? R.expsExtra || [] : [])].map((e) => ({
       cargo: e.cargo,
       empresa: e.empresa || '',
       local: '',
@@ -686,7 +689,7 @@ export function criarAssistente(ctx) {
       </div>`;
   }
 
-  // 2) "A preparar o teu CV em 5 estilos…": o código ajusta os dados à folha A4 em cada estilo
+  // 2) "A preparar o teu CV em 6 estilos…": o código ajusta os dados à folha A4 em cada estilo
   //    e prepara as imagens (por baixo, escondido) enquanto os passos se vão marcando.
   const PASSOS_PREPARAR = ['A organizar os teus dados', 'A ajustar tudo à folha A4', 'A aplicar os estilos ao teu CV', 'A escolher o melhor para a tua área'];
   function htmlPreparar(n) {

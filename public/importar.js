@@ -18,9 +18,9 @@ const SECCOES = [
   ['objetivo', /^(objectivo?s?( profissiona(l|is))?|objetivo?s?( profissiona(l|is))?|objectivo?s? de carreira|objetivo?s? de carreira)$/],
   ['experiencia', /^(experiencias?( profissional| profissionais| de trabalho| laboral)?|historico profissional|percurso profissional|carreira profissional|empregos anteriores)$/],
   ['formacao', /^(formacao( academica| escolar)?|habilitacoes( literarias| academicas)?( e profissionais)?|educacao|escolaridade|formacao e educacao|educacao e formacao|educacao e formacao academica|percurso academico)$/],
-  ['competencias', /^(competencias( profissionais| tecnicas| pessoais)?|habilidades|aptidoes|capacidades|conhecimentos( informaticos| de informatica)?|outros conhecimentos|informatica|competencias digitais|competencias e habilidades)$/],
-  ['idiomas', /^(idiomas|linguas|conhecimentos linguisticos)$/],
-  ['cursos', /^(cursos?( complementares| profissionais)?|certificacoes|certificados|formacao complementar|formacoes complementares|outros cursos|qualificacoes)$/],
+  ['competencias', /^(competencias( profissionais| tecnicas| pessoais)?|habilidades|aptidoes( pessoais)?|perfil e aptidoes|aptidoes e competencias|qualidades( pessoais)?|caracteristicas pessoais|capacidades|conhecimentos( informaticos| de informatica)?|outros conhecimentos|informatica|competencias digitais|competencias e habilidades)$/],
+  ['idiomas', /^(idiomas( falados)?|linguas( faladas| estrangeiras)?|conhecimentos? linguisticos?|linguas e idiomas)$/],
+  ['cursos', /^(cursos?( complementares| profissionais)?|certificacoes|certificados|certificacoes e cursos|cursos e certificacoes|cursos e certificados|certificados e cursos|accoes de formacao|acoes de formacao|formacao complementar|formacoes complementares|outros cursos|qualificacoes)$/],
   ['dados', /^(dados pessoais|informacao pessoal|informacoes pessoais|identificacao)$/],
   ['referencias', /^(referencias( profissionais)?)$/],
   ['contactos', /^(contactos?|contatos?)$/],
@@ -119,19 +119,31 @@ export function areaDe(texto) {
 function nivelDe(linha) {
   const t = semAcentos(linha);
   const depois = (re) => { const m = linha.match(re); return m ? limpar(m[1].split(/\s[-–—]\s/)[0]).replace(/[.,;]$/, '') : ''; };
-  if (/mestrado/.test(t)) return { nivel: 'Mestrado', curso: depois(/mestrado\s+(?:em|de)\s+([^,(\n–—|]+)/i) };
-  if (/licenciatura|bacharelato/.test(t)) return { nivel: 'Licenciatura', curso: depois(/(?:licenciatura|bacharelato)\s+(?:em|de)\s+([^,(\n–—|]+)/i) };
-  if (/tecnico medio|nivel medio|medio tecnico/.test(t)) return { nivel: 'Curso técnico médio', curso: depois(/(?:m[ée]dio)\s+(?:em|de)\s+([^,(\n–—|]+)/i) };
-  if (/tecnico basico|nivel basico/.test(t)) return { nivel: 'Curso técnico básico', curso: depois(/(?:b[áa]sico)\s+(?:em|de)\s+([^,(\n–—|]+)/i) };
-  if (/12[ªa.oº°]{0,2}\s*classe|12 classe|decima segunda/.test(t)) {
-    const sec = /letras/.test(t) ? 'Letras' : /ciencias/.test(t) ? 'Ciências' : '';
-    return { nivel: '12.ª classe', curso: sec };
+  if (/doutoramento|doutorado/.test(t)) return { nivel: 'Doutoramento', curso: '', titulo: tituloFormacao(linha) };
+  if (/mestrado/.test(t)) return { nivel: 'Mestrado', curso: depois(/mestrado\s+(?:em|de)\s+([^,(\n–—|;]+)/i) };
+  if (/bacharelato/.test(t)) return { nivel: 'Bacharelato', curso: depois(/bacharelato\s+(?:em|de)\s+([^,(\n–—|;]+)/i) };
+  if (/licenciatura/.test(t)) return { nivel: 'Licenciatura', curso: depois(/licenciatura\s+(?:em|de)\s+([^,(\n–—|;]+)/i) };
+  // classes primeiro: "11.ª Classe, Nível Médio do Ensino Geral" é ensino geral, não um curso técnico
+  const classe = t.match(/\b(\d{1,2})\s*[ªa.oº°]{0,2}\s*classe\b/) || (/decima segunda classe/.test(t) && [0, '12']) || (/decima classe/.test(t) && [0, '10']) || (/setima classe/.test(t) && [0, '7']);
+  if (classe) {
+    const n = Number(classe[1]);
+    if (n === 12) return { nivel: '12.ª classe', curso: /letras/.test(t) ? 'Letras' : /ciencias/.test(t) ? 'Ciências' : '' };
+    if (n === 10 || n === 7) return { nivel: `${n}.ª classe`, curso: '' };
+    // outras classes (9.ª, 11.ª…): ficam com as palavras da pessoa
+    return { nivel: `${n}.ª classe`, curso: '', titulo: tituloFormacao(linha) };
   }
-  if (/10[ªa.oº°]{0,2}\s*classe|decima classe/.test(t)) return { nivel: '10.ª classe', curso: '' };
-  if (/7[ªa.oº°]{0,2}\s*classe|setima classe/.test(t)) return { nivel: '7.ª classe', curso: '' };
+  if (/tecnico medio|nivel medio|medio tecnico|medio profissional/.test(t)) return { nivel: 'Curso técnico médio', curso: depois(/(?:m[ée]dio)\s+(?:em|de)\s+([^,(\n–—|;]+)/i) };
+  if (/tecnico basico|nivel basico|basico profissional/.test(t)) return { nivel: 'Curso técnico básico', curso: depois(/(?:b[áa]sico)\s+(?:em|de)\s+([^,(\n–—|;]+)/i) };
   return null;
 }
-const ORDEM_NIVEL = ['7.ª classe', '10.ª classe', '12.ª classe', 'Curso técnico básico', 'Curso técnico médio', 'Licenciatura', 'Mestrado'];
+/** "1986: 11ª Classe, Nível Médio (…) na Escola Secundária X Maputo;" → "11ª Classe, Nível Médio (…)" (o que a pessoa escreveu, sem ano nem escola). */
+function tituloFormacao(linha) {
+  return limpar(limpar(linha.replace(RE_PERIODO, ' ').replace(/^\s*(?:19|20)\d{2}\s*[:–—-]?\s*/, '')
+    .split(/\s(?:na|no|pela|pelo)\s+(?=(?:universidade|instituto|escola|col[ée]gio|faculdade|centro)\b)/i)[0]
+    .replace(/[,;]\s*(?:universidade|instituto|escola|col[ée]gio|faculdade|centro)\b.*$/i, '')).replace(/[\s,;:.–—-]+$/, ''));
+}
+// ordem do nível mais baixo para o mais alto (classes de 1 a 12, depois os cursos)
+const ORDEM_NIVEL = [...Array.from({ length: 12 }, (_, i) => `${i + 1}.ª classe`), 'Curso técnico básico', 'Curso técnico médio', 'Bacharelato', 'Licenciatura', 'Mestrado', 'Doutoramento'];
 
 // ---------------------------------------------------------------- leitura principal
 /**
@@ -139,7 +151,12 @@ const ORDEM_NIVEL = ['7.ª classe', '10.ª classe', '12.ª classe', 'Curso técn
  * (só com o que foi encontrado) e R._import a lista das perguntas pré-preenchidas.
  */
 export function lerCV(textoOriginal) {
-  const texto = String(textoOriginal || '').replace(/\r/g, '').replace(/[\uE000-\uF8FF]/g, '').slice(0, 20000);
+  const texto = String(textoOriginal || '').replace(/\r/g, '').replace(/[\uE000-\uF8FF]/g, '')
+    .replace(/(\d)\s?\u0363/g, '$1ª') // "11ͣ" (a pequenino por cima, do Word) → "11ª"
+    .replace(/\bn\s?[◦°]\s?(?=\d)/g, 'n.º ') // "Casa n◦ 46" → "Casa n.º 46"
+    // palavras coladas pelo Word: "deGestão" → "de Gestão", "formaçãosobre" → "formação sobre"
+    .replace(/\b(de|da|do|das|dos)(?=\p{Lu}\p{Ll})/gu, '$1 ').replace(/([çc][ãa]o|[çc][õo]es)(sobre|para|de|do|da|em|no|na)\b/g, '$1 $2')
+    .slice(0, 20000);
   const linhas = prepararLinhas(texto);
   const R = { exps: [], competencias: [], fortes: [], linguas: [], cursos: [], refs: [], formacoesExtra: [], _import: [] };
   const marca = (k) => { if (!R._import.includes(k)) R._import.push(k); };
@@ -165,8 +182,11 @@ export function lerCV(textoOriginal) {
   const textoArrumado = linhas.join('\n');
   const email = textoArrumado.match(RE_EMAIL)?.[0];
   if (email) { R.email = email; marca('email'); }
-  const tel = texto.replace(RE_EMAIL, ' ').match(RE_TEL)?.[0];
-  if (tel) { R.telefone = limpar(tel); marca('telefone'); }
+  // todos os números que a pessoa pôs (há quem tenha dois: "84… / 82…")
+  // (só os que estão na mesma linha do primeiro: os outros números são das referências)
+  const linhaTel = texto.replace(RE_EMAIL, ' ').split('\n').find((l) => RE_TEL.test(l)) || '';
+  const tels = [...new Set((linhaTel.match(new RegExp(RE_TEL.source, 'g')) || []).map(limpar))].slice(0, 2);
+  if (tels.length) { R.telefone = tels.join(' / '); marca('telefone'); }
   const cidades = [...CIDADES_MZ, ...CIDADES_AO];
   const morada = valorDe(texto, ['residencia', 'morada', 'endereco', 'localidade', 'cidade']);
   const cidade = cidades.find((c) => new RegExp(`\\b${semAcentos(c)}\\b`).test(semAcentos(morada || texto)));
@@ -178,8 +198,12 @@ export function lerCV(textoOriginal) {
   }
 
   // 3) dados pessoais
-  const nasc = valorDe(texto, ['data de nascimento', 'nascido em', 'nascida em', 'nascimento']).match(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}/)?.[0];
+  const valorNasc = valorDe(texto, ['data de nascimento', 'nascido em', 'nascida em', 'nascimento']);
+  const nasc = valorNasc.match(/\d{1,2}[/.-]\d{1,2}[/.-]\d{4}/)?.[0];
+  // "24 de Novembro de 1963" fica escrito como a pessoa o escreveu
+  const nascExtenso = valorNasc.match(/\b\d{1,2}\s+de\s+\p{L}{3,10}\s+de\s+(?:19|20)\d{2}\b/u)?.[0];
   if (nasc) { R.nascimento = nasc.replace(/[.-]/g, '/'); marca('nascimento'); }
+  else if (nascExtenso) { R.nascimento = limpar(nascExtenso); marca('nascimento'); }
   const nac = valorDe(texto, ['nacionalidade']).split(/[,;]/)[0];
   if (nac) { R.nacionalidade = nac.charAt(0).toUpperCase() + nac.slice(1).toLowerCase(); marca('nacionalidade'); }
   const ec = valorDe(texto, ['estado civil']).split(/[,;]/)[0];
@@ -215,7 +239,9 @@ export function lerCV(textoOriginal) {
   const blocoExp = (blocos.experiencia || []).filter(Boolean);
   const temChaveValor = blocoExp.some((l) => /^(empresa|entidade|cargo|fun[cç][aã]o|per[ií]odo)\s*[:：]/i.test(l));
   const novo = () => { e = { tarefas: [] }; exps.push(e); return e; };
+  const semDatas = !temChaveValor && !blocoExp.some((l) => periodoDe(l)) && listaDeCargos(blocoExp);
   if (!temChaveValor && blocoExp.some((l) => periodoDe(l))) exps.push(...experienciasPorDatas(blocoExp));
+  else if (semDatas) exps.push(...blocoExp.map((l) => { const x = { tarefas: [] }; partirCargoNaEmpresa(x, l); return x; }));
   else for (const l of blocos.experiencia || []) {
     if (!l) continue;
     const kv = l.match(/^(empresa|entidade|local de trabalho|empregador|cargo|fun[cç][aã]o|posi[cç][aã]o|per[ií]odo|data|dura[cç][aã]o|tarefas|actividades|atividades|responsabilidades)\s*[:：-]\s*(.*)$/i);
@@ -257,8 +283,12 @@ export function lerCV(textoOriginal) {
     formatosData: formatosDeData(texto),
     palavras: texto.split(/\s+/).filter(Boolean).length,
   };
-  exps.sort((a, b) => (b.fim === 'Atual' ? 9999 : Number(b.inicio) || 0) - (a.fim === 'Atual' ? 9999 : Number(a.inicio) || 0));
-  const validas = exps.filter((x) => x.cargo || x.empresa).slice(0, 4);
+  // sem datas não se sabe qual é o mais recente: fica a ordem da pessoa
+  if (!semDatas) exps.sort((a, b) => (b.fim === 'Atual' ? 9999 : Number(b.inicio) || 0) - (a.fim === 'Atual' ? 9999 : Number(a.inicio) || 0));
+  const todas = exps.filter((x) => x.cargo || x.empresa);
+  const validas = todas.slice(0, 4);
+  // o assistente pergunta por 4 trabalhos; os outros não se perdem: vão para o CV tal como estão
+  R.expsExtra = todas.slice(4).map((x) => ({ cargo: x.cargo || x.empresa, empresa: x.cargo ? x.empresa || '' : '', inicio: x.inicio || '', fim: x.fim || '', tarefas: x.tarefas.map((t) => t.replace(/[;.]$/, '')).filter((t) => t.length > 2).slice(0, 5) }));
   if (validas.length) {
     R.temExp = 'Sim';
     marca('temExp');
@@ -291,8 +321,8 @@ export function lerCV(textoOriginal) {
     if (n) {
       f = { ...n, texto: limpar(l.replace(RE_PERIODO, '').replace(/[()]/g, '')), fim: p?.fim || '' };
       forms.push(f);
-      const inst = l.match(/(universidade|instituto|escola|col[ée]gio|faculdade|centro)[^,(\n–—|]*/i)?.[0];
-      if (inst) f.escola = capitalizarSeMinusculas(limpar(inst.replace(RE_PERIODO, '').replace(/\b(19|20)\d{2}\b/g, '')));
+      const inst = l.match(/(universidade|instituto|escola|col[ée]gio|faculdade|centro)[^,(\n–—|;]*/i)?.[0];
+      if (inst) f.escola = semCidadeFinal(capitalizarSeMinusculas(limpar(inst.replace(RE_PERIODO, '').replace(/\b(19|20)\d{2}\b/g, ''))));
       continue;
     }
     if (f && !f.escola && /universidade|instituto|escola|col[ée]gio|faculdade|centro/i.test(l)) { f.escola = limpar(l.replace(RE_PERIODO, '').replace(/[,(–—-]?\s*\(?(19|20)\d{2}\)?\s*$/, '')); if (!f.fim && p) f.fim = p.fim; continue; }
@@ -310,11 +340,11 @@ export function lerCV(textoOriginal) {
   if (forms.length) {
     forms.sort((a, b) => ORDEM_NIVEL.indexOf(b.nivel) - ORDEM_NIVEL.indexOf(a.nivel));
     const [top, ...resto] = forms;
-    R.nivel = top.nivel; marca('nivel');
+    R.nivel = top.titulo || top.nivel; marca('nivel');
     if (top.curso) { R.curso = top.curso; marca('curso'); }
     if (top.escola) { R.escola = top.escola; marca('escola'); }
     if (top.fim) { R.anoForm = top.fim === 'Atual' ? 'Ainda estou a estudar' : top.fim; marca('anoForm'); }
-    R.formacoesExtra = resto.map((x) => ({ curso: (NIVEIS[x.nivel]?.texto(x.curso)) || x.texto, instituicao: x.escola || '', fim: x.fim === 'Atual' ? 'A frequentar' : x.fim || '' }));
+    R.formacoesExtra = resto.map((x) => ({ curso: x.titulo || (NIVEIS[x.nivel]?.texto(x.curso)) || x.texto, instituicao: x.escola || '', fim: x.fim === 'Atual' ? 'A frequentar' : x.fim || '' }));
   }
 
   // 8) competências
@@ -328,15 +358,18 @@ export function lerCV(textoOriginal) {
 
   // 9) idiomas
   const textoIdiomas = (blocos.idiomas || []).join('\n') || texto;
+  const linhasIdiomas = (blocos.idiomas || []).filter(Boolean).map(semAcentos);
   for (const nome of LINGUAS) {
     const re = new RegExp(`${semAcentos(nome)}[^\\n,;]{0,40}`);
     const m = semAcentos(textoIdiomas).match(re);
     if (!m) continue;
     if (!blocos.idiomas && nome !== 'Português' && nome !== 'Inglês') continue; // fora da secção, só os óbvios
-    const nivel = nivelLingua(m[0]);
+    // tabela "Idioma | Fala | Escrita" lida célula a célula: o nível está na linha a seguir ao nome
+    const k = linhasIdiomas.indexOf(semAcentos(nome));
+    const nivel = nivelLingua(m[0]) || (k >= 0 ? nivelLingua(linhasIdiomas[k + 1] || '') : '');
     if (nome === 'Português') { R.portugues = nivel || 'Nativo'; marca('portugues'); }
     else if (nome === 'Inglês') { if (nivel) { R.ingles = nivel; marca('ingles'); } else if (blocos.idiomas) R._inglesSemNivel = true; }
-    else { R.linguas.push(nome); marca('linguas'); }
+    else { R.linguas.push(nome); if (nivel) (R.nivelLinguas = R.nivelLinguas || {})[nome] = nivel; marca('linguas'); }
   }
 
   // 10) cursos / certificados
@@ -344,7 +377,9 @@ export function lerCV(textoOriginal) {
     // a linha a seguir a "Curso de Inglês | 2023" é o sítio onde foi feito (não é outro curso)
     .filter((c, k, todos) => !(k > 0 && /\|/.test(todos[k - 1]) && !/\|/.test(c) && !/^(curso|forma[cç][aã]o|certifica|workshop|semin[aá]rio|palestra|diploma|capacita)/i.test(c)))
     .map((c) => c.split(/\s*\|\s*/).filter((x) => !/^(19|20)\d{2}$/.test(x)).join(' — '))
-    .filter((c) => c.length > 3).slice(0, 6);
+    // "2024: Curso de X pela Y;" → "Curso de X pela Y (2024)"
+    .map((c) => { const m = c.match(/^((?:19|20)\d{2})\s*[:–—-]\s*(.+)$/); const sem = (m ? m[2] : c.replace(/^\d{2,3}\s*:\s*/, '')).replace(/[;.,]+\s*$/, '').trim(); return m ? `${sem} (${m[1]})` : sem; })
+    .filter((c) => c.length > 3).slice(0, 12);
   if (cursos.length) { R.cursos = cursos; marca('cursos'); }
   const carta = texto.match(/carta de condu[cç][aã]o[^\n]*/i)?.[0];
   if (carta) { R.carta = /pesad/i.test(carta) ? 'Pesados' : /moto/i.test(carta) ? 'Motociclos' : 'Ligeiros'; marca('carta'); }
@@ -373,11 +408,33 @@ export function lerCV(textoOriginal) {
   }
 
   // 12) área (para sugerir tarefas e o modelo): pelo título ou pelo cargo mais recente
-  const area = areaDe(`${R.objetivo || ''} ${R.exps[0]?.cargo || ''}`);
+  // (sem datas não sabemos qual é o trabalho atual: o objetivo e a área ficam para a pessoa dizer)
+  const area = areaDe(`${R.objetivo || ''} ${semDatas ? '' : R.exps[0]?.cargo || ''}`);
   if (area) { R.area = area; marca('area'); }
-  if (!R.objetivo && R.exps[0]?.cargo) { R.objetivo = R.exps[0].cargo; marca('objetivo'); }
+  if (!R.objetivo && !semDatas && R.exps[0]?.cargo) { R.objetivo = R.exps[0].cargo; marca('objetivo'); }
 
   return { R, encontrado: R._import.length };
+}
+
+/**
+ * Lista de trabalhos SEM datas, um por linha ("Chefe de Repartição de Recursos Humanos na Direcção X;").
+ * Só quando as linhas parecem cargos (curtas, não começam por um verbo) e acabam como itens de lista.
+ */
+function listaDeCargos(linhas) {
+  const ls = linhas.map((l) => l.replace(BALA, '').trim()).filter(Boolean);
+  if (ls.length < 2) return false;
+  const curtas = ls.every((l) => l.split(/\s+/).length <= 25 && !comecaPorVerbo(l) && /^\p{Lu}/u.test(l));
+  const itens = ls.filter((l) => /[;.]$/.test(l) || BALA.test(l)).length;
+  return curtas && itens >= ls.length * 0.6;
+}
+/** "Professor na Escola Secundária X;" → cargo "Professor", empresa "Escola Secundária X" (só se depois de "na/no" vier um nome próprio). */
+function partirCargoNaEmpresa(e, linha) {
+  const l = limpar(linha.replace(BALA, '')).replace(/\bex;\s*/gi, 'ex-').replace(/[;.,]+\s*$/, '');
+  const m = l.match(/^(.{3,}?)\s(?:na|no|nas|nos|junto d[ao])\s+(\p{Lu}.+)$/u);
+  if (m) { e.cargo = m[1]; e.empresa = m[2]; } else e.cargo = l;
+  // "Professor em regime de contrato quatro anos" → cargo "Professor"; o resto fica por baixo, como a pessoa escreveu
+  const r = e.cargo.match(/^(.{3,}?)\s((?:em regime de|durante|por um per[ií]odo de)\s.+)$/i);
+  if (r) { e.cargo = r[1]; e.tarefas.push(maiuscula(r[2])); }
 }
 
 /** "G E S T O R A" (título com letras espaçadas, comum em CVs do Canva/Word): não é nome nem frase. */
@@ -576,6 +633,16 @@ function pareceCabecalho(l) {
 function pareceEmpresa(l) {
   if (!l || BALA.test(l) || periodoDe(l) || seccaoDe(l) || comecaPorVerbo(l) || l.split(/\s+/).length > 8 || /[.!?]$/.test(l)) return false;
   return RE_EMPRESA.test(semAcentos(l)) || palavrasMaiusculas(l) >= 0.6;
+}
+/** "Escola Secundária Josina Machel Maputo." → "Escola Secundária Josina Machel" (a cidade colada no fim não faz parte do nome). */
+function semCidadeFinal(nome) {
+  let t = aparar(String(nome || '').replace(/[.;,]+\s*$/, ''));
+  for (const c of [...CIDADES_MZ, ...CIDADES_AO]) {
+    const m = t.match(new RegExp(`^(.{8,}?\\S)\\s*,?\\s+${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
+    // "Universidade Pedagógica do Maputo" fica como está (a cidade faz parte do nome)
+    if (m && !/\s(?:de|do|da|em)$/i.test(m[1])) { t = m[1]; break; }
+  }
+  return t;
 }
 /** "Mcel, Maputo" → "Mcel" (a cidade não faz parte do nome da empresa). */
 function semCidade(empresa) {

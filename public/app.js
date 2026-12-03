@@ -1,6 +1,6 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
-import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
+import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, MODELOS_VISIVEIS, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
@@ -33,7 +33,7 @@ function estadoNovo() {
   return {
     sessao: novaSessao(),
     origem: 'criar',
-    modelo: 'moderno',
+    modelo: 'azul',
     cor: CORES[0],
     plano: 'cv2',
     telefone: '',
@@ -653,7 +653,7 @@ function htmlEscolhaModelo() {
   return `
     <label class="campo">Modelo <small>· toca para escolher (vês o teu próprio CV)</small></label>
     <div class="galeria">
-      ${MODELOS.map((m) => `
+      ${MODELOS_VISIVEIS.map((m) => `
         <button class="modelo-mini ${E.modelo === m.id ? 'ativa' : ''}" data-acao="modelo" data-valor="${m.id}" aria-pressed="${E.modelo === m.id}">
           <div class="mini-papel"><div class="previa" data-mini="${m.id}"></div></div>
           <strong>${esc(m.nome)}</strong><small>${esc(m.descricao)}</small>
@@ -887,7 +887,7 @@ async function aoClicarFormulario(ev) {
     guardar();
     desenharFormulario();
   } else if (acao === 'modelo') {
-    E.modelo = MODELOS.some((m) => m.id === b.dataset.valor) ? b.dataset.valor : 'moderno';
+    E.modelo = MODELOS.some((m) => m.id === b.dataset.valor) ? b.dataset.valor : 'azul';
     E.modeloEscolhido = true;
     guardar();
     desenharFormulario();
@@ -1072,23 +1072,68 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
       </div>
       <div class="ad-palco">
         <div class="folha-antes" data-painel="antes" hidden>${imagemOriginal ? `<img src="${imagemOriginal}" alt="O teu CV original">` : `<div class="texto-original">${esc((E.texto || '').slice(0, 2500))}</div>`}</div>
-        <div class="folha-depois" data-painel="depois"><div class="previa" id="previa-depois"></div></div>
+        <div class="folha-depois" data-painel="depois"><div class="previa" id="previa-depois"></div>
+          <button class="btn btn-sec ad-ampliar" data-ampliar>${ic('olho')}Ver o CV em grande</button></div>
       </div>
       <p class="nota mesma-nota">${ic('info')}A nota é calculada por regras fixas: o mesmo CV tem sempre a mesma nota.</p>
       <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas${CONFIG.ia ? ', e depois do pagamento a IA melhora a escrita' : ''}.</p>
     </div>
     <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirmas o que encontrámos e respondes só ao que falta.</p>
-    <div class="barra-melhorar"><button class="btn" data-organizar>${ic('ia')}Melhorar o meu CV</button></div>
-    <div class="navegacao" style="flex-direction:column">
+    <div class="barra-melhorar"><button class="btn" data-organizar>${ic('ia')}Melhorar o meu CV${ic('seta')}</button></div>
+    <div class="navegacao acoes-fim" style="flex-direction:column">
       <button class="btn btn-grande" data-organizar>Melhorar o meu CV${ic('seta')}</button>
       <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
     </div>`;
   // "depois": o mesmo conteúdo, já organizado no modelo recomendado (imagem com marca de água)
   const R = E.importado || lerCV(E.texto || '').R;
   const cv = compilarCV({ ...respostasNovas(), ...R });
-  requestAnimationFrame(() => desenharPrevia($('#previa-depois'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 1, { marcaAgua: true, soPrimeira: true }));
+  // o CV todo, com todas as páginas (nada cortado)
+  requestAnimationFrame(() => desenharPrevia($('#previa-depois'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 2, { marcaAgua: true }));
   $('.mostrador.principal', caixa).dataset.nota = String(antes.nota);
   if (animar) animarNota($('.mostrador.principal', caixa), antes.nota);
+  ligarBarraMelhorar(caixa);
+}
+
+/**
+ * Barra fixa "Melhorar o meu CV": só aparece quando nenhum dos outros botões "Melhorar" está à vista
+ * (nunca dois botões iguais no ecrã ao mesmo tempo).
+ */
+let observadorBarra = null;
+function ligarBarraMelhorar(caixa) {
+  observadorBarra?.disconnect();
+  const barra = $('.barra-melhorar', caixa);
+  // (nem por cima do CV: enquanto se lê o CV, o botão não tapa nada)
+  const alvos = [$('.btn-melhorar', caixa), $('.ad-palco', caixa), $('.acoes-fim', caixa)].filter(Boolean);
+  if (!barra || !alvos.length || !('IntersectionObserver' in window)) return;
+  const vistos = new Set();
+  observadorBarra = new IntersectionObserver((entradas) => {
+    for (const en of entradas) { if (en.isIntersecting) vistos.add(en.target); else vistos.delete(en.target); }
+    barra.classList.toggle('visivel', vistos.size === 0);
+  });
+  alvos.forEach((a) => observadorBarra.observe(a));
+}
+
+/**
+ * "Ver o CV em grande": a folha no tamanho real (A4), por cima de tudo; desliza-se para ler
+ * (continua a ser imagem com marca de água: nada fica desbloqueado antes de pagar).
+ */
+function verCVEmGrande() {
+  const R = E.importado || lerCV(E.texto || '').R;
+  const cv = compilarCV({ ...respostasNovas(), ...R });
+  const camada = document.createElement('div');
+  camada.className = 'ver-grande';
+  camada.setAttribute('role', 'dialog');
+  camada.setAttribute('aria-label', 'O teu CV em grande');
+  camada.innerHTML = `<div class="ver-grande-topo"><strong>O teu CV, já organizado</strong><button class="btn btn-sec" data-fechar-grande>${ic('fechar')}Fechar</button></div>
+    <div class="ver-grande-folha"><div class="previa" id="previa-grande"></div></div>`;
+  document.body.appendChild(camada);
+  document.body.classList.add('sem-scroll');
+  const fechar = () => { camada.remove(); document.body.classList.remove('sem-scroll'); removeEventListener('popstate', fechar); };
+  camada.addEventListener('click', (ev) => { if (ev.target.closest('[data-fechar-grande]')) { history.back(); } });
+  // o botão "voltar" do telemóvel fecha a folha grande (não sai do ecrã)
+  history.pushState({ grande: true }, '');
+  addEventListener('popstate', fechar);
+  requestAnimationFrame(() => desenharPrevia($('#previa-grande'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 2, { marcaAgua: true }));
 }
 
 /** O que está a prejudicar o CV (os pontos que falham, por ordem de peso) e porque é que isso importa. */
@@ -1795,6 +1840,7 @@ function ligarEventos() {
   });
   $('#resultado-diagnostico').addEventListener('click', (ev) => {
     if (ev.target.closest('[data-organizar]')) return organizarImportado();
+    if (ev.target.closest('[data-ampliar]')) return verCVEmGrande();
     const aba = ev.target.closest('[data-ad]');
     if (!aba) return;
     // "Antes" / "Depois": a mesma folha grande, troca o que se vê
