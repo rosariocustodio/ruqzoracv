@@ -619,6 +619,30 @@ try {
     assert.ok(primeiro < final, `a nota sobe à vista (${primeiro} → ${final})`);
     await c.close();
   });
+
+  // Erro reportado pelo dono: ao abrir "Ver a nota", aparecia a análise antiga (e o botão "Melhorar") antes de enviar o ficheiro.
+  await passo('"Ver a nota": antes de enviar o CV só aparece o envio e um exemplo; a análise antiga não aparece sozinha', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'] });
+    const r = await c.newPage();
+    await r.goto(BASE + '/#melhorar');
+    assert.ok(await r.isVisible('#exemplo-relatorio'), 'exemplo do relatório');
+    assert.match(await r.textContent('#exemplo-relatorio'), /Exemplo/);
+    assert.ok(await r.isHidden('#resultado-diagnostico'));
+    await r.setInputFiles('#ficheiro-cv', pdfAntigo);
+    await r.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 20000 });
+    assert.ok(await r.isHidden('#exemplo-relatorio'), 'o exemplo sai quando aparece o resultado verdadeiro');
+    // sai e volta a entrar: começa limpo, com um atalho para o último resultado
+    await r.goto(BASE + '/#inicio');
+    await r.click('.heroi >> text=Ver a nota do meu CV');
+    await r.waitForSelector('text=Quanto vale o teu CV?');
+    assert.ok(await r.isHidden('#resultado-diagnostico'), 'sem análise antes de enviar o ficheiro');
+    assert.equal(await r.$('.barra-melhorar'), null, 'sem o botão fixo "Melhorar o meu CV"');
+    assert.ok(await r.isVisible('#exemplo-relatorio'));
+    await r.screenshot({ path: `${PASTA}/ver-nota-limpo.png` });
+    await r.click('[data-ver-ultima]');
+    await r.waitForSelector('#resultado-diagnostico .mostrador.principal');
+    await c.close();
+  });
 } finally {
   await navegador.close();
   servidor.kill();

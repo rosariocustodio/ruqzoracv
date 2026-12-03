@@ -1012,9 +1012,19 @@ async function lerFicheiro(f) {
   throw new Error('Formato não suportado. Usa PDF, .docx ou .txt.');
 }
 
+// O resultado só aparece depois de a pessoa enviar o CV NESTA visita ao ecrã (como na Enhancv):
+// ao entrar em "Ver a nota", vê só o envio do ficheiro e um exemplo do relatório.
+let analiseVisivel = false;
+
 function desenharMelhorar() {
   const area = $('#texto-cv');
-  if (document.activeElement !== area) area.value = E.texto || '';
+  if (document.activeElement !== area) area.value = analiseVisivel ? E.texto || '' : '';
+  const estado = $('#estado-ficheiro');
+  if (!analiseVisivel) {
+    estado.innerHTML = E.diagnostico?.antes
+      ? `<p class="ultima-analise">${ic('ficheiro')}<span>Já analisaste um CV neste telemóvel. <button class="ligacao" data-ver-ultima>Ver o último resultado</button></span></p>`
+      : '';
+  }
   desenharDiagnostico();
 }
 
@@ -1035,7 +1045,8 @@ function htmlMostrador(nota, classe = '') {
 function desenharDiagnostico(erro = '', { animar = false } = {}) {
   const caixa = $('#resultado-diagnostico');
   const d = E.diagnostico;
-  if (!d?.antes && !erro) { caixa.hidden = true; return; }
+  $('#exemplo-relatorio').hidden = Boolean(analiseVisivel || erro);
+  if ((!d?.antes || !analiseVisivel) && !erro) { caixa.hidden = true; caixa.innerHTML = ''; return; }
   caixa.hidden = false;
   if (erro) { caixa.innerHTML = aviso('atencao', esc(erro)); return; }
   const { antes, depois } = d;
@@ -1148,6 +1159,8 @@ async function pedirDiagnostico() {
   E.diagnostico = { antes, depois };
   registarEvento('analisou_cv');
   guardar();
+  analiseVisivel = true;
+  $('#exemplo-relatorio').hidden = true;
   await mostrarAAnalisar(antes.categorias.flatMap((c) => c.itens));
   desenharDiagnostico('', { animar: true });
   $('#resultado-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1661,6 +1674,7 @@ function mostrarEcra() {
   let ancora = null;
   if (!ECRAS.includes(rota)) { ancora = rota; rota = 'inicio'; }
   if (rota === 'carta' && !cvTemConteudo()) rota = 'criar';
+  if (rota === 'melhorar' && rotaAtual !== 'melhorar') analiseVisivel = false; // entrar de novo: começa limpo
   if (rota === 'melhorar' && pago()) { toast('Este CV já está pago: continua a editá-lo aqui.'); rota = 'criar'; }
   if (!pago() && (rota === 'criar' || rota === 'melhorar')) E.origem = rota;
   guardar();
@@ -1772,6 +1786,13 @@ function ligarEventos() {
     }
   });
   $('#btn-diagnostico').addEventListener('click', pedirDiagnostico);
+  $('#estado-ficheiro').addEventListener('click', (ev) => {
+    if (!ev.target.closest('[data-ver-ultima]')) return;
+    analiseVisivel = true;
+    $('#estado-ficheiro').innerHTML = '';
+    desenharMelhorar();
+    $('#resultado-diagnostico').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#resultado-diagnostico').addEventListener('click', (ev) => {
     if (ev.target.closest('[data-organizar]')) return organizarImportado();
     const aba = ev.target.closest('[data-ad]');
