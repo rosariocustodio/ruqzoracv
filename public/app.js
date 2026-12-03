@@ -1,6 +1,6 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
-import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
+import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, CIDADES_MZ, CIDADES_AO } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
@@ -202,6 +202,11 @@ function larguraUtil(el) {
 }
 
 function desenharPrevia(alvo, html, maxPaginas, { marcaAgua = false, soPrimeira = false } = {}) {
+  // a carta só se mede e desenha com a letra certa já carregada (Times New Roman / Tinos)
+  if (html.includes('cv-carta-tradicional') && !letraCartaPronta()) {
+    carregarLetraCarta().then(() => desenharPrevia(alvo, html, maxPaginas, { marcaAgua, soPrimeira }));
+    return null;
+  }
   const largura = Math.min(larguraUtil(alvo), A4_L);
   if (largura <= 0) return null;
   const escala = largura / A4_L;

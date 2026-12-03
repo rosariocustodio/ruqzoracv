@@ -579,6 +579,9 @@ try {
     assert.match(carta.paragrafos.join(' '), /Empresa Exemplo/);
     assert.equal(await q.$('[data-acao-carta="gerar"]'), null, 'sem IA na carta');
     assert.equal(carta.saudacao, 'Exmos. Senhores,');
+    // letra Times New Roman: no telemóvel (sem Times New Roman) é a Tinos, servida pelo site, já carregada
+    assert.ok(await q.evaluate(() => document.fonts.check('400 14px Tinos') && document.fonts.check('700 14px Tinos')), 'letra Tinos carregada');
+    assert.ok(await q.evaluate(async () => (await fetch('/fonts/tinos-400.woff2')).ok), 'ficheiro da letra no site');
     // "Ver a carta em grande" só no fim, com a carta pronta (folha A4 real, ainda imagem)
     await q.click('[data-acao-carta="grande"]');
     await q.waitForSelector('#previa-grande canvas.previa-imagem', { timeout: 15000 });

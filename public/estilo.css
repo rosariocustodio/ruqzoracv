@@ -1056,8 +1056,10 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .cv-carta-ats .carta-rubrica { font-family: inherit; font-style: normal; font-weight: 700; font-size: calc(14px * var(--escala)); }
 
 /* ---------- Carta de candidatura tradicional ---------- */
-/* letra de carta formal: Arial (Liberation Sans / Roboto nos telemóveis), 10,5 pt, espaçamento 1,5 */
-.cv-carta-tradicional { font-family: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", Roboto, sans-serif; color: #1a1a1a; background: #fff; font-size: calc(14px * var(--escala)); line-height: calc(1.5 + (var(--respiro) - 1) * .08); }
+/* letra de carta formal: Times New Roman; nos telemóveis (que não a têm) a Tinos, com as mesmas medidas; 12 pt, espaçamento 1,5 */
+@font-face { font-family: "Tinos"; src: url("/fonts/tinos-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Tinos"; src: url("/fonts/tinos-700.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: block; }
+.cv-carta-tradicional { font-family: "Times New Roman", Tinos, Times, serif; color: #111; background: #fff; font-size: calc(15.5px * var(--escala)); line-height: calc(1.5 + (var(--respiro) - 1) * .08); }
 .ct-col { padding: calc(64px * (1 + (var(--respiro) - 1) * .3)) 80px 56px; }
 .ct-remetente { text-align: right; margin-bottom: calc(34px * var(--respiro)); line-height: 1.5; }
 .ct-remetente strong { font-size: 1.12em; }

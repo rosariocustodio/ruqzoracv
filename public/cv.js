@@ -990,7 +990,25 @@ export function carregarScript(src) {
  * Gera e descarrega um PDF A4 a partir de HTML (.cv), com exatamente as
  * páginas necessárias. Cada página é uma imagem de 794×1123 px.
  */
+/**
+ * Letra da carta: Times New Roman. Os telemóveis não a têm, por isso usamos a Tinos (servida por nós,
+ * /fonts, licença OFL), que tem exatamente as mesmas medidas: a carta fica igual no computador e no telemóvel.
+ * Só é descarregada quando há uma carta para mostrar, e tem de estar pronta antes de medir a folha.
+ */
+let letraCarta = null;
+export function carregarLetraCarta() {
+  if (!letraCarta) {
+    letraCarta = typeof document !== 'undefined' && document.fonts?.load
+      ? Promise.all(['400 14px Tinos', '700 14px Tinos'].map((f) => document.fonts.load(f))).then(() => true, () => true)
+      : Promise.resolve(true);
+    letraCarta.then(() => { letraCarta.pronta = true; });
+  }
+  return letraCarta;
+}
+export const letraCartaPronta = () => Boolean(letraCarta?.pronta);
+
 export async function descarregarPDF(html, { maxPaginas, nomeFicheiro }) {
+  if (html.includes('cv-carta-tradicional')) await carregarLetraCarta();
   await Promise.all([carregarScript('/vendor/html2canvas.min.js'), carregarScript('/vendor/jspdf.umd.min.js')]);
   const palco = document.createElement('div');
   palco.className = 'palco-pdf';
