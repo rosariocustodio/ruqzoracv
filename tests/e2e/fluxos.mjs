@@ -330,6 +330,48 @@ try {
   });
 
   // ---------------- Voltar atrás em cada etapa (ecrã e botão do telemóvel) ----------------
+  await passo('primeiro emprego: atividades e disponibilidade (só para quem nunca trabalhou) entram no CV', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'] });
+    const pg = await c.newPage();
+    await pg.goto(BASE);
+    await pg.click('.heroi >> text=Criar o meu CV');
+    const escolher = (op) => pg.click(`[data-escolha="${op}"]`);
+    const pergunta = () => pg.textContent('.assist-pergunta');
+    await escolher('vendas');
+    await escolher('Masculino');
+    await escolher('Vendedor');
+    await escolher('12.ª classe');
+    await escolher('Letras');
+    await pg.click('[data-saltar]'); // escola
+    await escolher('2023');
+    await escolher('Não'); // nunca trabalhou
+    await pg.click('[data-alternar="Vendas"]');
+    await pg.click('[data-continuar-multi]');
+    await pg.click('[data-alternar="Pontualidade"]');
+    await pg.click('[data-continuar-multi]');
+    await escolher('Nativo');
+    await escolher('Básico');
+    await pg.click('[data-saltar]'); // outras línguas
+    await escolher('Não tenho');
+    await pg.click('[data-saltar]'); // cursos
+    assert.match(await pergunta(), /atividade fora das aulas/);
+    assert.match(await pg.textContent('.assist-ajuda'), /só o que fizeste mesmo/);
+    await pg.click('[data-alternar="Voluntariado em ações comunitárias"]');
+    await pg.fill('#assist-texto', 'Monitor de campo de férias');
+    await pg.click('[data-adicionar]');
+    await pg.click('[data-continuar-multi]');
+    assert.match(await pergunta(), /disponibilidade/);
+    await pg.click('[data-alternar="Imediata"]');
+    await pg.click('[data-alternar="Trabalhar por turnos"]');
+    await pg.click('[data-continuar-multi]');
+    assert.match(await pergunta(), /nome completo/);
+    const cv = await pg.evaluate(async () => (await import('/assistente.js')).compilarCV(JSON.parse(localStorage.getItem('ruqzora-cv:v1')).assist.R));
+    assert.deepEqual(cv.extras.map((x) => x.titulo), ['Voluntariado em ações comunitárias', 'Monitor de campo de férias']);
+    assert.match(cv.perfil, /Tenho disponibilidade imediata\. Posso trabalhar por turnos\./);
+    await pg.screenshot({ path: `${PASTA}/2f-primeiro-emprego.png` });
+    await c.close();
+  });
+
   await passo('cada etapa tem botão para voltar atrás, e o "voltar" do telemóvel volta à pergunta anterior', async () => {
     const c = await navegador.newContext({ ...devices['Pixel 5'] });
     const pg = await c.newPage();

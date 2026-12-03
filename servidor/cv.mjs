@@ -45,6 +45,7 @@ export function normalizarCV(o) {
       entidade: txt(x?.entidade, 100),
       ano: txt(x?.ano, 20),
       detalhes: txt(x?.detalhes, 200),
+      ...(x?.tipo === 'atividade' ? { tipo: 'atividade' } : {}),
     })).filter((x) => x.titulo),
     referencias: lista(c.referencias, 3).map((r) => ({
       nome: txt(r?.nome, 80),

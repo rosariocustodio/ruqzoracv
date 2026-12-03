@@ -179,7 +179,7 @@ export function montarCarta(cv, r, extra = {}) {
   const qualidades = fortesTodos.map(fraseQualidade).filter(Boolean);
   const competencias = fortesTodos.filter((f) => !fraseQualidade(f)).map(comum);
   const carta = (cv.extras || []).map((x) => x.titulo || '').find((t) => /carta de condu/i.test(t));
-  const cursos = (cv.extras || []).map((x) => semPonto(x.titulo || '')).filter((t) => tem(t) && !/carta de condu/i.test(t));
+  const cursos = (cv.extras || []).filter((x) => x.tipo !== 'atividade').map((x) => semPonto(x.titulo || '')).filter((t) => tem(t) && !/carta de condu/i.test(t));
   const porque = (r.porque || []).map((p) => PORQUE[p]).filter(Boolean);
   const ondeTxt = { Jornal: 'no jornal', 'Site de emprego': 'num site de emprego', Facebook: 'no Facebook', LinkedIn: 'no LinkedIn', 'Site da empresa': 'no vosso site', 'Indicação de alguém': 'através de uma indicação', 'Rádio ou televisão': 'na rádio ou televisão' }[r.onde] || '';
   const indicacao = r.onde === 'Indicação de alguém';

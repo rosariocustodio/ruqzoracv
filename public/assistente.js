@@ -73,6 +73,9 @@ export function definirPais(p) {
 const paisDe = (R) => (R?.pais === 'AO' || R?.pais === 'MZ' ? R.pais : PAIS);
 const EXEMPLO_TEL = { MZ: '84 123 4567', AO: '923 456 789' };
 const CURSOS = ['Curso de Informática na Óptica do Utilizador', 'Curso de Excel', 'Curso de Inglês', 'Curso de Primeiros Socorros', 'Curso de Contabilidade', 'Curso de Atendimento ao Cliente', 'Curso de Empreendedorismo'];
+// Para quem ainda não trabalhou: atividades reais que mostram responsabilidade (a pessoa só escolhe o que fez).
+const ATIVIDADES = ['Voluntariado em ações comunitárias', 'Projetos e trabalhos escolares', 'Associação de estudantes', 'Grupo de jovens ou coro da igreja', 'Desporto de equipa', 'Apoio no negócio da família', 'Explicações a colegas'];
+const DISPONIBILIDADE = ['Imediata', 'Trabalhar por turnos', 'Trabalhar aos fins de semana', 'Fazer deslocações'];
 const SUGESTOES_CURSO = ['Gestão', 'Contabilidade', 'Informática', 'Administração Pública', 'Direito', 'Economia', 'Enfermagem', 'Engenharia Civil', 'Electricidade', 'Mecânica', 'Recursos Humanos', 'Ensino Básico'];
 
 export const NIVEIS = {
@@ -158,6 +161,8 @@ export function resumoCV(R) {
   if (idi) linhas.push(`${idi} ${idi === 1 ? 'idioma' : 'idiomas'}`);
   const extras = (R.cursos || []).length + (R.carta && R.carta !== 'Não tenho' ? 1 : 0);
   if (extras) linhas.push(`${extras} ${extras === 1 ? 'curso ou extra' : 'cursos e extras'}`);
+  const ativ = R.temExp === 'Não' ? (R.atividades || []).length : 0;
+  if (ativ) linhas.push(`${ativ} ${ativ === 1 ? 'atividade' : 'atividades'}`);
   const nRefs = referencias(R).length;
   if (nRefs) linhas.push(`${nRefs} ${nRefs === 1 ? 'referência' : 'referências'}`);
   else if (R.temRef === 'Disponíveis mediante solicitação') linhas.push('Referências mediante solicitação');
@@ -286,6 +291,13 @@ const P = {
   linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: (R) => [...(paisDe(R) === 'AO' ? LINGUAS_AO : LINGUAS_MZ), ...LINGUAS_ESTRANGEIRAS], get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
   carta: { tipo: 'opcoes', pergunta: () => 'Tens carta de condução?', opcoes: () => ['Não tenho', 'Ligeiros', 'Pesados', 'Motociclos'], get: (R) => R.carta, set: (R, v) => { R.carta = v; } },
   cursos: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Fizeste algum curso ou formação extra?', ajuda: 'Só os que fizeste mesmo.', saltar: 'Nenhum', opcoes: () => CURSOS, get: (R) => R.cursos, set: (R, v) => { R.cursos = v; } },
+  // --- só para quem ainda não trabalhou: conteúdo verdadeiro que fortalece o CV
+  atividades: { tipo: 'multi', outro: true, max: 4, pergunta: () => 'Participaste em alguma atividade fora das aulas?',
+    ajuda: 'Mesmo sem experiência de trabalho, isto mostra às empresas que és uma pessoa ativa e responsável. Escolhe só o que fizeste mesmo.',
+    saltar: 'Nenhuma', opcoes: () => ATIVIDADES, get: (R) => R.atividades, set: (R, v) => { R.atividades = v; } },
+  disponibilidade: { tipo: 'multi', max: 4, pergunta: () => 'Que disponibilidade tens para trabalhar?',
+    ajuda: 'As empresas querem saber quando e como podes trabalhar. Fica escrito no teu perfil, no início do CV.',
+    saltar: 'Prefiro não pôr', opcoes: () => DISPONIBILIDADE, get: (R) => R.disponibilidade, set: (R, v) => { R.disponibilidade = v; } },
   // --- dados pessoais opcionais (muito pedidos pelos empregadores em Moçambique e Angola)
   nascimento: { tipo: 'texto', pergunta: () => 'Qual é a tua data de nascimento?', ajuda: 'Opcional, mas muitos empregadores pedem.', ph: 'ex.: 12/03/1998', saltar: 'Prefiro não pôr',
     valida: (v) => (/^\d{1,2}[/.-]\d{1,2}[/.-]\d{4}$/.test(v) || /^\d{4}$/.test(v) ? '' : 'Escreve no formato dia/mês/ano (ex.: 12/03/1998).'),
@@ -334,6 +346,7 @@ export function sequencia(R) {
   // Dados pessoais só no fim: depois de a pessoa já ter investido tempo, responde-os sem estranhar.
   // (O BI fica só no formulário completo: é um dado sensível e raramente pedido no CV.)
   ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos'].forEach((id) => add(id));
+  if (R.temExp === 'Não') ['atividades', 'disponibilidade'].forEach((id) => add(id));
   ['nome', 'telefone', 'email', 'cidade'].forEach((id) => add(id));
   ['nascimento', 'nacionalidade', 'estadoCivil', 'temRef'].forEach((id) => add(id));
   if (R.temRef === 'Sim, quero indicar') {
@@ -407,6 +420,21 @@ function juntar(lista) {
   return lista.length <= 1 ? lista.join('') : `${lista.slice(0, -1).join(', ')} e ${lista.at(-1)}`;
 }
 
+/** As respostas "só para quem ainda não trabalhou" só contam enquanto a pessoa disser que não trabalhou. */
+const semExperiencia = (R) => R.temExp === 'Não';
+
+/** "Tenho disponibilidade imediata. Posso trabalhar por turnos e aos fins de semana, bem como fazer deslocações." (só o escolhido) */
+export function fraseDisponibilidade(lista) {
+  const d = new Set(lista || []);
+  const trab = juntar([d.has('Trabalhar por turnos') && 'por turnos', d.has('Trabalhar aos fins de semana') && 'aos fins de semana'].filter(Boolean));
+  const imediata = d.has('Imediata');
+  const desloc = d.has('Fazer deslocações');
+  const frases = [];
+  if (imediata || (desloc && !trab)) frases.push(`Tenho disponibilidade ${juntar([imediata && 'imediata', desloc && !trab && 'para deslocações'].filter(Boolean))}.`);
+  if (trab) frases.push(`Posso trabalhar ${trab}${desloc ? ', bem como fazer deslocações' : ''}.`);
+  return frases.join(' ');
+}
+
 export function compilarCV(R, foto = '') {
   const exps = experiencias(R).filter((e) => e.cargo);
   const nivel = NIVEIS[R.nivel];
@@ -440,6 +468,8 @@ export function compilarCV(R, foto = '') {
   if (adjetivos.length || com.length) {
     frases.push(`Sou uma pessoa ${[adjetivos.length ? juntar(adjetivos) : '', juntar(com)].filter(Boolean).join(adjetivos.length ? ', ' : '')}.`);
   }
+  const disp = semExperiencia(R) ? fraseDisponibilidade(R.disponibilidade) : '';
+  if (disp) frases.push(disp);
   if (R.objetivo && exps.length) frases.push(`Procuro uma oportunidade como ${minuscula(R.objetivo)}, onde possa aplicar a minha experiência e continuar a crescer.`);
   else if (R.objetivo && !cursoTexto) frases.push(`Procuro uma oportunidade como ${minuscula(R.objetivo)}, onde possa aprender e crescer profissionalmente.`);
 
@@ -451,6 +481,7 @@ export function compilarCV(R, foto = '') {
   const extras = [];
   if (R.carta && R.carta !== 'Não tenho') extras.push({ titulo: `Carta de condução (${R.carta.toLowerCase()})`, entidade: '', ano: '', detalhes: '' });
   for (const c of R.cursos || []) extras.push({ titulo: c, entidade: '', ano: '', detalhes: '' });
+  if (semExperiencia(R)) for (const a of R.atividades || []) extras.push({ titulo: a, entidade: '', ano: '', detalhes: '', tipo: 'atividade' });
 
   return {
     pessoal: {
@@ -818,7 +849,7 @@ export function criarAssistente(ctx) {
     nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
     temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', periodo: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
     competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas',
-    carta: 'Extras', cursos: 'Extras',
+    carta: 'Extras', cursos: 'Extras', atividades: 'Extras', disponibilidade: 'Extras',
     nome: 'Contactos', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
     nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',
     temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências',

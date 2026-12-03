@@ -164,3 +164,42 @@ test('assistente: começa pelo trabalho que procura; o nome e os contactos só d
   assert.deepEqual(s.slice(s.indexOf('nome'), s.indexOf('nome') + 4), ['nome', 'telefone', 'email', 'cidade']);
   assert.ok(s.indexOf('nascimento') > s.indexOf('cidade'), 'dados pessoais opcionais no fim');
 });
+
+test('assistente: quem nunca trabalhou responde a atividades e disponibilidade (só o que escolheu vai para o CV)', async () => {
+  const { fraseDisponibilidade } = await import('../public/assistente.js');
+  const { htmlCV, tituloExtras, MODELOS } = await import('../public/cv.js');
+  const { montarCarta, TIPOS } = await import('../public/cartas.js');
+  const R = { ...respostasNovas(), area: 'vendas', genero: 'Feminino', objetivo: 'Operadora de caixa', nivel: '12.ª classe', escola: 'Escola Secundária da Matola', anoForm: '2023', temExp: 'Não',
+    fortes: ['Pontualidade'], cursos: ['Curso de Excel'], atividades: ['Voluntariado em ações comunitárias', 'Desporto de equipa'], disponibilidade: ['Imediata', 'Trabalhar por turnos', 'Trabalhar aos fins de semana', 'Fazer deslocações'], nome: 'Ana' };
+  const seq = ids(R);
+  assert.ok(seq.indexOf('atividades') > seq.indexOf('cursos') && seq.indexOf('disponibilidade') === seq.indexOf('atividades') + 1, 'depois dos cursos');
+  assert.ok(!ids({ ...R, temExp: 'Sim' }).includes('atividades') && !ids({ ...R, temExp: 'Sim' }).includes('disponibilidade'), 'quem trabalhou não recebe estas perguntas');
+  const cv = compilarCV(R);
+  assert.deepEqual(cv.extras.map((x) => x.titulo), ['Curso de Excel', 'Voluntariado em ações comunitárias', 'Desporto de equipa']);
+  assert.match(cv.perfil, /Tenho disponibilidade imediata\. Posso trabalhar por turnos e aos fins de semana, bem como fazer deslocações\./);
+  // se a pessoa voltar atrás e disser que já trabalhou, estas respostas deixam de contar
+  const cvSim = compilarCV({ ...R, temExp: 'Sim' });
+  assert.ok(!cvSim.extras.some((x) => x.tipo === 'atividade') && !/disponibilidade|Posso trabalhar/.test(cvSim.perfil));
+  // saltar = nada no CV
+  const cvNada = compilarCV({ ...R, atividades: [], disponibilidade: [] });
+  assert.ok(!cvNada.extras.some((x) => x.tipo === 'atividade') && !/disponibilidade|Posso trabalhar/.test(cvNada.perfil));
+  // frases sem "e … e …" seguidos
+  assert.equal(fraseDisponibilidade(['Imediata']), 'Tenho disponibilidade imediata.');
+  assert.equal(fraseDisponibilidade(['Fazer deslocações']), 'Tenho disponibilidade para deslocações.');
+  assert.equal(fraseDisponibilidade(['Imediata', 'Fazer deslocações']), 'Tenho disponibilidade imediata e para deslocações.');
+  assert.equal(fraseDisponibilidade(['Trabalhar aos fins de semana']), 'Posso trabalhar aos fins de semana.');
+  assert.equal(fraseDisponibilidade([]), '');
+  // título da secção: atividades nunca debaixo de "Certificações", em nenhum modelo
+  assert.equal(tituloExtras(cv, 'Certificações'), 'Cursos e outras atividades');
+  assert.equal(tituloExtras({ extras: cv.extras.filter((x) => x.tipo === 'atividade') }, 'Certificações'), 'Atividades e projetos');
+  assert.equal(tituloExtras(cvNada, 'Certificações'), 'Certificações');
+  for (const m of MODELOS) {
+    const h = htmlCV(cv, { modelo: m.id });
+    assert.ok(h.includes('Voluntariado em ações comunitárias'), `${m.id}: atividade no CV`);
+    assert.ok(!/Certifica/i.test(h), `${m.id}: atividades não ficam em "Certificações"`);
+  }
+  // a carta não trata uma atividade como curso ("Frequentei ainda o Voluntariado…")
+  const t = montarCarta(cv, { tipo: TIPOS.anuncio, vaga: 'Caixa', empresa: 'Shoprite', fortes: [], porque: [], disponibilidade: 'Imediata' }, { genero: 'Feminino' }).paragrafos.join(' ');
+  assert.match(t, /Curso de Excel/);
+  assert.doesNotMatch(t, /Voluntariado|Desporto/);
+});

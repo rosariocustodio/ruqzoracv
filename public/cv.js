@@ -51,10 +51,21 @@ function blocoFormacao(cv) {
     </div>`).join('');
 }
 
+/**
+ * Título da secção de extras: as atividades (voluntariado, desporto… — `tipo: 'atividade'`, vindas das perguntas
+ * para quem ainda não trabalhou) nunca ficam debaixo de "Certificações".
+ */
+export function tituloExtras(cv, padrao) {
+  const itens = (cv.extras || []).filter((x) => tem(x.titulo));
+  const ativ = itens.filter((x) => x.tipo === 'atividade').length;
+  if (!ativ) return padrao;
+  return ativ === itens.length ? 'Atividades e projetos' : 'Cursos e outras atividades';
+}
+
 function blocoExtras(cv, titulo = 'Cursos e outras atividades') {
   const itens = (cv.extras || []).filter((x) => tem(x.titulo));
   if (!itens.length) return '';
-  return `<h2 class="cv-h">${titulo}</h2>` + itens.map((x) => `
+  return `<h2 class="cv-h">${tituloExtras(cv, titulo)}</h2>` + itens.map((x) => `
     <div class="cv-q cv-item cv-extra">
       <div class="cv-linha"><strong>${esc(x.titulo)}</strong><span class="cv-data">${esc(x.ano)}</span></div>
       ${tem(x.entidade) ? `<div class="cv-sub">${esc(x.entidade)}</div>` : ''}
@@ -231,7 +242,7 @@ function modeloMinimalista(cv, cor) {
       ${forms.length ? `<h2 class="cv-h">Formação</h2>${forms.map((f) => item(periodo(f.inicio, f.fim), esc(f.curso), [f.instituicao, f.local].filter(tem).map(esc).join(' · '), tem(f.detalhes) ? `<p>${esc(f.detalhes)}</p>` : '')).join('')}` : ''}
       ${comp.length ? `<h2 class="cv-h">Competências</h2><div class="cv-q"><p>${comp.map(esc).join(' · ')}</p></div>` : ''}
       ${idi.length ? `<h2 class="cv-h">Idiomas</h2><div class="cv-q"><p>${idi.map((i) => `${esc(i.idioma)}${tem(i.nivel) ? ` (${esc(i.nivel)})` : ''}`).join(' · ')}</p></div>` : ''}
-      ${extras.length ? `<h2 class="cv-h">Cursos e outras atividades</h2>${extras.map((x) => item(esc(x.ano), esc(x.titulo), esc(x.entidade), tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : '')).join('')}` : ''}
+      ${extras.length ? `<h2 class="cv-h">${tituloExtras(cv, 'Cursos e outras atividades')}</h2>${extras.map((x) => item(esc(x.ano), esc(x.titulo), esc(x.entidade), tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : '')).join('')}` : ''}
       ${(cv.referencias || []).some((r) => tem(r.nome))
         ? `<h2 class="cv-h">Referências</h2>${cv.referencias.filter((r) => tem(r.nome)).map((r) => item('', esc(r.nome), [r.cargo, r.empresa].filter(tem).map(esc).join(' · '), tem(r.contacto) ? `<div>${valorContacto(r.contacto)}</div>` : '')).join('')}`
         : blocoReferencias(cv)}
@@ -543,7 +554,7 @@ function modeloCarvao(cv, cor) {
       ${caLinhaTempo('Formação Académica', itensFormacao(cv))}
       ${caLinhaTempo('Experiência Profissional', itensExperiencia(cv))}
       ${trocaPrincipal(cv, { form: false })}
-      ${caLinhaTempo('Cursos e Certificações', itensExtras(cv))}
+      ${caLinhaTempo(tituloExtras(cv, 'Cursos e Certificações').replace(/ (\S)/g, (m, l) => (l === 'e' ? m : ` ${l.toUpperCase()}`)), itensExtras(cv))}
       ${blocoReferenciasLinha(cv)}
     </div>
   </div>`;
@@ -716,7 +727,7 @@ function atsSeccoes(cv, t) {
   if (chave.length) blocos.push(h(t.chave), `<div class="cv-q at-colunas">${chave.map((c) => `<div>${esc(c)}</div>`).join('')}</div>`);
   if (atsExps(cv).length) blocos.push(h(t.exp), ...atsExps(cv).map(atsItemExp));
   if (atsForms(cv).length) blocos.push(h(t.form), ...atsForms(cv).map(atsItemForm));
-  if (atsExtras(cv).length) blocos.push(h(t.cursos), `<div class="cv-q at-extras">${atsExtras(cv).map(atsExtra).join('')}</div>`);
+  if (atsExtras(cv).length) blocos.push(h(tituloExtras(cv, t.cursos)), `<div class="cv-q at-extras">${atsExtras(cv).map(atsExtra).join('')}</div>`);
   // Informática e Idiomas lado a lado quando há os dois (poupa espaço); senão, cada um ocupa a largura toda
   const info = informatica.length ? `<div>${h(t.info)}${atsLinhas(informatica.map((c) => [c, '']))}</div>` : '';
   const idiomas = idi.length ? `<div>${h(t.idiomas)}${atsLinhas(idi.map((i) => [i.idioma, i.nivel]))}</div>` : '';
@@ -768,7 +779,7 @@ function modeloAtsOrganizado(cv) {
       ${chave.length ? sec('Competências', [`<div class="at-colunas">${chave.map((c) => `<div>${esc(c)}</div>`).join('')}</div>`]) : ''}
       ${sec('Experiência', atsExps(cv).map((e) => atsItemExp(e).replace('class="cv-q at-item"', 'class="at-item"')))}
       ${sec('Formação', atsForms(cv).map((f) => atsItemForm(f).replace('class="cv-q at-item"', 'class="at-item"')))}
-      ${atsExtras(cv).length ? sec('Cursos e certificações', [atsExtras(cv).map(atsExtra).join('')]) : ''}
+      ${atsExtras(cv).length ? sec(tituloExtras(cv, 'Cursos e certificações'), [atsExtras(cv).map(atsExtra).join('')]) : ''}
       ${informatica.length || idi.length ? sec(informatica.length && idi.length ? 'Informática e idiomas' : informatica.length ? 'Informática' : 'Idiomas', [`<div class="oc-pares">${atsLinhas([...informatica.map((c) => [c, '']), ...idi.map((i) => [i.idioma, i.nivel])])}</div>`]) : ''}
       ${dados.length ? sec('Adicional', [`<p>${dados.map(([k, v]) => `${k}: ${esc(v)}`).join('  ·  ')}</p>`]) : ''}
       ${refs.length ? sec('Referências', [`<div class="at-dois">${refs.map(atsRef).join('')}</div>`]) : cv.referenciasDisponiveis ? sec('Referências', ['<p>Disponíveis mediante solicitação.</p>']) : ''}
