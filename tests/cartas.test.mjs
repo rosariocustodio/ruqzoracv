@@ -36,7 +36,9 @@ test('cartas: o tipo de carta muda com a situação (anúncio, primeiro emprego,
   assert.equal(tipoDeCarta(ana, { tipo: TIPOS.estagio }), 'estagio');
   assert.equal(tipoDeCarta(carlos, { tipo: TIPOS.anuncio }), 'tecnica');
   assert.match(montarCarta(ana, { ...base, tipo: TIPOS.espontanea }).assunto, /^Candidatura espontânea – /);
-  assert.match(montarCarta(ana, { ...base, tipo: TIPOS.estagio }).assunto, /^Candidatura a estágio – /);
+  assert.match(montarCarta(ana, { ...base, tipo: TIPOS.estagio }).assunto, /^Pedido de estágio – /);
+  // respostas guardadas com os textos antigos continuam a funcionar
+  assert.equal(tipoDeCarta(ana, { tipo: 'É para um estágio' }), 'estagio');
   assert.equal(montarCarta(ana, { ...base, tipo: TIPOS.anuncio }).assunto, 'Candidatura à vaga de Assistente Administrativa');
 });
 
@@ -51,11 +53,12 @@ test('cartas: usa o CV de verdade (cargo, empresa, anos, tarefas) e o género ce
   const c = montarCarta(ana, { ...base, tipo: TIPOS.anuncio, onde: 'Jornal' }, { genero: 'Feminino' });
   const t = texto(c);
   assert.match(t, /licenciada em Administração Pública/);
-  assert.match(t, /anos de experiência profissional\. Actualmente trabalho como Assistente Administrativa no Banco Exemplo/);
-  assert.match(t, /atendi clientes ao balcão/);
+  assert.match(t, /anos de experiência profissional\. Actualmente, exerço a função de Assistente Administrativa no Banco Exemplo/);
+  assert.match(t, /No exercício dessas funções, atendi clientes ao balcão/);
   assert.match(t, /Anteriormente, trabalhei como Rececionista no Hotel Girassol/);
-  assert.match(t, /tenho carta de condução \(ligeiros\)/);
-  assert.match(t, /vaga de Assistente Administrativa na Vodacom, anunciada no jornal, e venho/);
+  assert.match(t, /Possuo carta de condução \(ligeiros\)/);
+  assert.match(t, /Comunico fluentemente em português e tenho conhecimentos intermédios de inglês/);
+  assert.match(t, /vaga de Assistente Administrativa na Vodacom, publicada no jornal/);
   assert.equal(c.destinatario, 'Direcção de Recursos Humanos');
   assert.equal(c.empresa, 'Vodacom');
   const m = texto(montarCarta(ana, { ...base, tipo: TIPOS.anuncio }, { genero: 'Masculino' }));
@@ -79,7 +82,7 @@ test('cartas: carta técnica é curta e direta (sem "porque esta empresa")', () 
 test('cartas: o que não foi respondido não aparece (nada inventado) e o mesmo pedido dá a mesma carta', () => {
   const r = { tipo: TIPOS.anuncio, vaga: 'Rececionista', empresa: 'Hotel Polana', fortes: [], porque: [], resultado: '', disponibilidade: '' };
   const c = montarCarta(ana, r, { genero: 'Feminino' });
-  assert.doesNotMatch(texto(c), /Destaco|No meu percurso,|Escolhi candidatar-me|undefined|null/);
+  assert.doesNotMatch(texto(c), /destaco|No meu percurso,|O meu interesse|undefined|null/);
   assert.deepEqual(montarCarta(ana, r, { genero: 'Feminino' }), c);
   // os números do texto vêm todos do CV (anos calculados a partir das datas) ou das respostas
   const numeros = texto(c).match(/\d+/g) || [];
@@ -98,5 +101,30 @@ test('cartas: modelo tradicional com remetente, destinatário, assunto e assinat
 
 test('cartas: pontos fortes — expressões comuns em minúscula, nomes de programas como estão', () => {
   const t = texto(montarCarta(ana, { ...base, tipo: TIPOS.anuncio, fortes: ['Word', 'Atendimento ao cliente', 'Microsoft Excel'] }));
-  assert.match(t, /Destaco os meus pontos fortes: Word, atendimento ao cliente e Microsoft Excel\./);
+  assert.match(t, /Como pontos fortes, destaco: Word, atendimento ao cliente e Microsoft Excel\./);
+});
+
+test('cartas: CV com muitos trabalhos SEM datas, pedido de estágio — sem frases de principiante nem pontuação partida', () => {
+  const moises = {
+    pessoal: { nome: 'Armando José Cossa', localidade: 'Distrito Municipal KaMubukwana, Maputo' },
+    experiencias: [
+      { cargo: 'Professor', empresa: 'Escola Secundária da Polana', inicio: '', fim: '', tarefas: ['Em regime de contrato quatro anos'] },
+      { cargo: 'Monitor de cursos de Formação Sindical a nível nacional;', empresa: '', tarefas: [] },
+      { cargo: 'Chefe de Repartição de Recursos Humanos', empresa: 'Direcção Municipal de Saneamento', tarefas: [] },
+    ],
+    formacao: [{ curso: 'Mestrado em Gestão de Recursos Humanos e Liderança', instituicao: 'Universidade Técnica de Moçambique', fim: '2023' }],
+    competencias: [], extras: [],
+    idiomas: [{ idioma: 'Português', nivel: 'Fluente' }, { idioma: 'Changana', nivel: 'Fluente' }, { idioma: 'Inglês', nivel: 'Básico' }],
+  };
+  const t = texto(montarCarta(moises, { tipo: TIPOS.estagio, vaga: 'Recursos Humanos', empresa: 'Ruqzora', fortes: ['Word', 'Faturação', 'Organização'], porque: ['A área em que quero crescer'], disponibilidade: 'Imediata' }, { genero: 'Masculino' }));
+  assert.match(t, /realizar um estágio na Ruqzora, na área de Recursos Humanos\./);
+  assert.match(t, /Sou mestre em Gestão de Recursos Humanos e Liderança pela Universidade Técnica de Moçambique e tenho experiência profissional\./);
+  assert.match(t, /desempenhei funções como Professor na Escola Secundária da Polana, Monitor de cursos de Formação Sindical a nível nacional e Chefe de Repartição/);
+  assert.doesNotMatch(t, /Actualmente|início do meu percurso|;\.|;,|Em regime/, 'sem datas não se diz que trabalha lá agora; quem tem experiência não é principiante');
+  assert.match(t, /Como pontos fortes, destaco: Word, faturação e organização\./);
+  assert.match(t, /Comunico fluentemente em português e changana e tenho conhecimentos básicos de inglês\./);
+  assert.match(t, /O meu interesse pela Ruqzora deve-se à possibilidade de crescer/);
+  assert.match(t, /estou convicto de que/);
+  // só português: não há frase de línguas (é óbvio)
+  assert.doesNotMatch(texto(montarCarta(joao, { ...base, tipo: TIPOS.anuncio })), /Comunico|falo/i);
 });

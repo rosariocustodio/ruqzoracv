@@ -1,10 +1,10 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, A4_L, A4_A, carregarScript } from './cv.js';
-import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam } from './assistente.js';
+import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, CIDADES_MZ, CIDADES_AO } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
-import { PERGUNTAS_CARTA, sequenciaCarta, montarCarta } from './cartas.js';
+import { PERGUNTAS_CARTA, sequenciaCarta, montarCarta, TIPOS } from './cartas.js';
 
 // ======================================================================
 // Estado
@@ -1120,20 +1120,24 @@ function ligarBarraMelhorar(caixa) {
 function verCVEmGrande() {
   const R = E.importado || lerCV(E.texto || '').R;
   const cv = compilarCV({ ...respostasNovas(), ...R });
+  verEmGrande(htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 'O teu CV, já organizado', 2, true);
+}
+
+/** A folha A4 em tamanho real, por cima de tudo (CV ou carta); o "voltar" do telemóvel fecha-a. */
+function verEmGrande(html, titulo, maxPaginas, marcaAgua) {
   const camada = document.createElement('div');
   camada.className = 'ver-grande';
   camada.setAttribute('role', 'dialog');
-  camada.setAttribute('aria-label', 'O teu CV em grande');
-  camada.innerHTML = `<div class="ver-grande-topo"><strong>O teu CV, já organizado</strong><button class="btn btn-sec" data-fechar-grande>${ic('fechar')}Fechar</button></div>
+  camada.setAttribute('aria-label', titulo);
+  camada.innerHTML = `<div class="ver-grande-topo"><strong>${esc(titulo)}</strong><button class="btn btn-sec" data-fechar-grande>${ic('fechar')}Fechar</button></div>
     <div class="ver-grande-folha"><div class="previa" id="previa-grande"></div></div>`;
   document.body.appendChild(camada);
   document.body.classList.add('sem-scroll');
   const fechar = () => { camada.remove(); document.body.classList.remove('sem-scroll'); removeEventListener('popstate', fechar); };
-  camada.addEventListener('click', (ev) => { if (ev.target.closest('[data-fechar-grande]')) { history.back(); } });
-  // o botão "voltar" do telemóvel fecha a folha grande (não sai do ecrã)
+  camada.addEventListener('click', (ev) => { if (ev.target.closest('[data-fechar-grande]')) history.back(); });
   history.pushState({ grande: true }, '');
   addEventListener('popstate', fechar);
-  requestAnimationFrame(() => desenharPrevia($('#previa-grande'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 2, { marcaAgua: true }));
+  requestAnimationFrame(() => desenharPrevia($('#previa-grande'), html, maxPaginas, { marcaAgua, soPrimeira: maxPaginas === 1 }));
 }
 
 /** O que está a prejudicar o CV (os pontos que falham, por ordem de peso) e porque é que isso importa. */
@@ -1496,7 +1500,12 @@ async function descarregarCV() {
 function dataHoje() {
   const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
   const d = new Date();
-  const cidade = (E.cv.pessoal.localidade || '').split(',')[0].trim();
+  // só a cidade ("Maputo, 3 de dezembro de 2026"), nunca a morada completa
+  const loc = E.cv.pessoal.localidade || '';
+  const semAc = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const conhecida = [...CIDADES_MZ, ...CIDADES_AO].find((c) => new RegExp(`\\b${semAc(c)}\\b`).test(semAc(loc)));
+  const primeira = loc.split(',')[0].trim();
+  const cidade = conhecida || (primeira.split(/\s+/).length <= 3 && !/\d/.test(primeira) ? primeira : '');
   return `${cidade ? cidade + ', ' : ''}${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
 }
 
@@ -1529,8 +1538,11 @@ function desenharPerguntaCarta(caixa) {
   const id = lista[c.pos];
   const def = PERGUNTAS_CARTA[id];
   const r = c.r;
-  if (id === 'vaga' && !r.vaga && E.cv.pessoal.titulo) r.vaga = E.cv.pessoal.titulo;
-  const pergunta = typeof def.pergunta === 'function' ? def.pergunta(r) : def.pergunta;
+  // a vaga do anúncio costuma ser o cargo do CV; para estágio ou candidatura espontânea pergunta-se a área
+  if (id === 'vaga' && !r.vaga && E.cv.pessoal.titulo && r.tipo === TIPOS.anuncio) r.vaga = E.cv.pessoal.titulo.replace(/[.;:,]+$/, '');
+  const valor = (x) => (typeof x === 'function' ? x(r) : x);
+  const pergunta = valor(def.pergunta);
+  const ajuda = valor(def.ajuda);
   const v = r[id];
   let corpo = '';
   if (def.tipo === 'opcoes') {
@@ -1545,7 +1557,7 @@ function desenharPerguntaCarta(caixa) {
       <p class="contagem">${sel.length ? `${sel.length} selecionado${sel.length === 1 ? '' : 's'}` : 'Nenhum selecionado'} · máximo ${def.max}</p>
       <button class="btn btn-bloco btn-grande" data-c-continuar ${sel.length ? '' : 'disabled'}>Continuar${ic('seta')}</button>`;
   } else {
-    corpo = `<div class="op-texto"><input type="text" id="carta-texto" maxlength="160" value="${esc(v || '')}" placeholder="${esc(def.ph || '')}"><button class="btn" data-c-continuar aria-label="Continuar">${ic('seta')}</button></div>`;
+    corpo = `<div class="op-texto"><input type="text" id="carta-texto" maxlength="160" value="${esc(v || '')}" placeholder="${esc(valor(def.ph) || '')}"><button class="btn" data-c-continuar aria-label="Continuar">${ic('seta')}</button></div>`;
   }
   const pct = Math.round(((c.pos + 1) / lista.length) * 100);
   caixa.innerHTML = `
@@ -1553,7 +1565,7 @@ function desenharPerguntaCarta(caixa) {
     <div class="assist-barra"><i style="width:${pct}%"></i></div>
     ${c.pos === 0 ? `<p class="incentivo">${ic('check')}<span>Já usamos o que está no teu CV. Faltam só algumas perguntas sobre a vaga.</span></p>` : ''}
     <h2 class="assist-pergunta">${esc(pergunta)}</h2>
-    ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
+    ${ajuda ? `<p class="assist-ajuda">${esc(ajuda)}</p>` : ''}
     ${corpo}
     <div class="assist-nav">
       <button class="btn btn-suave btn-peq" data-c-voltar>${ic('voltar')}${c.pos ? 'Voltar' : 'Voltar ao CV'}</button>
@@ -1588,6 +1600,7 @@ function desenharCartaPronta(caixa) {
     <p class="sobretitulo">Carta de candidatura</p>
     <h2>A tua carta para ${esc(t.empresa || 'a empresa')} está pronta</h2>
     <div class="previa-caixa ct-previa"><div class="previa" id="previa-carta-dentro"></div></div>
+    <button class="btn btn-sec ad-ampliar" data-acao-carta="grande">${ic('olho')}Ver a carta em grande</button>
     ${paga ? `
       <h3 style="margin:18px 0 0">Rever e ajustar</h3>
       <label class="campo">Assunto<input type="text" data-texto="assunto" value="${esc(t.assunto)}" maxlength="150"></label>
@@ -1672,6 +1685,7 @@ async function aoClicarCarta(ev) {
     location.hash = '#pagar';
     return;
   }
+  if (b.dataset.acaoCarta === 'grande') return verEmGrande(cartaParaHTML(), 'A tua carta de candidatura', 1, !cartaPaga());
   if (b.dataset.acaoCarta === 'refazer') {
     E.carta.etapa = 'perguntas';
     E.carta.pos = 0;
@@ -1793,7 +1807,6 @@ function ligarEventos() {
   f.addEventListener('click', aoClicarFormulario);
   $('#faixa-pago').addEventListener('click', aoClicarFormulario);
   $('#btn-ver-previa').addEventListener('click', () => abrirJanela('cv'));
-  $('#btn-ver-carta').addEventListener('click', () => abrirJanela('carta'));
   $('#btn-fechar-previa').addEventListener('click', fecharJanela);
   $('#btn-janela-continuar').addEventListener('click', () => {
     fecharJanela();

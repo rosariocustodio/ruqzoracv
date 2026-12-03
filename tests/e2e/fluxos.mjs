@@ -553,12 +553,13 @@ try {
   await passo('carta SEM IA: perguntas → carta tradicional pronta ANTES de pagar (com marca de água)', async () => {
     await q.click('.desbloquear [data-fim="carta"]');
     await q.waitForSelector('#formulario-carta .assist-pergunta');
-    const respostas = { 'A que vaga': 'Assistente Administrativa', 'nome da empresa': 'Empresa Exemplo' };
+    assert.equal(await q.$('#btn-ver-carta'), null, 'sem botão fixo "Ver a carta" durante as perguntas');
+    const respostas = { 'Qual é a vaga': 'Assistente Administrativa', 'nome da empresa': 'Empresa Exemplo' };
     for (let i = 0; i < 15 && !(await q.$('#previa-carta-dentro')); i++) {
       const pergunta = await q.textContent('#formulario-carta .assist-pergunta');
-      if (/anúncio/.test(pergunta)) await q.click('[data-c-escolha="Sim, vi um anúncio"]');
+      if (/tipo de carta/.test(pergunta)) await q.click('[data-c-escolha="Resposta a um anúncio de vaga"]');
       else if (/masculino ou no feminino/.test(pergunta)) await q.click('[data-c-escolha="Feminino"]');
-      else if (/Onde viste/.test(pergunta)) await q.click('[data-c-escolha="Jornal"]');
+      else if (/Onde viste o anúncio/.test(pergunta)) await q.click('[data-c-escolha="Jornal"]');
       else if (await q.$('[data-c-alternar]')) { await q.click('[data-c-alternar] >> nth=0'); await q.click('[data-c-continuar]'); }
       else if (await q.$('[data-c-escolha]')) await q.click('[data-c-escolha] >> nth=0');
       else if (/resultado/.test(pergunta)) await q.click('[data-c-saltar]');
@@ -577,6 +578,13 @@ try {
     assert.equal(carta.assunto, 'Candidatura à vaga de Assistente Administrativa');
     assert.match(carta.paragrafos.join(' '), /Empresa Exemplo/);
     assert.equal(await q.$('[data-acao-carta="gerar"]'), null, 'sem IA na carta');
+    assert.equal(carta.saudacao, 'Exmos. Senhores,');
+    // "Ver a carta em grande" só no fim, com a carta pronta (folha A4 real, ainda imagem)
+    await q.click('[data-acao-carta="grande"]');
+    await q.waitForSelector('#previa-grande canvas.previa-imagem', { timeout: 15000 });
+    assert.equal(await q.$('#previa-grande .cv'), null);
+    await q.goBack();
+    await q.waitForSelector('.ver-grande', { state: 'detached' });
     await q.screenshot({ path: `${PASTA}/5b-carta-antes.png`, fullPage: true });
     await q.click('[data-acao-carta="desbloquear"]');
     await q.waitForSelector('#planos-escolha .plano-op');
