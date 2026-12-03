@@ -54,9 +54,9 @@ test('cartas: usa o CV de verdade (cargo, empresa, anos, tarefas) e o género ce
   const t = texto(c);
   assert.match(t, /licenciada em Administração Pública/);
   assert.match(t, /anos de experiência profissional\. Actualmente, exerço a função de Assistente Administrativa no Banco Exemplo/);
-  assert.match(t, /No exercício dessas funções, atendi clientes ao balcão/);
+  assert.match(t, /Nesta função, atendi clientes ao balcão e organizei o arquivo do departamento\. Anteriormente/);
   assert.match(t, /Anteriormente, trabalhei como Rececionista no Hotel Girassol/);
-  assert.match(t, /Possuo carta de condução \(ligeiros\)/);
+  assert.match(t, /Sou titular de carta de condução \(ligeiros\)/);
   assert.match(t, /Comunico fluentemente em português e tenho conhecimentos intermédios de inglês/);
   assert.match(t, /vaga de Assistente Administrativa na Vodacom, publicada no jornal/);
   assert.equal(c.destinatario, 'Direcção de Recursos Humanos');
@@ -82,7 +82,7 @@ test('cartas: carta técnica é curta e direta (sem "porque esta empresa")', () 
 test('cartas: o que não foi respondido não aparece (nada inventado) e o mesmo pedido dá a mesma carta', () => {
   const r = { tipo: TIPOS.anuncio, vaga: 'Rececionista', empresa: 'Hotel Polana', fortes: [], porque: [], resultado: '', disponibilidade: '' };
   const c = montarCarta(ana, r, { genero: 'Feminino' });
-  assert.doesNotMatch(texto(c), /destaco|No meu percurso,|O meu interesse|undefined|null/);
+  assert.doesNotMatch(texto(c), /nomeadamente|Distingo-me|No meu percurso,|O meu interesse|undefined|null/);
   assert.deepEqual(montarCarta(ana, r, { genero: 'Feminino' }), c);
   // os números do texto vêm todos do CV (anos calculados a partir das datas) ou das respostas
   const numeros = texto(c).match(/\d+/g) || [];
@@ -101,7 +101,7 @@ test('cartas: modelo tradicional com remetente, destinatário, assunto e assinat
 
 test('cartas: pontos fortes — expressões comuns em minúscula, nomes de programas como estão', () => {
   const t = texto(montarCarta(ana, { ...base, tipo: TIPOS.anuncio, fortes: ['Word', 'Atendimento ao cliente', 'Microsoft Excel'] }));
-  assert.match(t, /Como pontos fortes, destaco: Word, atendimento ao cliente e Microsoft Excel\./);
+  assert.match(t, /Disponho de competências relevantes para esta função, nomeadamente em Word, atendimento ao cliente e Microsoft Excel\./);
 });
 
 test('cartas: CV com muitos trabalhos SEM datas, pedido de estágio — sem frases de principiante nem pontuação partida', () => {
@@ -121,10 +121,25 @@ test('cartas: CV com muitos trabalhos SEM datas, pedido de estágio — sem fras
   assert.match(t, /Sou mestre em Gestão de Recursos Humanos e Liderança pela Universidade Técnica de Moçambique e tenho experiência profissional\./);
   assert.match(t, /desempenhei funções como Professor na Escola Secundária da Polana, Monitor de cursos de Formação Sindical a nível nacional e Chefe de Repartição/);
   assert.doesNotMatch(t, /Actualmente|início do meu percurso|;\.|;,|Em regime/, 'sem datas não se diz que trabalha lá agora; quem tem experiência não é principiante');
-  assert.match(t, /Como pontos fortes, destaco: Word, faturação e organização\./);
+  assert.match(t, /nomeadamente em Word e faturação\. Distingo-me ainda pela organização\./);
   assert.match(t, /Comunico fluentemente em português e changana e tenho conhecimentos básicos de inglês\./);
-  assert.match(t, /O meu interesse pela Ruqzora deve-se à possibilidade de crescer/);
-  assert.match(t, /estou convicto de que/);
+  assert.match(t, /(O meu interesse pela Ruqzora deve-se|Escolhi candidatar-me à Ruqzora devido|A Ruqzora desperta o meu interesse devido) à possibilidade de crescer/);
+  assert.match(t, /Este estágio permitir-me-ia/);
   // só português: não há frase de línguas (é óbvio)
   assert.doesNotMatch(texto(montarCarta(joao, { ...base, tipo: TIPOS.anuncio })), /Comunico|falo/i);
+});
+
+test('cartas: linguagem formal — sem "por favor", sem chavões, sem repetições, grafia antiga no texto fixo', () => {
+  const cvs = [[ana, 'Feminino'], [joao, 'Masculino'], [carlos, 'Masculino']];
+  const tipos = [TIPOS.anuncio, TIPOS.espontanea, TIPOS.estagio];
+  const empresas = ['Vodacom', 'Shoprite', 'Banco Millennium BIM', 'Hotel Polana', 'Instituto Nacional de Estatística'];
+  for (const [cv, genero] of cvs) for (const tipo of tipos) for (const empresa of empresas) {
+    const r = { ...base, tipo, empresa, vaga: 'Assistente', onde: 'Jornal', fortes: ['Organização', 'Pontualidade', 'Word'], porque: ['É uma empresa de referência'], resultado: '', disponibilidade: 'Imediata' };
+    const t = texto(montarCarta(cv, r, { genero }));
+    assert.doesNotMatch(t, /por favor|dedicad[ao] e comprometid[ao]|pessoa (dedicada|esforçada)|muito (feliz|grato)|adoraria|sonho|undefined|null|\.\.|,\.|;\./i, t);
+    assert.doesNotMatch(t, /\b(atual|atualmente|objetivo|direção)\b/i, 'texto fixo com a grafia antiga: ' + t);
+    assert.ok((t.match(/vossa equipa/g) || []).length <= 1, t);
+    assert.ok((t.match(/\bPossuo\b/g) || []).length <= 1, 'não repetir "Possuo": ' + t);
+    assert.ok((t.match(/Tomei conhecimento|Venho por este meio/g) || []).length <= 1, t);
+  }
 });

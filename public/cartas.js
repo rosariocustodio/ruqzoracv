@@ -136,45 +136,78 @@ function fraseIdiomas(cv) {
 }
 
 /**
+ * Qualidades pessoais: dizem-se com artigo ("Distingo-me pela organização e pelo espírito de equipa").
+ * As da lista têm a forma certa escrita à mão; outras escritas pela pessoa só entram aqui se começarem
+ * por um substantivo conhecido (senão ficam com as competências, tal como estão).
+ */
+const QUALIDADE_FRASE = {
+  Organização: 'pela organização', Pontualidade: 'pela pontualidade', Responsabilidade: 'pelo sentido de responsabilidade',
+  'Trabalho em equipa': 'pelo espírito de equipa', 'Boa comunicação': 'pela facilidade de comunicação',
+  'Vontade de aprender': 'pela vontade de aprender', Honestidade: 'pela honestidade', 'Trabalho sob pressão': 'pela capacidade de trabalhar sob pressão',
+};
+const QUALIDADE_FEM = /^(capacidade|facilidade|disponibilidade|criatividade|iniciativa|proactividade|proatividade|pontualidade|honestidade|integridade|organiza[cç][aã]o|dedica[cç][aã]o|discri[cç][aã]o|flexibilidade|empatia|lideran[cç]a|assiduidade|responsabilidade|vontade)\b/i;
+const QUALIDADE_MASC = /^((alto|grande|forte|bom)\s+)?(sentido|esp[ií]rito|rigor|sigilo|dinamismo|empenho|profissionalismo|gosto|interesse)\b/i;
+function fraseQualidade(f) {
+  if (QUALIDADE_FRASE[f]) return QUALIDADE_FRASE[f];
+  const t = minuscula(semPonto(f));
+  if (QUALIDADE_FEM.test(t)) return `pela ${t}`;
+  if (QUALIDADE_MASC.test(t)) return `pelo ${t}`;
+  return '';
+}
+
+/**
  * Monta a carta: { destinatario, empresa, assunto, saudacao, paragrafos[], despedida }.
- * Estrutura de uma carta formal: 1) motivo da carta; 2) formação e percurso; 3) competências e valor;
- * 4) interesse pela empresa; 5) disponibilidade e pedido de entrevista.
+ * Estrutura de uma carta formal: 1) motivo da carta; 2) formação e percurso; 3) competências e qualidades;
+ * 4) interesse pela empresa; 5) disponibilidade, pedido de entrevista e agradecimento.
+ * Regras da linguagem: formal, sem frases feitas que não digam nada sobre a pessoa (nada de "sou dedicado e
+ * comprometido"), sem pedidos ("por favor"), sem repetir expressões, ortografia antiga como nos documentos
+ * oficiais de Moçambique e Angola ("Direcção", "actualmente", "objectivo"). Várias formas de dizer cada parte,
+ * escolhidas de forma estável (a mesma pessoa e empresa têm sempre a mesma carta).
  * `r` = respostas às perguntas; `extra.genero` ('Masculino'/'Feminino') se veio do CV.
  */
 export function montarCarta(cv, r, extra = {}) {
   const genero = r.genero || extra.genero || 'Masculino';
   const g = (m, f) => (genero === 'Feminino' ? f : m);
   const tipo = tipoDeCarta(cv, r);
-  const empresa = semPonto(r.empresa) || 'a vossa empresa';
+  const empresa = semPonto(r.empresa) || 'a vossa instituição';
   const vaga = semPonto(r.vaga);
   const chave = `${cv.pessoal?.nome || ''}|${empresa}|${vaga}`;
+  const v = (parte, ...opcoes) => opcoes[variante(`${chave}|${parte}`, opcoes.length)];
   const exps = (cv.experiencias || []).filter((e) => tem(e.cargo)).map((e) => ({ ...e, cargo: semPonto(e.cargo), empresa: semPonto(e.empresa) }));
   const anos = anosDeExperiencia(exps);
-  const fortes = (r.fortes || []).filter(tem).map(comum);
+  const fortesTodos = (r.fortes || []).filter(tem);
+  const qualidades = fortesTodos.map(fraseQualidade).filter(Boolean);
+  const competencias = fortesTodos.filter((f) => !fraseQualidade(f)).map(comum);
   const carta = (cv.extras || []).map((x) => x.titulo || '').find((t) => /carta de condu/i.test(t));
   const cursos = (cv.extras || []).map((x) => semPonto(x.titulo || '')).filter((t) => tem(t) && !/carta de condu/i.test(t));
   const porque = (r.porque || []).map((p) => PORQUE[p]).filter(Boolean);
   const ondeTxt = { Jornal: 'no jornal', 'Site de emprego': 'num site de emprego', Facebook: 'no Facebook', LinkedIn: 'no LinkedIn', 'Site da empresa': 'no vosso site', 'Indicação de alguém': 'através de uma indicação', 'Rádio ou televisão': 'na rádio ou televisão' }[r.onde] || '';
-  // ", publicada no jornal" — ou, quando foi alguém que indicou, ", de que tive conhecimento através de uma indicação"
-  const fonte = !ondeTxt ? '' : r.onde === 'Indicação de alguém' ? `, de que tive conhecimento ${ondeTxt}` : `, publicada ${ondeTxt}`;
+  const indicacao = r.onde === 'Indicação de alguém';
+  // ", publicada no jornal," — ou ", de que tive conhecimento através de uma indicação,"
+  const fonte = !ondeTxt ? '' : indicacao ? `, de que tive conhecimento ${ondeTxt}` : `, publicada ${ondeTxt}`;
+  const naEmpresa = `${em(empresa)} ${empresa}`;
   const formacao = frasesFormacao(cv, g);
   const p = [];
 
   // 1) motivo da carta
   if (tipo === 'espontanea') {
-    p.push(variante(chave, 2)
-      ? `Tenho acompanhado o trabalho desenvolvido ${pel(empresa)} ${empresa} e venho, por este meio, apresentar a minha candidatura espontânea para funções na área de ${vaga}, caso exista ou venha a existir uma oportunidade compatível com o meu perfil.`
-      : `Venho por este meio apresentar a minha candidatura espontânea ${a(empresa)} ${empresa}, para funções na área de ${vaga}, por acreditar que o meu perfil se ajusta às necessidades da vossa equipa.`);
+    p.push(v('abertura',
+      `Venho por este meio apresentar a minha candidatura espontânea ${a(empresa)} ${empresa}, para funções na área de ${vaga}, caso exista ou venha a existir uma vaga compatível com o meu perfil.`,
+      `Tenho acompanhado o trabalho desenvolvido ${pel(empresa)} ${empresa} e venho, por este meio, manifestar o meu interesse em integrar a instituição, na área de ${vaga}.`,
+      `Dirijo-me a V. Exas. para apresentar a minha candidatura espontânea a funções na área de ${vaga} ${naEmpresa}, na eventualidade de surgir uma oportunidade compatível com o meu perfil.`));
   } else if (tipo === 'estagio') {
-    p.push(`Venho por este meio manifestar o meu interesse em realizar um estágio ${em(empresa)} ${empresa}, na área de ${vaga}.`);
-  } else if (tipo === 'primeiro') {
-    p.push(`Venho por este meio apresentar a minha candidatura à vaga de ${vaga} ${em(empresa)} ${empresa}${fonte}, com a vontade de iniciar a minha carreira numa instituição de referência.`);
-  } else if (tipo === 'tecnica') {
-    p.push(`Venho por este meio candidatar-me à vaga de ${vaga} ${em(empresa)} ${empresa}${fonte}.`);
+    p.push(v('abertura',
+      `Venho por este meio manifestar o meu interesse em realizar um estágio ${naEmpresa}, na área de ${vaga}.`,
+      `Dirijo-me a V. Exas. para solicitar a possibilidade de realizar um estágio ${naEmpresa}, na área de ${vaga}.`,
+      `Venho por este meio apresentar a minha candidatura a um estágio na área de ${vaga} ${naEmpresa}.`));
   } else {
-    p.push(variante(chave, 2)
-      ? `Tomei conhecimento da vaga de ${vaga} ${em(empresa)} ${empresa}${fonte ? `${fonte},` : ''} e venho, por este meio, apresentar a minha candidatura, por acreditar que o meu percurso pode contribuir para o trabalho da vossa equipa.`
-      : `Venho por este meio apresentar a minha candidatura à vaga de ${vaga} ${em(empresa)} ${empresa}${fonte}, por acreditar que a minha experiência pode contribuir para o crescimento da vossa equipa.`);
+    const fim = tipo === 'primeiro' ? ', com o objectivo de iniciar a minha carreira profissional' : '';
+    const opcoes = [
+      `Tomei conhecimento da vaga de ${vaga} ${naEmpresa}${fonte ? `${fonte},` : ''} e venho, por este meio, apresentar a minha candidatura${fim}.`,
+      `Venho por este meio apresentar a minha candidatura à vaga de ${vaga} ${naEmpresa}${fonte}${fim}.`,
+    ];
+    if (ondeTxt && !indicacao) opcoes.push(`Em resposta ao anúncio publicado ${ondeTxt} para a vaga de ${vaga} ${naEmpresa}, venho apresentar a minha candidatura${fim}.`);
+    p.push(v('abertura', ...opcoes));
   }
 
   // 2) formação e percurso
@@ -183,51 +216,65 @@ export function montarCarta(cv, r, extra = {}) {
     const [e0, ...resto] = exps;
     const comDatas = exps.some((e) => tem(e.inicio));
     const qual = exps.length > 1 ? 'profissional' : `como ${e0.cargo}`;
-    const base = anos >= 1 ? `conto com ${anos === 1 ? '1 ano' : `${anos > 10 ? 'mais de 10' : anos} anos`} de experiência ${qual}` : `tenho experiência ${qual}`;
-    p2.push(formacao ? `${formacao} e ${base}.` : `${base[0].toUpperCase()}${base.slice(1)}.`);
+    const verbo = v('anos', 'conto com', 'tenho', 'possuo');
+    const base = anos >= 1 ? `${verbo} ${anos === 1 ? '1 ano' : `${anos > 10 ? 'mais de 10' : anos} anos`} de experiência ${qual}` : `tenho experiência ${qual}`;
+    const funcao = (e) => `${e.cargo}${tem(e.empresa) ? ` ${em(e.empresa)} ${e.empresa}` : ''}`;
+    // as tarefas ficam logo a seguir ao trabalho a que pertencem (o mais recente)
+    const tarefas = (e0.tarefas || []).filter((x) => tem(x) && ehTarefaVerbo(x)).slice(0, tipo === 'tecnica' ? 2 : 3).map((x) => minuscula(semPonto(x)));
+    const comTarefas = (nesta) => (tarefas.length ? ` ${nesta}, ${juntar(tarefas)}.` : '');
     if (comDatas && atual(e0)) {
-      p2.push(`Actualmente, exerço a função de ${e0.cargo}${tem(e0.empresa) ? ` ${em(e0.empresa)} ${e0.empresa}` : ''}.`);
-      const ant = resto.slice(0, 2).map((e) => `${e.cargo}${tem(e.empresa) ? ` ${em(e.empresa)} ${e.empresa}` : ''}`);
+      p2.push(formacao ? `${formacao} e ${base}.` : `${base[0].toUpperCase()}${base.slice(1)}.`);
+      p2.push(`Actualmente, exerço a função de ${funcao(e0)}.${comTarefas('Nesta função')}`);
+      const ant = resto.slice(0, 2).map(funcao);
       if (ant.length && tipo !== 'tecnica') p2.push(`Anteriormente, trabalhei como ${juntar(ant)}.`);
     } else if (exps.length > 1) {
       // sem datas (ou já não trabalha): o percurso, pela ordem do CV
-      const funcoes = exps.slice(0, 3).map((e) => `${e.cargo}${tem(e.empresa) ? ` ${em(e.empresa)} ${e.empresa}` : ''}`);
-      p2.push(`Ao longo do meu percurso, desempenhei funções como ${juntar(funcoes)}.`);
-    } else if (tem(e0.empresa)) {
-      p2.push(`Trabalhei como ${e0.cargo} ${em(e0.empresa)} ${e0.empresa}.`);
+      p2.push(formacao ? `${formacao} e ${base}.` : `${base[0].toUpperCase()}${base.slice(1)}.`);
+      const funcoes = juntar(exps.slice(0, 3).map(funcao));
+      p2.push(v('percurso', `Ao longo do meu percurso, desempenhei funções como ${funcoes}.`, `No meu percurso profissional, exerci funções como ${funcoes}.`));
+      if (tarefas.length) p2.push(`Como ${e0.cargo}, ${juntar(tarefas)}.`);
+    } else {
+      // um só trabalho: "… experiência como Motorista, adquirida na Transportes Unidos." (sem repetir o cargo)
+      const adquirida = tem(e0.empresa) ? `, adquirida ${em(e0.empresa)} ${e0.empresa}` : '';
+      p2.push(`${formacao ? `${formacao} e ${base}` : `${base[0].toUpperCase()}${base.slice(1)}`}${adquirida}.${comTarefas('Nessa função')}`);
     }
-    const tarefas = (e0.tarefas || []).filter((x) => tem(x) && ehTarefaVerbo(x)).slice(0, tipo === 'tecnica' ? 2 : 3).map((x) => minuscula(semPonto(x)));
-    if (tarefas.length) p2.push(`No exercício dessas funções, ${juntar(tarefas)}.`);
   } else if (formacao) {
     p2.push(`${formacao}.`);
   }
   if (!exps.length && cursos.length) p2.push(`Complementei a minha formação com ${juntar(cursos.slice(0, 3).map(comArtigo))}.`);
-  if (!exps.length && tipo !== 'espontanea') p2.push('Embora esteja no início do meu percurso profissional, sou uma pessoa empenhada, com vontade de aprender e de demonstrar o meu valor.');
-  if (tipo === 'estagio') p2.push('Este estágio seria uma oportunidade para aplicar os meus conhecimentos em contexto real de trabalho e continuar a desenvolver-me profissionalmente.');
+  if (!exps.length && tipo !== 'espontanea' && tipo !== 'estagio') p2.push('Embora esteja no início do meu percurso profissional, estou preparad' + g('o', 'a') + ' para aprender e para assumir as responsabilidades da função.');
+  if (tipo === 'estagio') p2.push('Este estágio permitir-me-ia aplicar os meus conhecimentos em contexto real de trabalho e continuar a desenvolver-me profissionalmente.');
   if (p2.length) p.push(p2.join(' '));
 
-  // 3) competências e valor
+  // 3) competências e qualidades (ligadas à função), resultado, línguas, carta de condução e cursos
   const p3 = [];
-  if (fortes.length) p3.push(`${fortes.length === 1 ? 'Como ponto forte' : 'Como pontos fortes'}, destaco: ${juntar(fortes)}.`);
-  if (tem(r.resultado)) p3.push(`No meu percurso, ${minuscula(semPonto(r.resultado))}.`);
+  const paraFuncao = tipo === 'espontanea' || tipo === 'estagio' ? 'para esta área' : 'para esta função';
+  if (competencias.length) p3.push(`Disponho de competências relevantes ${paraFuncao}, nomeadamente em ${juntar(competencias)}.`);
+  if (qualidades.length) p3.push(`${competencias.length ? 'Distingo-me ainda' : 'Distingo-me'} ${juntar(qualidades)}.`);
+  if (tem(r.resultado)) p3.push(`${v('resultado', 'No meu percurso', 'Ao longo do meu trabalho')}, ${minuscula(semPonto(r.resultado))}.`);
   const idi = fraseIdiomas(cv);
   if (idi) p3.push(idi);
-  if (carta) p3.push(`Possuo ${minuscula(semPonto(carta))}.`);
+  if (carta) p3.push(`Sou titular de ${minuscula(semPonto(carta))}.`);
   if (exps.length && cursos.length && tipo !== 'tecnica') p3.push(`Frequentei ainda ${juntar(cursos.slice(0, 2).map(comArtigo))}.`);
   if (p3.length) p.push(p3.join(' '));
 
-  // 4) interesse pela empresa (não na carta técnica, que é curta e direta)
+  // 4) interesse pela empresa (não na carta técnica, que é curta e directa)
   if (porque.length && tipo !== 'tecnica') {
-    p.push(`O meu interesse ${pel(empresa)} ${empresa} deve-se ${juntar(porque)}. Considero-me uma pessoa dedicada e comprometida, e estou ${g('convicto', 'convicta')} de que posso contribuir para os objectivos da vossa equipa.`);
+    const artigo = MASC.test(empresa) ? 'O' : 'A';
+    p.push(v('interesse',
+      `O meu interesse ${pel(empresa)} ${empresa} deve-se ${juntar(porque)}.`,
+      `Escolhi candidatar-me ${a(empresa)} ${empresa} devido ${juntar(porque)}.`,
+      `${artigo} ${empresa} desperta o meu interesse devido ${juntar(porque)}.`));
   }
 
-  // 5) disponibilidade e pedido de entrevista
+  // 5) disponibilidade, entrevista e agradecimento
   const disp = DISPONIBILIDADE[r.disponibilidade] || '';
-  if (tipo === 'espontanea') {
-    p.push(`${disp ? `${disp} e fico` : 'Fico'} à vossa inteira disposição para uma entrevista, caso surja uma oportunidade compatível com o meu perfil. Agradeço desde já a atenção dispensada e junto o meu Curriculum Vitae.`);
-  } else {
-    p.push(`${disp ? `${disp} e coloco-me` : 'Coloco-me'} à vossa inteira disposição para uma entrevista, em data a combinar. Agradeço desde já a atenção dispensada e junto o meu Curriculum Vitae.`);
-  }
+  const cv1 = 'Junto envio o meu Curriculum Vitae para vossa apreciação.';
+  const entrevista = tipo === 'espontanea'
+    ? `${disp ? `${disp} e fico` : 'Fico'} ao dispor de V. Exas. para uma entrevista, caso surja uma oportunidade compatível com o meu perfil.`
+    : v('fecho', `${disp ? `${disp} e coloco-me` : 'Coloco-me'} à vossa inteira disposição para uma entrevista, em data a combinar.`,
+      `${disp ? `${disp} e fico` : 'Fico'} ao dispor de V. Exas. para uma entrevista, em data e hora que considerem convenientes.`);
+  p.push(`${v('ordem', `${cv1} ${entrevista}`, `${entrevista} ${cv1}`)} Agradeço desde já a atenção dispensada.`);
 
   const assunto = tipo === 'espontanea' ? `Candidatura espontânea – ${vaga}` : tipo === 'estagio' ? `Pedido de estágio – ${vaga}` : `Candidatura à vaga de ${vaga}`;
   return {
