@@ -183,6 +183,23 @@ export function respostasNovas() {
   return { exps: [], competencias: [], fortes: [], linguas: [], cursos: [] };
 }
 
+const semAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+/** A referência é a própria pessoa? (o mesmo nome, ou o nome dela com/sem o do meio) */
+export function mesmoNome(a, b) {
+  const x = semAcentos(a).split(' ').filter((p) => p.length > 1);
+  const y = semAcentos(b).split(' ').filter((p) => p.length > 1);
+  if (!x.length || !y.length) return false;
+  if (x.join(' ') === y.join(' ')) return true;
+  // primeiro e último nome iguais (ex.: "Maria Cossa" e "Maria João Cossa")
+  return x.length >= 2 && y.length >= 2 && x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
+}
+function contactoProprio(v, R) {
+  const d = (t) => String(t || '').replace(/\D/g, '').slice(-9);
+  const c = d(v);
+  if (c.length === 9 && c === d(R.telefone)) return true;
+  return Boolean(R.email) && String(v || '').trim().toLowerCase() === String(R.email).trim().toLowerCase();
+}
+
 function ref(R, i) {
   R.refs = R.refs || [];
   while (R.refs.length <= i) R.refs.push({});
@@ -297,6 +314,14 @@ const P = {
   },
   fortes: { tipo: 'multi', max: 3, pergunta: () => 'Quais são os teus 3 pontos fortes?', ajuda: 'Usamo-los para escrever o teu perfil, no início do CV.', opcoes: () => FORTES, get: (R) => R.fortes, set: (R, v) => { R.fortes = v; } },
   portugues: { tipo: 'opcoes', pergunta: () => 'Como é o teu Português?', opcoes: () => ['Nativo', 'Fluente', 'Intermédio', 'Básico'], get: (R) => R.portugues ?? 'Nativo', set: (R, v) => { R.portugues = v; } },
+  // Nível de cada língua escolhida em "Falas outras línguas?" (uma pergunta por língua): sem isto o CV fica
+  // desigual ("Português — Nativo", "Changana" sem nada).
+  nivelLingua: {
+    tipo: 'opcoes', pergunta: (R, i) => `Como é o teu ${(R.linguas || [])[i] || 'nível nesta língua'}?`,
+    ajuda: 'Pôr o nível de cada língua deixa o CV completo e mostra às empresas com quem consegues comunicar.',
+    opcoes: () => ['Nativo', 'Fluente', 'Intermédio', 'Básico'],
+    get: (R, i) => R.nivelLinguas?.[(R.linguas || [])[i]], set: (R, v, i) => { const l = (R.linguas || [])[i]; if (l) R.nivelLinguas = { ...(R.nivelLinguas || {}), [l]: v }; },
+  },
   ingles: { tipo: 'opcoes', pergunta: () => 'E o teu Inglês?', opcoes: () => ['Não falo', 'Básico', 'Intermédio', 'Avançado', 'Fluente'], get: (R) => R.ingles, set: (R, v) => { R.ingles = v; } },
   linguas: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Falas outras línguas?', ajuda: 'Escolhe as que falas bem.', saltar: 'Nenhuma', opcoes: (R) => [...(paisDe(R) === 'AO' ? LINGUAS_AO : LINGUAS_MZ), ...LINGUAS_ESTRANGEIRAS], get: (R) => R.linguas, set: (R, v) => { R.linguas = v; } },
   carta: { tipo: 'opcoes', pergunta: () => 'Tens carta de condução?', opcoes: () => ['Não tenho', 'Ligeiros', 'Pesados', 'Motociclos'], get: (R) => R.carta, set: (R, v) => { R.carta = v; } },
@@ -325,10 +350,12 @@ const P = {
   temRef: { tipo: 'opcoes', pergunta: () => 'Queres indicar referências?', ajuda: 'Pessoas que podem falar bem do teu trabalho (ex.: um antigo chefe ou professor).',
     opcoes: () => ['Sim, quero indicar', 'Disponíveis mediante solicitação', 'Não incluir'], get: (R) => R.temRef, set: (R, v) => { R.temRef = v; } },
   refNome: { tipo: 'texto', pergunta: (R, i) => (i === 0 ? 'Nome da pessoa de referência' : 'Nome da outra pessoa de referência'), ph: 'ex.: Dr. João Machava', obrigatorio: true,
+    ajuda: 'Uma pessoa que te conhece no trabalho ou nos estudos (um antigo chefe, um professor, um colega) e que pode falar bem de ti.',
+    valida: (v, R) => (mesmoNome(v, R.nome) ? 'A referência tem de ser outra pessoa, não tu. Indica, por exemplo, um antigo chefe ou um professor.' : ''),
     get: (R, i) => ref(R, i).nome, set: (R, v, i) => { ref(R, i).nome = v; } },
   refCargo: { tipo: 'texto', pergunta: (R, i) => `Que cargo tem ${ref(R, i).nome || 'essa pessoa'} e onde trabalha?`, ph: 'ex.: Gerente, Supermercado Central', saltar: 'Saltar',
     get: (R, i) => ref(R, i).cargo, set: (R, v, i) => { ref(R, i).cargo = v; } },
-  refContacto: { tipo: 'texto', input: 'tel', pergunta: (R, i) => `Qual é o contacto de ${ref(R, i).nome || 'essa pessoa'}?`, ajuda: 'Telefone ou e-mail. Pede-lhe autorização antes de o pores no CV.', ph: (R) => `ex.: ${EXEMPLO_TEL[paisDe(R)]}`, saltar: 'Saltar',
+  refContacto: { tipo: 'texto', input: 'tel', valida: (v, R) => (contactoProprio(v, R) ? 'Este é o teu próprio contacto. Escreve o contacto da pessoa de referência.' : ''), pergunta: (R, i) => `Qual é o contacto de ${ref(R, i).nome || 'essa pessoa'}?`, ajuda: 'Telefone ou e-mail. Pede-lhe autorização antes de o pores no CV.', ph: (R) => `ex.: ${EXEMPLO_TEL[paisDe(R)]}`, saltar: 'Saltar',
     get: (R, i) => ref(R, i).contacto, set: (R, v, i) => { ref(R, i).contacto = v; } },
   refMais: { tipo: 'opcoes', pergunta: () => 'Queres acrescentar outra referência?', opcoes: () => ['Sim', 'Não'], get: (R, i) => ref(R, i).mais, set: (R, v, i) => { ref(R, i).mais = v; if (v === 'Sim') ref(R, i + 1); } },
   foto: { tipo: 'foto', pergunta: () => 'Queres pôr uma foto no CV?', ajuda: 'Uma foto de rosto, com fundo claro, fica melhor. É opcional.', saltar: 'Sem foto' },
@@ -356,7 +383,9 @@ export function sequencia(R) {
   }
   // Dados pessoais só no fim: depois de a pessoa já ter investido tempo, responde-os sem estranhar.
   // (O BI fica só no formulário completo: é um dado sensível e raramente pedido no CV.)
-  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas', 'carta', 'cursos'].forEach((id) => add(id));
+  ['competencias', 'fortes', 'portugues', 'ingles', 'linguas'].forEach((id) => add(id));
+  (R.linguas || []).forEach((_, i) => add('nivelLingua', i));
+  ['carta', 'cursos'].forEach((id) => add(id));
   if (R.temExp === 'Não') ['atividades', 'disponibilidade'].forEach((id) => add(id));
   ['nome', 'telefone', 'email', 'cidade'].forEach((id) => add(id));
   ['nascimento', 'nacionalidade', 'estadoCivil', 'temRef'].forEach((id) => add(id));
@@ -380,7 +409,7 @@ export const GRUPOS = {
   experiencia: { titulo: 'Experiência profissional', ids: ['temExp', ...IDS_EXP] },
   formacao: { titulo: 'Formação académica', ids: ['nivel', 'curso', 'escola', 'anoForm'] },
   competencias: { titulo: 'Competências', ids: ['competencias', 'fortes'] },
-  idiomas: { titulo: 'Idiomas', ids: ['portugues', 'ingles', 'linguas'] },
+  idiomas: { titulo: 'Idiomas', ids: ['portugues', 'ingles', 'linguas', 'nivelLingua'] },
 };
 
 /**
@@ -393,6 +422,7 @@ export function calcularFaltam(R) {
   if (!R.area) ids.push('area');
   if (!R.objetivo) ids.push('objetivo');
   for (const k of ['telefone', 'email', 'cidade']) if (!R[k]) ids.push(k);
+  (R.linguas || []).forEach((l, i) => { if (!R.nivelLinguas?.[l]) ids.push(`nivelLingua${i}`); });
   if (!R.nivel) ids.push('nivel', 'curso', 'escola', 'anoForm');
   else {
     if (!R.escola) ids.push('escola');
@@ -820,7 +850,8 @@ export function criarAssistente(ctx) {
     if (f.tem) {
       return `<div class="cartao-foto feito">${ic('check')}<span>A tua foto está no CV.</span>
         <label class="ligacao">Trocar<input type="file" accept="image/*" id="assist-foto" hidden></label>
-        <button class="ligacao" data-foto-tirar>Tirar</button></div>`;
+        <button class="ligacao" data-foto-tirar>Tirar</button>
+        <p class="dica-foto">A foto é a primeira coisa que a empresa vê. A melhor: de dia, com boa luz, de frente, fundo liso e roupa formal.</p></div>`;
     }
     if (f.sem) {
       return `<div class="cartao-foto feito">${ic('check')}<span>CV sem foto.</span>
@@ -831,7 +862,7 @@ export function criarAssistente(ctx) {
         <strong>Com foto, o teu CV fica assim. Queres pôr a tua?</strong>
         <ul class="foto-receios">
           <li>${ic('cadeado')}<span>A tua foto fica só neste telemóvel. Não a guardamos.</span></li>
-          <li>${ic('camara')}<span>Uma selfie serve: de frente, fundo claro, roupa formal.</span></li>
+          <li>${ic('camara')}<span>Uma selfie serve: de dia, com boa luz, de frente, fundo liso e roupa formal. Evita fotos à noite, com filtros ou de festa.</span></li>
           <li>${ic('desfazer')}<span>Podes trocá-la ou tirá-la quando quiseres.</span></li>
         </ul>
         <label class="btn btn-bloco btn-grande">${ic('camara')}Adicionar a minha foto<input type="file" accept="image/*" id="assist-foto" hidden></label>
@@ -882,7 +913,7 @@ export function criarAssistente(ctx) {
     area: 'Objetivo', genero: 'Objetivo', objetivo: 'Objetivo',
     nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
     temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', periodo: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
-    competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas',
+    competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas', nivelLingua: 'Idiomas',
     carta: 'Extras', cursos: 'Extras', atividades: 'Extras', disponibilidade: 'Extras',
     nome: 'Contactos', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
     nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',

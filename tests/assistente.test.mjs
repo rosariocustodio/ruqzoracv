@@ -225,3 +225,36 @@ test('assistente: a pergunta das atividades faz sentido para cada pessoa (estuda
   assert.ok(!opcoesAtividades({ temExp: 'Não' }).some((o) => /escolar|académic|estudantes|colegas/.test(o)));
   assert.equal(new Set(opcoesAtividades(estuda)).size, opcoesAtividades(estuda).length, 'sem opções repetidas');
 });
+
+test('línguas: cada língua escolhida tem a sua pergunta de nível, que vai para o CV', async () => {
+  const { calcularFaltam } = await import('../public/assistente.js');
+  const R = { temExp: 'Não', portugues: 'Nativo', ingles: 'Básico', linguas: ['Changana', 'Macua'] };
+  const s = sequencia(R);
+  const niveis = s.filter((p) => p.id === 'nivelLingua');
+  assert.deepEqual(niveis.map((p) => p.i), [0, 1]);
+  assert.ok(s.findIndex((p) => p.id === 'nivelLingua') > s.findIndex((p) => p.id === 'linguas'), 'logo a seguir a "Falas outras línguas?"');
+  assert.match(PERGUNTAS.nivelLingua.pergunta(R, 1), /Macua/);
+  PERGUNTAS.nivelLingua.set(R, 'Fluente', 0);
+  PERGUNTAS.nivelLingua.set(R, 'Nativo', 1);
+  const cv = compilarCV(R);
+  assert.deepEqual(cv.idiomas.map((x) => `${x.idioma}:${x.nivel}`), ['Português:Nativo', 'Inglês:Básico', 'Changana:Fluente', 'Macua:Nativo']);
+  // no modo "melhorar", só se pergunta o nível das línguas que vieram sem nível
+  const lido = { linguas: ['Changana', 'Macua'], nivelLinguas: { Changana: 'Fluente' } };
+  const ids = calcularFaltam(lido).ids;
+  assert.ok(ids.includes('nivelLingua1'));
+  assert.ok(!ids.includes('nivelLingua0'));
+});
+
+test('referências: não aceita a própria pessoa (nome ou contacto) como referência', async () => {
+  const { mesmoNome } = await import('../public/assistente.js');
+  const R = { nome: 'Rosário Custódio Paulino', telefone: '84 123 4567', email: 'eu@mail.com' };
+  assert.ok(mesmoNome('Rosario Custodio Paulino', R.nome), 'sem acentos');
+  assert.ok(mesmoNome('rosário paulino', R.nome), 'sem o nome do meio');
+  assert.ok(!mesmoNome('Dr. João Machava', R.nome));
+  assert.ok(!mesmoNome('Rosário Machava', R.nome), 'só o primeiro nome igual não conta');
+  assert.match(PERGUNTAS.refNome.valida('Rosario Custodio Paulino', R), /outra pessoa/);
+  assert.equal(PERGUNTAS.refNome.valida('Dr. João Machava', R), '');
+  assert.match(PERGUNTAS.refContacto.valida('+258 841234567', R), /próprio contacto/);
+  assert.match(PERGUNTAS.refContacto.valida('EU@mail.com', R), /próprio contacto/);
+  assert.equal(PERGUNTAS.refContacto.valida('84 999 0000', R), '');
+});

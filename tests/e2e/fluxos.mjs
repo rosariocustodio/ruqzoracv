@@ -112,9 +112,13 @@ try {
     assert.ok(await p.$('[data-escolha="Nativo"].ativa'), 'Português já vem em "Nativo"');
     await escolher('Nativo');
     await escolher('Básico');
-    await p.click('[data-saltar]'); // outras línguas
+    await p.click('[data-alternar="Changana"]'); // outras línguas
+    await p.click('[data-continuar-multi]');
+    assert.match(await p.textContent('.assist-pergunta'), /Como é o teu Changana\?/, 'o nível de cada língua é perguntado');
+    await escolher('Fluente');
     await escolher('Não tenho');
     await p.click('[data-saltar]'); // cursos
+    assert.deepEqual((await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).assist.R.nivelLinguas)), { Changana: 'Fluente' });
     // nome e contactos depois de a pessoa já ter investido
     assert.match(await p.textContent('.assist-pergunta'), /nome completo/);
     assert.match(await p.textContent('.incentivo'), /quase pronto/);

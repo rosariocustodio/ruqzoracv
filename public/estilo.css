@@ -1327,3 +1327,5 @@ body.sem-scroll { overflow: hidden; }
 /* versão da formação que não foi escolhida por paginar() (nunca se vê) */
 .cv [hidden] { display: none !important; }
 .cv-lista-linha { margin: 0 0 calc(4px * var(--escala, 1)); line-height: 1.6; }
+
+.cartao-foto.feito .dica-foto { flex-basis: 100%; margin: 4px 0 0; font-size: 13px; color: var(--suave); }
