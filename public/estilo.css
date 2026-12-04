@@ -486,8 +486,23 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .slide-desc { color: var(--suave); font-size: 12.5px; text-align: right; }
 .slide-papel { background: #eef1f5; border-radius: 12px; padding: 10px; }
 .pontos { display: flex; justify-content: center; gap: 7px; margin: 12px 0 16px; }
-.pontos i { width: 8px; height: 8px; border-radius: 50%; background: var(--linha-forte); transition: all .2s; }
-.pontos i.ativo { background: var(--marca); width: 22px; border-radius: 4px; }
+.pontos i, .pontos button { width: 8px; height: 8px; border-radius: 50%; background: var(--linha-forte); transition: all .2s; }
+.pontos button { border: 0; padding: 0; cursor: pointer; }
+.pontos i.ativo, .pontos button.ativo { background: var(--marca); width: 22px; border-radius: 4px; }
+/* setas do carrossel dos estilos (no computador não se desliza com o dedo) */
+.carrossel-caixa { position: relative; }
+.carrossel-seta {
+  position: absolute; top: 50%; left: -6px; z-index: 3; transform: translateY(-50%);
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linha-forte); background: #fff; color: var(--tinta);
+  display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(15, 23, 42, .18); padding: 0;
+}
+.carrossel-seta.dir { left: auto; right: -6px; }
+.carrossel-seta .ic { width: 22px; height: 22px; }
+.carrossel-seta:disabled { opacity: 0; pointer-events: none; }
+.carrossel-seta:hover { border-color: var(--primaria); color: var(--primaria); }
+.so-rato { display: none; }
+@media (hover: hover) and (pointer: fine) { .so-rato { display: inline; } .so-toque { display: none; } }
+@media (hover: none) { .carrossel-seta { display: none; } }
 .desbloquear-nota { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--suave); margin: 10px 0 0; }
 .desbloquear-nota .ic { width: 16px; height: 16px; margin-top: 2px; color: var(--acento); flex-shrink: 0; }
 .revelado-topo .ligacao { font-size: 13px; padding: 0; text-transform: none; letter-spacing: 0; }

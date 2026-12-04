@@ -62,10 +62,14 @@ export function tituloExtras(cv, padrao) {
   return ativ === itens.length ? 'Atividades e projetos' : 'Cursos e outras atividades';
 }
 
-function blocoExtras(cv, titulo = 'Cursos e outras atividades') {
+/** Curso "simples" (só o nome, sem escola nem detalhes): vai como lista leve, não como um título a negrito. */
+const extraSimples = (x) => !tem(x.entidade) && !tem(x.detalhes);
+
+function blocoExtras(cv, titulo = 'Formação complementar') {
   const itens = (cv.extras || []).filter((x) => tem(x.titulo));
   if (!itens.length) return '';
-  return `<h2 class="cv-h">${tituloExtras(cv, titulo)}</h2>` + itens.map((x) => `
+  return `<h2 class="cv-h">${tituloExtras(cv, titulo)}</h2>` + itens.map((x) => extraSimples(x) ? `
+    <div class="cv-q cv-item cv-extra cv-extra-simples"><ul><li>${esc(x.titulo)}${tem(x.ano) ? ` (${esc(x.ano)})` : ''}</li></ul></div>` : `
     <div class="cv-q cv-item cv-extra">
       <div class="cv-linha"><strong>${esc(x.titulo)}</strong><span class="cv-data">${esc(x.ano)}</span></div>
       ${tem(x.entidade) ? `<div class="cv-sub">${esc(x.entidade)}</div>` : ''}
@@ -83,6 +87,7 @@ function dadosPessoais(p) {
     ['Data de nascimento', p.nascimento],
     ['Nacionalidade', p.nacionalidade],
     ['Estado civil', p.estadoCivil],
+    ['Carta de condução', p.conducao],
     ['BI', p.bi],
   ].filter(([, v]) => tem(v));
 }
@@ -242,7 +247,7 @@ function modeloMinimalista(cv, cor) {
       ${forms.length ? `<h2 class="cv-h">Formação</h2>${forms.map((f) => item(periodo(f.inicio, f.fim), esc(f.curso), [f.instituicao, f.local].filter(tem).map(esc).join(' · '), tem(f.detalhes) ? `<p>${esc(f.detalhes)}</p>` : '')).join('')}` : ''}
       ${comp.length ? `<h2 class="cv-h">Competências</h2><div class="cv-q"><p>${comp.map(esc).join(' · ')}</p></div>` : ''}
       ${idi.length ? `<h2 class="cv-h">Idiomas</h2><div class="cv-q"><p>${idi.map((i) => `${esc(i.idioma)}${tem(i.nivel) ? ` (${esc(i.nivel)})` : ''}`).join(' · ')}</p></div>` : ''}
-      ${extras.length ? `<h2 class="cv-h">${tituloExtras(cv, 'Cursos e outras atividades')}</h2>${extras.map((x) => item(esc(x.ano), esc(x.titulo), esc(x.entidade), tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : '')).join('')}` : ''}
+      ${extras.length ? `<h2 class="cv-h">${tituloExtras(cv, 'Formação complementar')}</h2>${extras.map((x) => item(esc(x.ano), esc(x.titulo), esc(x.entidade), tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : '')).join('')}` : ''}
       ${(cv.referencias || []).some((r) => tem(r.nome))
         ? `<h2 class="cv-h">Referências</h2>${cv.referencias.filter((r) => tem(r.nome)).map((r) => item('', esc(r.nome), [r.cargo, r.empresa].filter(tem).map(esc).join(' · '), tem(r.contacto) ? `<div>${valorContacto(r.contacto)}</div>` : '')).join('')}`
         : blocoReferencias(cv)}
@@ -827,7 +832,22 @@ export const MODELOS = [
  */
 export const MODELOS_FIXOS = ['azul', 'atsmoderno'];
 
+/**
+ * A carta de condução não é um curso: sai de "Formação complementar" e passa para os dados pessoais
+ * ("Carta de condução: Ligeiros"). Só no desenho — o CV guardado não muda (a carta de candidatura lê-a dos extras).
+ */
+export function conducaoNosDados(cv) {
+  const ex = cv?.extras || [];
+  const i = ex.findIndex((x) => /^\s*carta de condu[cç][aã]o/i.test(x?.titulo || ''));
+  if (i < 0) return cv;
+  const resto = ex[i].titulo.replace(/^\s*carta de condu[cç][aã]o\s*[:(–-]?\s*/i, '').replace(/\)\s*$/, '').trim();
+  const valor = resto ? resto[0].toUpperCase() + resto.slice(1) : 'Sim';
+  const pessoal = cv.pessoal || {};
+  return { ...cv, pessoal: { ...pessoal, conducao: tem(pessoal.conducao) ? pessoal.conducao : valor }, extras: ex.filter((_, j) => j !== i) };
+}
+
 export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
+  cv = conducaoNosDados(cv);
   switch (modelo) {
     case 'classico': return modeloClassico(cv);
     case 'executivo': return modeloExecutivo(cv, cor);

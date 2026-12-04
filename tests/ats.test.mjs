@@ -55,3 +55,22 @@ test('carrossel: 5 estilos, o 5.º é sempre o ATS Moderno', () => {
     assert.equal(ids.filter((x) => x.startsWith('ats')).length, 1, 'só um ATS entre os 5');
   }
 });
+
+test('carta de condução vai para os dados pessoais (não é um curso) e cursos só com nome ficam em lista leve', async () => {
+  const { htmlCV, conducaoNosDados, MODELOS } = await import('../public/cv.js');
+  const cv = {
+    pessoal: { nome: 'Teste' }, perfil: '', experiencias: [], formacao: [], competencias: [], idiomas: [],
+    extras: [{ titulo: 'Carta de condução (ligeiros)' }, { titulo: 'Curso de Inglês' }, { titulo: 'Curso de Contabilidade', entidade: 'Escola X', ano: '2022' }],
+  };
+  const c = conducaoNosDados(cv);
+  assert.equal(c.pessoal.conducao, 'Ligeiros');
+  assert.deepEqual(c.extras.map((x) => x.titulo), ['Curso de Inglês', 'Curso de Contabilidade']);
+  assert.equal(cv.extras.length, 3, 'o CV guardado não muda (a carta de candidatura lê-a dali)');
+  for (const m of MODELOS) {
+    const h = htmlCV(cv, { modelo: m.id });
+    assert.match(h, /Carta de condução/, m.id);
+    assert.match(h, /Ligeiros/, m.id);
+    assert.doesNotMatch(h, /Carta de condução \(ligeiros\)/, m.id);
+    assert.doesNotMatch(h, /Cursos e outras atividades/, `${m.id}: sem atividades não se fala em "atividades"`);
+  }
+});

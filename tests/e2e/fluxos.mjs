@@ -160,7 +160,7 @@ try {
     await p.screenshot({ path: `${PASTA}/2c-escolher.png` });
     // desliza até ao Azul Executivo e escolhe-o
     await p.$eval('#carrossel', (c, i) => c.scrollTo({ left: c.querySelectorAll('.slide')[i].offsetLeft - 18 }), iModerno);
-    await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos i')[i]?.classList.contains('ativo'), iModerno);
+    await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos button')[i]?.classList.contains('ativo'), iModerno);
     await p.click('[data-escolher-estilo]');
     // O estilo escolhido em grande, com o preço e o pedido com o nome da cliente
     await p.waitForSelector('#previa-final canvas.previa-imagem');
@@ -193,7 +193,7 @@ try {
     await p.click('[data-fim="trocar"]');
     await p.waitForSelector('#carrossel [data-estilo="azul"] canvas.previa-imagem');
     await p.$eval('#carrossel', (c, i) => c.scrollTo({ left: c.querySelectorAll('.slide')[i].offsetLeft - 18 }), iModerno);
-    await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos i')[i]?.classList.contains('ativo'), iModerno);
+    await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos button')[i]?.classList.contains('ativo'), iModerno);
     await p.click('[data-escolher-estilo]');
     await p.waitForSelector('#previa-final canvas.previa-imagem');
     assert.match(await p.textContent('.revelado-topo'), /Azul Executivo/);
@@ -743,6 +743,30 @@ try {
     await c.close();
   });
 } finally {
+  await passo('computador: escolher o estilo com as setas e os pontos (sem deslizar com o dedo)', async () => {
+    const c = await navegador.newContext({ viewport: { width: 1366, height: 800 } });
+    await c.addInitScript(() => {
+      if (sessionStorage.getItem('f')) return;
+      sessionStorage.setItem('f', '1');
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify({ sessao: 'setasSetasSetasSetas1234', origem: 'criar', assist: { R: { nome: 'Ana Teste', genero: 'Feminino', area: 'vendas', objetivo: 'Vendedora', telefone: '84 000 0001', temExp: 'Não', nivel: '12.ª classe' }, pos: 999, ativo: true, fase: 'escolher' } }));
+    });
+    const pg = await c.newPage();
+    await pg.goto(BASE + '/#criar');
+    await pg.waitForSelector('#carrossel .slide');
+    assert.ok(await pg.isVisible('[data-seta-estilo="1"]'), 'seta "seguinte" visível no computador');
+    assert.match(await pg.textContent('.escolher .nota'), /Usa as setas/);
+    const ativo = () => pg.$$eval('.pontos button', (e) => e.findIndex((x) => x.classList.contains('ativo')));
+    await pg.click('[data-seta-estilo="1"]');
+    await pg.waitForFunction(() => document.querySelectorAll('.pontos button')[1]?.classList.contains('ativo'));
+    await pg.click('[data-ponto-estilo="4"]');
+    await pg.waitForFunction(() => document.querySelectorAll('.pontos button')[4]?.classList.contains('ativo'));
+    await pg.waitForFunction(() => document.querySelector('[data-seta-estilo="1"]').disabled, null, { timeout: 5000 });
+    await pg.click('[data-seta-estilo="-1"]');
+    await pg.waitForFunction(() => document.querySelectorAll('.pontos button')[3]?.classList.contains('ativo'));
+    assert.equal(await ativo(), 3);
+    await c.close();
+  });
+
   await navegador.close();
   servidor.kill();
 }

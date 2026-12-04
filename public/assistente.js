@@ -750,13 +750,19 @@ export function criarAssistente(ctx) {
   }
 
   // 3) Escolher o estilo: um de cada vez, em grande, a deslizar com o dedo; o recomendado primeiro.
+  const SETA_ESQ = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  const SETA_DIR = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
   function htmlEscolher(ids) {
     const nomes = Object.fromEntries(MODELOS.map((m) => [m.id, m]));
     return `
       <div class="assist-fim escolher">
         <p class="sobretitulo">Último passo</p>
         <h2>Escolhe o estilo do teu CV</h2>
-        <p class="nota" style="margin:4px 0 0">Desliza para o lado para veres o teu CV nos ${ids.length} estilos.</p>
+        <p class="nota" style="margin:4px 0 0"><span class="so-toque">Desliza para o lado</span><span class="so-rato">Usa as setas</span> para veres o teu CV nos ${ids.length} estilos.</p>
+        <div class="carrossel-caixa">
+        <button type="button" class="carrossel-seta" data-seta-estilo="-1" aria-label="Estilo anterior" disabled>${SETA_ESQ}</button>
+        <button type="button" class="carrossel-seta dir" data-seta-estilo="1" aria-label="Estilo seguinte">${SETA_DIR}</button>
         <div class="carrossel" id="carrossel">
           ${ids.map((id, i) => `
             <div class="slide" data-slide="${i}">
@@ -764,7 +770,8 @@ export function criarAssistente(ctx) {
               <div class="slide-papel"><div class="previa" data-estilo="${id}"></div></div>
             </div>`).join('')}
         </div>
-        <div class="pontos" aria-hidden="true">${ids.map((_, i) => `<i class="${i === 0 ? 'ativo' : ''}"></i>`).join('')}</div>
+        </div>
+        <div class="pontos">${ids.map((_, i) => `<button type="button" data-ponto-estilo="${i}" aria-label="Estilo ${i + 1}" class="${i === 0 ? 'ativo' : ''}"></button>`).join('')}</div>
         <button class="btn btn-grande btn-bloco" data-escolher-estilo>Escolher este estilo${ic('seta')}</button>
       </div>`;
   }
@@ -784,9 +791,25 @@ export function criarAssistente(ctx) {
       slides.forEach((sl, i) => { if (Math.abs(sl.offsetLeft + sl.offsetWidth / 2 - centro) < Math.abs(slides[melhor].offsetLeft + slides[melhor].offsetWidth / 2 - centro)) melhor = i; });
       if (melhor !== indiceSlide) {
         indiceSlide = melhor;
-        caixa.querySelectorAll('.pontos i').forEach((p, i) => p.classList.toggle('ativo', i === melhor));
+        caixa.querySelectorAll('.pontos button').forEach((p, i) => p.classList.toggle('ativo', i === melhor));
       }
+      atualizarSetas();
     }, { passive: true });
+    // No computador não há dedo para deslizar: setas dos lados e pontos clicáveis.
+    const irPara = (i) => {
+      const slides = [...c.querySelectorAll('.slide')];
+      const alvo = slides[Math.max(0, Math.min(slides.length - 1, i))];
+      if (alvo) c.scrollTo({ left: alvo.offsetLeft - (c.clientWidth - alvo.offsetWidth) / 2, behavior: 'smooth' });
+    };
+    const atualizarSetas = () => {
+      const n = c.querySelectorAll('.slide').length;
+      const [ant, seg] = caixa.querySelectorAll('[data-seta-estilo]');
+      if (ant) ant.disabled = c.scrollLeft < 8;
+      if (seg) seg.disabled = c.scrollLeft + c.clientWidth > c.scrollWidth - 8 || indiceSlide >= n - 1;
+    };
+    caixa.querySelectorAll('[data-seta-estilo]').forEach((b) => b.addEventListener('click', () => irPara(indiceSlide + Number(b.dataset.setaEstilo))));
+    caixa.querySelectorAll('[data-ponto-estilo]').forEach((b) => b.addEventListener('click', () => irPara(Number(b.dataset.pontoEstilo))));
+    atualizarSetas();
   }
 
   // A foto é pedida DEPOIS de a pessoa ver o CV bonito (com a silhueta "A tua foto aqui"),
