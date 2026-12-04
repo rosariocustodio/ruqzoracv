@@ -273,3 +273,26 @@ test('config: a IA fica escondida salvo IA_ATIVA=1 (e com chave do Gemini)', asy
     if (antes.chave === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = antes.chave;
   }
 });
+
+test('modo de teste: desbloqueia sem pagamento só enquanto está ligado (MODO_TESTE)', async () => {
+  const antes = process.env.MODO_TESTE;
+  const sessao = 'sessaoDeTesteGratis1234';
+  try {
+    process.env.MODO_TESTE = '1';
+    assert.equal((await lerResposta(await config(new Request('http://local/api/config')))).teste, true);
+    const r = await lerResposta(await verificar(post('/api/verificar', { sessao, plano: 'carta', teste: true })));
+    assert.equal(r.pago, true);
+    assert.equal(r.plano, 'carta');
+    assert.equal(lerToken(r.token).plano, 'carta');
+    // sem o pedido de teste, continua a exigir pagamento verdadeiro
+    const sem = await lerResposta(await verificar(post('/api/verificar', { sessao, telefone: '840000999', plano: 'cv2' })));
+    assert.equal(sem.pago, false);
+
+    process.env.MODO_TESTE = '0';
+    assert.equal((await lerResposta(await config(new Request('http://local/api/config')))).teste, false);
+    const res = await verificar(post('/api/verificar', { sessao, plano: 'carta', teste: true }));
+    assert.equal(res.status, 403);
+  } finally {
+    if (antes === undefined) delete process.env.MODO_TESTE; else process.env.MODO_TESTE = antes;
+  }
+});

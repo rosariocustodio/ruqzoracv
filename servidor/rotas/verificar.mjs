@@ -1,7 +1,7 @@
 // POST /api/verificar { sessao, telefone, plano }
 // "Este número já pagou?" Se sim, reclama o pagamento para esta sessão
 // (uma única vez) e devolve um token assinado.
-import { PLANOS, cobre } from '../planos.mjs';
+import { PLANOS, cobre, modoTeste } from '../planos.mjs';
 import { normalizarTelefone } from '../telefone.mjs';
 import { sessaoValida, criarToken } from '../seguranca.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
@@ -12,9 +12,14 @@ const JANELA_MS = 6 * 60 * 60 * 1000; // pagamentos das últimas 6 horas
 export default async (req) => {
   try {
     exigirPOST(req);
-    const { sessao, telefone, plano } = await lerJSON(req, 2048);
+    const { sessao, telefone, plano, teste } = await lerJSON(req, 2048);
     if (!sessaoValida(sessao)) throw new ErroHttp(400, 'Sessão inválida. Recarrega a página.', 'sessao');
     if (!PLANOS[plano]) throw new ErroHttp(400, 'Plano inválido.', 'plano');
+    // Modo de teste: desbloqueia sem pagamento (só enquanto modoTeste() estiver ligado).
+    if (teste) {
+      if (!modoTeste()) throw new ErroHttp(403, 'O modo de teste está desligado.', 'teste');
+      return sucesso(sessao, { plano, pedido: `teste-${sessao}` });
+    }
     const tel = normalizarTelefone(telefone);
     if (!tel) throw new ErroHttp(400, 'Número de telefone inválido.', 'telefone');
 

@@ -53,6 +53,10 @@ PEDIDO DO DONO: terminar SEMPRE cada resposta com 2 palavras a dizer se foi publ
 ## Plano de trabalho
 Ver `PLANO.md` (partes combinadas com o dono, feitas uma a uma; marcar [x] quando concluídas).
 
+## MODO DE TESTE (grátis) — LIGADO agora, pedido do dono para testar antes do lançamento
+- `TESTE_GRATIS = true` em `servidor/planos.mjs` (`modoTeste()`; a variável `MODO_TESTE=0/1` na Vercel sobrepõe-se). Ligado: `/api/config` devolve `teste:true`, o ecrã `#pagar` esconde o número e "Já paguei" e mostra "Desbloquear grátis (modo de teste)" → `/api/verificar {teste:true}` dá token sem pagamento (`pedido: teste-<sessao>`). Desligado → 403.
+- ANTES DE VENDER: pôr `TESTE_GRATIS = false` (ou `MODO_TESTE=0` na Vercel). `servidor-local.mjs` usa `MODO_TESTE=0` por defeito (os e2e pagam pelo webhook).
+
 ## Regras do produto (não quebrar)
 - Planos À VENDA (decisão do dono): "CV Profissional" 199 MT (`cv2`, 1 ou 2 páginas conforme o CV precisar — `paginar()` decide) e "CV + Carta de candidatura" 249 MT (`carta`, "Recomendado", "só mais 50 MT"). `cv1` (149 MT) tem `venda:false`: não aparece, só existe para pagamentos antigos. Iguais aos produtos na EscalePay; definidos em `servidor/planos.mjs` (`/api/config` só devolve `venda`). Plano superior serve para inferior.
 - Ecrã de pagamento (`#pagar`, modelo dos grandes construtores de CV): miniatura do CV da pessoa (imagem com marca de água) + "Nome, o teu CV está pronto", 2 cartões de plano, "Feito à mão por um especialista" (WhatsApp, preço combinado), M-Pesa/e-Mola, garantias, 2 avaliações reais clonadas de `#avaliacoes` (sem alterar), "Pede-nos um lembrete no WhatsApp" (abre o WhatsApp do dono, nada guardado no servidor). NUNCA: testes de 1 $ com cobrança automática, contagens decrescentes falsas, preços riscados inventados.

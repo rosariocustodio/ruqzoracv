@@ -1305,7 +1305,17 @@ function desenharPagar() {
   const tel = $('#telefone-pagamento');
   if (document.activeElement !== tel) tel.value = E.telefone || (normalizarTelefone(E.cv.pessoal.telefone) ? E.cv.pessoal.telefone : '');
   const botao = $('#btn-pagar');
-  if (info.checkout) {
+  // Modo de teste (o dono a experimentar antes do lançamento): sem número, sem pagamento.
+  const teste = Boolean(CONFIG.teste);
+  ['#telefone-pagamento', 'label[for="telefone-pagamento"]', '#telefone-pagamento + .dica'].forEach((s) => { const el = $(s); if (el) el.hidden = teste; });
+  if (teste) {
+    botao.removeAttribute('href');
+    botao.removeAttribute('aria-disabled');
+    botao.style.pointerEvents = '';
+    botao.style.opacity = '';
+    botao.innerHTML = `${ic('cadeado')}Desbloquear grátis (modo de teste)`;
+    if (!pago()) $('#estado-pagamento').innerHTML = aviso('info', 'Modo de teste ligado: não se cobra nada. Carrega no botão para ver o CV final e descarregar o PDF.');
+  } else if (info.checkout) {
     const url = new URL(info.checkout);
     url.searchParams.set('utm_content', E.sessao);
     botao.href = url.toString();
@@ -1320,7 +1330,7 @@ function desenharPagar() {
     botao.textContent = 'Pagamentos indisponíveis de momento';
   }
   $('#btn-pagar').hidden = pago();
-  $('#btn-ja-paguei').hidden = pago();
+  $('#btn-ja-paguei').hidden = pago() || teste;
   if (E.aguardar && !pago()) mostrarEstadoPagamento('espera');
 }
 
@@ -1350,6 +1360,11 @@ function telefoneDoFormulario() {
 
 function aoClicarPagar(ev) {
   registarEvento('clicou_pagar');
+  if (CONFIG.teste) {
+    ev.preventDefault();
+    desbloquearTeste();
+    return;
+  }
   const info = planoInfo(E.plano);
   if (!info.checkout || !telefoneDoFormulario()) {
     ev.preventDefault();
@@ -1403,6 +1418,28 @@ async function verificarPagamento(manual) {
     }
   } catch (e) {
     if (manual) mostrarEstadoPagamento('erro', e.message);
+  } finally {
+    aVerificar = false;
+  }
+}
+
+/** Modo de teste: o servidor dá o acesso sem pagamento (só enquanto o modo de teste estiver ligado). */
+async function desbloquearTeste() {
+  if (aVerificar || pago()) return;
+  aVerificar = true;
+  try {
+    const r = await postar('/api/verificar', { sessao: E.sessao, plano: E.plano, teste: true });
+    if (!r.pago) throw new Error('Não foi possível desbloquear.');
+    E.token = r.token;
+    E.planoPago = r.plano;
+    E.plano = r.plano;
+    E.aguardar = null;
+    guardar();
+    mostrarEstadoPagamento('');
+    toast('Desbloqueado (modo de teste, sem pagamento).', 'ok');
+    await depoisDoPagamento();
+  } catch (e) {
+    mostrarEstadoPagamento('erro', e.message);
   } finally {
     aVerificar = false;
   }
@@ -1799,7 +1836,7 @@ async function carregarConfig() {
     const r = await fetch('/api/config');
     if (r.ok) {
       const c = await r.json();
-      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '', ia: c.ia === true };
+      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '', ia: c.ia === true, teste: c.teste === true };
       aplicarModoIA();
       // Cidades, línguas e exemplos de telefone do país do cliente (pelo IP)
       definirPais(c.pais);

@@ -1,6 +1,6 @@
 // GET /api/config → preços, links de checkout, WhatsApp e país do visitante (sem segredos).
 // O país vem do IP, dado pela Vercel no cabeçalho x-vercel-ip-country (não guardamos o IP).
-import { PLANOS, linkCheckout } from '../planos.mjs';
+import { PLANOS, linkCheckout, modoTeste } from '../planos.mjs';
 import { json } from '../http.mjs';
 
 export default async (req) => {
@@ -18,5 +18,5 @@ export default async (req) => {
   // "private": a resposta muda conforme o país, por isso não pode ficar guardada para todos.
   // IA escondida por defeito: só aparece com IA_ATIVA=1 e a chave configurada (o código da IA continua lá).
   const ia = process.env.IA_ATIVA === '1' && Boolean(String(process.env.GEMINI_API_KEY || '').trim());
-  return json(200, { planos, whatsapp, moeda: 'MT', pais, ia }, { 'cache-control': 'private, max-age=60', vary: 'x-vercel-ip-country' });
+  return json(200, { planos, whatsapp, moeda: 'MT', pais, ia, teste: modoTeste() }, { 'cache-control': 'private, max-age=60', vary: 'x-vercel-ip-country' });
 };
