@@ -74,7 +74,17 @@ const paisDe = (R) => (R?.pais === 'AO' || R?.pais === 'MZ' ? R.pais : PAIS);
 const EXEMPLO_TEL = { MZ: '84 123 4567', AO: '923 456 789' };
 const CURSOS = ['Curso de Informática na Óptica do Utilizador', 'Curso de Excel', 'Curso de Inglês', 'Curso de Primeiros Socorros', 'Curso de Contabilidade', 'Curso de Atendimento ao Cliente', 'Curso de Empreendedorismo'];
 // Para quem ainda não trabalhou: atividades reais que mostram responsabilidade (a pessoa só escolhe o que fez).
-const ATIVIDADES = ['Voluntariado em ações comunitárias', 'Projetos e trabalhos escolares', 'Associação de estudantes', 'Grupo de jovens ou coro da igreja', 'Desporto de equipa', 'Apoio no negócio da família', 'Explicações a colegas'];
+// A pergunta e as opções dependem do que já respondeu: se ainda estuda e que nível de estudos tem.
+const ATIVIDADES_GERAIS = ['Voluntariado em ações comunitárias', 'Apoio no negócio da família', 'Grupo de jovens ou coro da igreja', 'Desporto de equipa'];
+const ATIVIDADES_ESCOLA = ['Projetos escolares', 'Associação de estudantes', 'Explicações a colegas'];
+const ATIVIDADES_SUPERIOR = ['Projetos académicos', 'Associação de estudantes', 'Explicações a colegas'];
+const NIVEIS_SUPERIORES = ['Bacharelato', 'Licenciatura', 'Mestrado', 'Doutoramento'];
+const aEstudar = (R) => R.anoForm === 'Ainda estou a estudar';
+/** Opções de atividades: quem estuda vê primeiro as dos estudos; o ensino superior vê "Projetos académicos". */
+export function opcoesAtividades(R) {
+  const estudos = NIVEIS_SUPERIORES.includes(R.nivel) ? ATIVIDADES_SUPERIOR : R.nivel ? ATIVIDADES_ESCOLA : [];
+  return aEstudar(R) ? [...estudos, ...ATIVIDADES_GERAIS] : [...ATIVIDADES_GERAIS, ...estudos];
+}
 const DISPONIBILIDADE = ['Imediata', 'Trabalhar por turnos', 'Trabalhar aos fins de semana', 'Fazer deslocações'];
 const SUGESTOES_CURSO = ['Gestão', 'Contabilidade', 'Informática', 'Administração Pública', 'Direito', 'Economia', 'Enfermagem', 'Engenharia Civil', 'Electricidade', 'Mecânica', 'Recursos Humanos', 'Ensino Básico'];
 
@@ -241,7 +251,7 @@ const P = {
   },
   escola: { tipo: 'texto', pergunta: () => 'Em que escola ou instituição estudaste?', ph: 'ex.: Escola Secundária da Polana', saltar: 'Saltar', get: (R) => R.escola, set: (R, v) => { R.escola = v; } },
   anoForm: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano terminaste?', opcoes: () => ['Ainda estou a estudar', ...anos()], saltar: 'Saltar', get: (R) => R.anoForm, set: (R, v) => { R.anoForm = v; } },
-  temExp: { tipo: 'opcoes', pergunta: () => 'Já trabalhaste antes?', ajuda: 'Contam também estágios, biscates, voluntariado e negócio próprio. Se nunca trabalhaste, não faz mal: damos destaque à tua formação.', opcoes: () => ['Sim', 'Não'], get: (R) => R.temExp, set: (R, v) => { R.temExp = v; } },
+  temExp: { tipo: 'opcoes', pergunta: () => 'Já trabalhaste antes?', ajuda: 'Contam também estágios, biscates e negócio próprio. Se nunca trabalhaste, não faz mal: damos destaque à tua formação e às tuas atividades.', opcoes: () => ['Sim', 'Não'], get: (R) => R.temExp, set: (R, v) => { R.temExp = v; } },
   cargo: {
     tipo: 'opcoes', outro: true,
     pergunta: (R, i) => (i === 0 ? 'Qual foi o teu trabalho mais recente?' : 'Qual foi o trabalho antes desse?'),
@@ -292,9 +302,10 @@ const P = {
   carta: { tipo: 'opcoes', pergunta: () => 'Tens carta de condução?', opcoes: () => ['Não tenho', 'Ligeiros', 'Pesados', 'Motociclos'], get: (R) => R.carta, set: (R, v) => { R.carta = v; } },
   cursos: { tipo: 'multi', outro: true, max: 6, pergunta: () => 'Fizeste algum curso ou formação extra?', ajuda: 'Só os que fizeste mesmo.', saltar: 'Nenhum', opcoes: () => CURSOS, get: (R) => R.cursos, set: (R, v) => { R.cursos = v; } },
   // --- só para quem ainda não trabalhou: conteúdo verdadeiro que fortalece o CV
-  atividades: { tipo: 'multi', outro: true, max: 4, pergunta: () => 'Participaste em alguma atividade fora das aulas?',
-    ajuda: 'Mesmo sem experiência de trabalho, isto mostra às empresas que és uma pessoa ativa e responsável. Escolhe só o que fizeste mesmo.',
-    saltar: 'Nenhuma', opcoes: () => ATIVIDADES, get: (R) => R.atividades, set: (R, v) => { R.atividades = v; } },
+  atividades: { tipo: 'multi', outro: true, max: 4,
+    pergunta: (R) => (aEstudar(R) ? 'Além dos estudos, participas em alguma destas atividades?' : 'Já participaste em alguma destas atividades?'),
+    ajuda: (R) => `Mesmo sem ${aEstudar(R) ? 'experiência de trabalho' : 'emprego formal'}, atividades como estas mostram às empresas responsabilidade e iniciativa. Escolhe só o que ${aEstudar(R) ? 'fazes ou já fizeste' : 'fizeste'}.`,
+    saltar: 'Nenhuma', opcoes: (R) => opcoesAtividades(R), get: (R) => R.atividades, set: (R, v) => { R.atividades = v; } },
   disponibilidade: { tipo: 'multi', max: 4, pergunta: () => 'Que disponibilidade tens para trabalhar?',
     ajuda: 'As empresas querem saber quando e como podes trabalhar. Fica escrito no teu perfil, no início do CV.',
     saltar: 'Prefiro não pôr', opcoes: () => DISPONIBILIDADE, get: (R) => R.disponibilidade, set: (R, v) => { R.disponibilidade = v; } },
@@ -950,7 +961,7 @@ export function criarAssistente(ctx) {
       ${topo}
       ${doCV ? `<div class="do-cv">${ic('ficheiro')}<div><small>Encontrado no teu CV</small><strong>${esc(resumoValor(def, valorAtual))}</strong></div></div>` : ''}
       <h2 class="assist-pergunta">${esc(def.pergunta(R, passo.i))}</h2>
-      ${def.ajuda ? `<p class="assist-ajuda">${esc(def.ajuda)}</p>` : ''}
+      ${def.ajuda ? `<p class="assist-ajuda">${esc(typeof def.ajuda === 'function' ? def.ajuda(R, passo.i) : def.ajuda)}</p>` : ''}
       ${doCV ? `<button class="btn btn-grande btn-bloco btn-confirmar" data-confirmar>${ic('check')}Está certo</button>` : ''}
       ${corpo}
       <div class="assist-nav">

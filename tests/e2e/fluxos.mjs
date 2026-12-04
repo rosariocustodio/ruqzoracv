@@ -354,8 +354,10 @@ try {
     await pg.click('[data-saltar]'); // outras línguas
     await escolher('Não tenho');
     await pg.click('[data-saltar]'); // cursos
-    assert.match(await pergunta(), /atividade fora das aulas/);
-    assert.match(await pg.textContent('.assist-ajuda'), /só o que fizeste mesmo/);
+    // terminou em 2023 (não está a estudar): a pergunta não fala de aulas
+    assert.match(await pergunta(), /Já participaste em alguma destas atividades\?/);
+    assert.match(await pg.textContent('.assist-ajuda'), /sem emprego formal.*Escolhe só o que fizeste\./);
+    assert.ok(await pg.$('[data-alternar="Projetos escolares"]'), 'opções dos estudos (12.ª classe)');
     await pg.click('[data-alternar="Voluntariado em ações comunitárias"]');
     await pg.fill('#assist-texto', 'Monitor de campo de férias');
     await pg.click('[data-adicionar]');

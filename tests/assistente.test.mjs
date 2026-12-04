@@ -203,3 +203,25 @@ test('assistente: quem nunca trabalhou responde a atividades e disponibilidade (
   assert.match(t, /Curso de Excel/);
   assert.doesNotMatch(t, /Voluntariado|Desporto/);
 });
+
+test('assistente: a pergunta das atividades faz sentido para cada pessoa (estuda ou já terminou, nível de estudos)', async () => {
+  const { opcoesAtividades } = await import('../public/assistente.js');
+  const P = PERGUNTAS.atividades;
+  const estuda = { nivel: '12.ª classe', anoForm: 'Ainda estou a estudar', temExp: 'Não' };
+  const terminou = { nivel: '12.ª classe', anoForm: '2015', temExp: 'Não' };
+  const licenciado = { nivel: 'Licenciatura', anoForm: '2020', temExp: 'Não' };
+  assert.equal(P.pergunta(estuda), 'Além dos estudos, participas em alguma destas atividades?');
+  assert.equal(P.pergunta(terminou), 'Já participaste em alguma destas atividades?');
+  assert.match(P.ajuda(estuda), /sem experiência de trabalho.*fazes ou já fizeste\./);
+  assert.match(P.ajuda(terminou), /sem emprego formal.*Escolhe só o que fizeste\./);
+  // ninguém lê "aulas" se já terminou os estudos
+  for (const R of [terminou, licenciado]) assert.doesNotMatch(P.pergunta(R) + P.ajuda(R), /aulas/i);
+  // quem estuda vê primeiro as atividades dos estudos; quem terminou, as gerais
+  assert.equal(opcoesAtividades(estuda)[0], 'Projetos escolares');
+  assert.equal(opcoesAtividades(terminou)[0], 'Voluntariado em ações comunitárias');
+  // ensino superior: "Projetos académicos", nunca "escolares"
+  assert.ok(opcoesAtividades(licenciado).includes('Projetos académicos') && !opcoesAtividades(licenciado).includes('Projetos escolares'));
+  // sem formação indicada: só as gerais
+  assert.ok(!opcoesAtividades({ temExp: 'Não' }).some((o) => /escolar|académic|estudantes|colegas/.test(o)));
+  assert.equal(new Set(opcoesAtividades(estuda)).size, opcoesAtividades(estuda).length, 'sem opções repetidas');
+});
