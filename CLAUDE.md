@@ -4,6 +4,7 @@ Marca visível ao cliente: **CVCerto** (antes "Curriculum Certo", a página do d
 
 Site para criar/melhorar CVs com IA, vendido em Moçambique (depois Angola). O dono não é programador:
 explicar decisões em português simples (norma europeia/Moçambique, nunca português do Brasil).
+PEDIDO DO DONO: terminar SEMPRE cada resposta com 2 palavras a dizer se foi publicado ou não ("Já publicado." / "Não publicado.").
 
 **Prioridade:** a v1 que funciona e recebe pagamentos. Ideias novas vão para `MELHORIAS.md` e só são implementadas quando o dono pedir.
 
