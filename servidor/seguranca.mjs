@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { ErroHttp } from './http.mjs';
 
 // ---------- comparações seguras ----------
 export function iguaisSeguro(a, b) {
@@ -35,7 +36,8 @@ const VALIDADE_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
 function segredoApp() {
   const s = process.env.APP_SECRET || '';
-  if (s.length < 16) throw new Error('APP_SECRET em falta ou demasiado curto (mínimo 16 caracteres).');
+  // Erro claro (e não o genérico "Ocorreu um erro no servidor"): o dono vê logo o que falta configurar.
+  if (s.length < 16) throw new ErroHttp(500, 'O site ainda não está totalmente configurado: falta a variável APP_SECRET na Vercel (mínimo 16 caracteres). Fala connosco pelo WhatsApp.', 'config');
   return s;
 }
 

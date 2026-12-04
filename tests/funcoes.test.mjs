@@ -296,3 +296,20 @@ test('modo de teste: desbloqueia sem pagamento só enquanto está ligado (MODO_T
     if (antes === undefined) delete process.env.MODO_TESTE; else process.env.MODO_TESTE = antes;
   }
 });
+
+test('sem APP_SECRET: desbloquear e descarregar dão um erro claro (falta configurar), não o erro genérico', async () => {
+  const antes = process.env.APP_SECRET;
+  const antesTeste = process.env.MODO_TESTE;
+  try {
+    process.env.MODO_TESTE = '1';
+    delete process.env.APP_SECRET;
+    const r = await verificar(post('/api/verificar', { sessao: 'sessaoSemSegredo123456', plano: 'cv2', teste: true }));
+    assert.equal(r.status, 500);
+    const d = await lerResposta(r);
+    assert.equal(d.codigo, 'config');
+    assert.match(d.erro, /APP_SECRET/);
+  } finally {
+    process.env.APP_SECRET = antes;
+    if (antesTeste === undefined) delete process.env.MODO_TESTE; else process.env.MODO_TESTE = antesTeste;
+  }
+});
