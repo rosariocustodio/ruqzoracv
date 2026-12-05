@@ -771,6 +771,57 @@ try {
     await c.close();
   });
 
+  await passo('e-Mola: o dono gera um código na página de administração e o cliente desbloqueia o CV com ele', async () => {
+    // 1) o dono entra e gera o código
+    const ca = await navegador.newContext({ viewport: { width: 420, height: 900 } });
+    const adm = await ca.newPage();
+    adm.on('dialog', (d) => d.accept());
+    await adm.goto(BASE + '/admin.html');
+    await adm.fill('#senha', 'errada-123');
+    await adm.click('#btn-entrar');
+    await adm.waitForSelector('#erro-entrar >> text=Senha errada');
+    await adm.fill('#senha', 'senha-local-123');
+    await adm.click('#btn-entrar');
+    await adm.waitForSelector('#planos button >> text=CV Profissional');
+    await adm.click('#planos button >> text=CV Profissional');
+    await adm.waitForSelector('#resultado:not([hidden])');
+    const cod = (await adm.textContent('#codigo')).trim();
+    assert.match(cod, /^CV-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+    await adm.screenshot({ path: `${PASTA}/admin.png`, fullPage: true });
+    // 2) o cliente, no ecrã de pagamento, vê como pagar por e-Mola e escreve o código
+    const c = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });
+    await c.addInitScript(() => {
+      if (sessionStorage.getItem('f')) return;
+      sessionStorage.setItem('f', '1');
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify({ sessao: 'sessaoEmolaEmolaEmola1234', origem: 'criar', plano: 'cv2', passo: 7,
+        cv: { pessoal: { nome: 'Joana Teste', titulo: 'Recepcionista' }, perfil: 'Tenho experiência em atendimento.', experiencias: [], formacao: [{ curso: '12.ª classe', instituicao: 'Escola Y', fim: '2018' }], competencias: ['Atendimento'], idiomas: [], extras: [] } }));
+    });
+    const pg = await c.newPage();
+    await pg.goto(BASE + '/#pagar');
+    await pg.waitForSelector('#emola:not([hidden])');
+    assert.match(await pg.textContent('#emola'), /199 MT/);
+    assert.match(await pg.textContent('#emola'), /87 176 8651/);
+    assert.match(await pg.getAttribute('#emola-wa', 'href'), /wa\.me\/258840000000/);
+    assert.match(await pg.textContent('#plano-mao'), /dúvida/, 'o "feito à mão" já não aparece no ecrã de pagamento');
+    await pg.fill('#codigo-desbloqueio', 'CV-AAAA-BBBB');
+    await pg.click('#btn-codigo');
+    await pg.waitForSelector('#estado-pagamento >> text=Código não encontrado');
+    await pg.fill('#codigo-desbloqueio', cod.toLowerCase());
+    await pg.click('#btn-codigo');
+    await pg.waitForSelector('#faixa-pago', { timeout: 20000 });
+    await pg.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
+    const [download] = await Promise.all([pg.waitForEvent('download'), pg.click('#faixa-pago >> text=Descarregar PDF')]);
+    await download.saveAs(`${PASTA}/cv-emola.pdf`);
+    assert.equal(contarPaginasPDF(await readFile(`${PASTA}/cv-emola.pdf`)), 1);
+    // 3) o código não serve para outro CV, e o dono vê-o como usado
+    const r = await fetch(`${BASE}/api/codigo`, { method: 'POST', body: JSON.stringify({ acao: 'usar', codigo: cod, sessao: 'outraSessaoEmola12345678' }) });
+    assert.equal(r.status, 409);
+    await adm.click('#btn-atualizar');
+    await adm.waitForSelector('#lista >> text=usado');
+    await ca.close();
+    await c.close();
+  });
+
   await navegador.close();
   servidor.kill();
 }

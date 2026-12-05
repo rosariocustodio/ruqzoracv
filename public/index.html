@@ -157,7 +157,7 @@
           <details><summary>Nunca trabalhei. Posso fazer o meu CV?</summary><p>Sim. Se ainda não tens experiência, o CV destaca a tua formação, os cursos, as línguas e as tuas qualidades. Estágios, voluntariado e biscates também contam.</p></details>
           <details><summary>Quanto tempo demora?</summary><p>Normalmente menos de 10 minutos: respondes às perguntas, escolhes o estilo e descarregas logo o PDF.</p></details>
           <details><summary>E a carta de candidatura?</summary><p>Depois de escolheres o estilo do CV, podes pedir também a carta: respondes a algumas perguntas sobre a vaga (empresa, onde viste o anúncio, os teus pontos fortes) e vês a carta pronta antes de pagar. Serve para anúncios, primeiro emprego, candidaturas espontâneas e estágios.</p></details>
-          <details><summary>Como pago?</summary><p>Só no fim, depois de veres o teu CV pronto. Em Moçambique, por M-Pesa (o e-Mola chega em breve), na página de pagamento segura da EscalePay. Antes de pagar, indicas o número com que vais pagar: é assim que o site reconhece o teu pagamento, normalmente em poucos segundos.</p></details>
+          <details><summary>Como pago?</summary><p>Só no fim, depois de veres o teu CV pronto. Em Moçambique, por M-Pesa, na página de pagamento segura da EscalePay, ou por e-Mola: mandas o comprovativo pelo WhatsApp e recebes um código para desbloquear o CV. Antes de pagar, indicas o número com que vais pagar: é assim que o site reconhece o teu pagamento, normalmente em poucos segundos.</p></details>
           <details><summary>Como recebo o CV?</summary><p>Logo a seguir ao pagamento, revês o teu CV e carregas em “Descarregar PDF”. O ficheiro fica no teu telemóvel, pronto a enviar por e-mail ou WhatsApp.</p></details>
           <details><summary>E se eu não gostar?</summary><p>Antes de descarregar podes editar tudo. Se mesmo assim não gostares, fala connosco pelo WhatsApp e ajustamos sem custo.</p></details>
           <details><summary>Os meus dados ficam guardados?</summary><p>O teu CV fica guardado só no teu telemóvel (no navegador). Não guardamos o teu CV nos nossos servidores.<span data-so-ia hidden> Quando usas a IA, o texto é enviado ao serviço de IA da Google só para ser processado.</span> Do pagamento guardamos apenas o número de telefone, o plano e a referência.</p></details>
@@ -259,13 +259,13 @@
           </div>
           <div class="planos-escolha" id="planos-escolha"></div>
           <a class="plano-mao" id="plano-mao" hidden target="_blank" rel="noopener">
-            <span><strong>Feito à mão por um especialista</strong><small>Uma pessoa da nossa equipa faz o teu CV. Preço combinado pelo WhatsApp.</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span><strong>Tens alguma dúvida sobre o teu CV?</strong><small>Fala connosco no WhatsApp. A mensagem já leva o resumo do teu CV.</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <div id="aviso-paginas"></div>
         </div>
         <div class="cartao pagamento">
-          <div class="pagamento-cabeca"><h2>Pagar com segurança</h2><div class="metodos"><span class="metodo mpesa">M-Pesa</span></div></div>
-          <label class="campo" for="telefone-pagamento">Número com que vais pagar</label>
+          <div class="pagamento-cabeca"><h2>Pagar com segurança</h2><div class="metodos"><span class="metodo mpesa">M-Pesa</span><span class="metodo emola" id="selo-emola" hidden>e-Mola</span></div></div>
+          <label class="campo" for="telefone-pagamento">Número M-Pesa com que vais pagar</label>
           <input type="tel" id="telefone-pagamento" inputmode="tel" autocomplete="tel" placeholder="84 123 4567">
           <p class="dica">Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.</p>
           <div class="navegacao" style="flex-direction:column">
@@ -273,6 +273,18 @@
             <button class="btn btn-sec" id="btn-ja-paguei">Já paguei, verificar</button>
           </div>
           <div id="estado-pagamento"></div>
+          <div class="emola" id="emola" hidden>
+            <div class="emola-ou"><span>ou paga por e-Mola</span></div>
+            <ol class="emola-passos">
+              <li>Envia <strong id="emola-valor"></strong> por e-Mola para <strong id="emola-numero"></strong> (<span id="emola-nome"></span>).</li>
+              <li>Manda-nos o comprovativo pelo WhatsApp. <a class="btn btn-sec btn-peq" id="emola-wa" target="_blank" rel="noopener">Enviar comprovativo</a></li>
+              <li>Recebes um código de desbloqueio. Escreve-o aqui:</li>
+            </ol>
+            <div class="codigo-linha">
+              <input id="codigo-desbloqueio" placeholder="CV-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de desbloqueio">
+              <button class="btn" id="btn-codigo">Desbloquear</button>
+            </div>
+          </div>
           <ul class="garantias">
             <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Pagas uma vez, sem mensalidades</span></li>
             <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Podes voltar a editar e a descarregar durante 30 dias</span></li>

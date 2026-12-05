@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>CVCerto — Administração</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f1f5f9; color: #0f172a; }
+    main { max-width: 520px; margin: 0 auto; padding: 20px 16px 60px; }
+    h1 { font-size: 22px; margin: 4px 0 2px; } h1 span { color: #0d9488; }
+    .sub { color: #64748b; margin: 0 0 18px; font-size: 14px; }
+    .cartao { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+    h2 { font-size: 16px; margin: 0 0 10px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin: 10px 0 6px; }
+    input { width: 100%; font-size: 16px; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; }
+    button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 12px 14px; cursor: pointer; background: #2563eb; color: #fff; }
+    button.sec { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    button:disabled { opacity: .5; }
+    .planos { display: grid; gap: 8px; }
+    .planos button { text-align: left; display: flex; justify-content: space-between; }
+    .codigo { font-size: 30px; font-weight: 800; letter-spacing: 2px; text-align: center; padding: 16px; background: #ecfdf5; border: 2px dashed #10b981; border-radius: 12px; margin: 6px 0 10px; user-select: all; }
+    .linha { display: flex; gap: 8px; flex-wrap: wrap; } .linha > * { flex: 1; }
+    .erro { color: #b91c1c; font-size: 14px; margin: 8px 0 0; }
+    .nota { color: #64748b; font-size: 13px; margin: 8px 0 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    td { padding: 7px 4px; border-top: 1px solid #f1f5f9; }
+    .usado { color: #64748b; } .livre { color: #047857; font-weight: 700; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>CV<span>Certo</span> · Administração</h1>
+  <p class="sub">Códigos de desbloqueio para quem pagou por e-Mola.</p>
+
+  <section class="cartao" id="entrar">
+    <h2>Entrar</h2>
+    <label for="senha">Senha de administrador</label>
+    <input type="password" id="senha" autocomplete="current-password">
+    <p class="erro" id="erro-entrar" hidden></p>
+    <p class="nota">A senha é a que puseste na Vercel (variável ADMIN_SENHA).</p>
+    <button id="btn-entrar" style="margin-top:12px;width:100%">Entrar</button>
+  </section>
+
+  <div id="painel" hidden>
+    <section class="cartao">
+      <h2>1. Confirma o dinheiro no teu e-Mola</h2>
+      <p class="nota" style="margin:0">Vê no teu telemóvel se recebeste o valor certo antes de gerar o código.</p>
+    </section>
+    <section class="cartao">
+      <h2>2. Gera o código do plano que a pessoa pagou</h2>
+      <div class="planos" id="planos"></div>
+      <p class="erro" id="erro-gerar" hidden></p>
+    </section>
+    <section class="cartao" id="resultado" hidden>
+      <h2>3. Manda este código à pessoa</h2>
+      <div class="codigo" id="codigo"></div>
+      <p class="nota" id="codigo-plano" style="margin:0 0 10px"></p>
+      <label for="tel-cliente">Número da pessoa (opcional, para abrir o WhatsApp dela)</label>
+      <input type="tel" id="tel-cliente" placeholder="ex.: 84 123 4567">
+      <div class="linha" style="margin-top:10px">
+        <button class="sec" id="btn-copiar">Copiar mensagem</button>
+        <button id="btn-wa">Enviar no WhatsApp</button>
+      </div>
+      <p class="nota">O código só funciona uma vez, num só CV.</p>
+    </section>
+    <section class="cartao">
+      <div class="linha" style="align-items:center"><h2 style="margin:0">Últimos códigos</h2><button class="sec" id="btn-atualizar" style="flex:0 0 auto">Atualizar</button></div>
+      <table><tbody id="lista"></tbody></table>
+    </section>
+    <button class="sec" id="btn-sair" style="width:100%">Sair</button>
+  </div>
+</main>
+<script type="module">
+  const $ = (s) => document.querySelector(s);
+  let senha = '';
+  try { senha = sessionStorage.getItem('cvcerto-admin') || ''; } catch {}
+  let ultimo = null;
+
+  async function pedir(dados) {
+    const r = await fetch('/api/codigo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(dados) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.erro || 'Erro no servidor.'); e.codigo = j.codigo; throw e; }
+    return j;
+  }
+  const mostrarErro = (el, msg) => { el.textContent = msg; el.hidden = !msg; };
+  const quando = (t) => new Date(t).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+  async function listar() {
+    const { lista } = await pedir({ acao: 'listar', senha });
+    $('#lista').innerHTML = lista.length ? '' : '<tr><td class="usado">Ainda não há códigos.</td></tr>';
+    for (const c of lista) {
+      const tr = document.createElement('tr');
+      const td = (t, cls) => { const x = document.createElement('td'); x.textContent = t; if (cls) x.className = cls; tr.appendChild(x); };
+      td(c.codigo); td(c.plano === 'carta' ? 'CV + Carta' : 'CV'); td(quando(c.criado));
+      td(c.usado ? `usado ${quando(c.usado)}` : 'por usar', c.usado ? 'usado' : 'livre');
+      $('#lista').appendChild(tr);
+    }
+  }
+
+  async function entrar() {
+    mostrarErro($('#erro-entrar'), '');
+    try {
+      await listar();
+      try { sessionStorage.setItem('cvcerto-admin', senha); } catch {}
+      $('#entrar').hidden = true; $('#painel').hidden = false;
+      const cfg = await (await fetch('/api/config')).json();
+      $('#planos').innerHTML = '';
+      for (const p of cfg.planos) {
+        const b = document.createElement('button');
+        b.className = 'sec';
+        b.innerHTML = '<span></span><strong></strong>';
+        b.firstChild.textContent = p.nome; b.lastChild.textContent = `${p.preco} MT`;
+        b.addEventListener('click', () => gerar(p, b));
+        $('#planos').appendChild(b);
+      }
+    } catch (e) {
+      senha = '';
+      try { sessionStorage.removeItem('cvcerto-admin'); } catch {}
+      $('#entrar').hidden = false; $('#painel').hidden = true;
+      mostrarErro($('#erro-entrar'), e.message);
+    }
+  }
+
+  async function gerar(p, botao) {
+    if (!confirm(`Confirmas que recebeste ${p.preco} MT por e-Mola?\nVais gerar um código para "${p.nome}".`)) return;
+    mostrarErro($('#erro-gerar'), '');
+    botao.disabled = true;
+    try {
+      ultimo = await pedir({ acao: 'gerar', senha, plano: p.id });
+      $('#codigo').textContent = ultimo.codigo;
+      $('#codigo-plano').textContent = `${ultimo.nome} · ${ultimo.preco} MT`;
+      $('#resultado').hidden = false;
+      $('#resultado').scrollIntoView({ behavior: 'smooth' });
+      listar().catch(() => {});
+    } catch (e) { mostrarErro($('#erro-gerar'), e.message); } finally { botao.disabled = false; }
+  }
+
+  const mensagem = () => `Olá! Recebemos o teu pagamento. Obrigado!\n\nO teu código de desbloqueio é: ${ultimo.codigo}\n\nVolta ao site cvcerto.site no mesmo telemóvel onde fizeste o CV, no ecrã de pagamento escreve o código em "Paga por e-Mola" e carrega em "Desbloquear".`;
+  $('#btn-copiar').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(mensagem()); $('#btn-copiar').textContent = 'Copiado ✓'; setTimeout(() => { $('#btn-copiar').textContent = 'Copiar mensagem'; }, 1800); }
+    catch { prompt('Copia a mensagem:', mensagem()); }
+  });
+  $('#btn-wa').addEventListener('click', () => {
+    let n = $('#tel-cliente').value.replace(/\D/g, '').replace(/^00/, '');
+    if (n.length === 9 && n[0] === '8') n = '258' + n;
+    if (n.length === 9 && n[0] === '9') n = '244' + n;
+    window.open(`https://wa.me/${n}?text=${encodeURIComponent(mensagem())}`, '_blank', 'noopener');
+  });
+  $('#btn-entrar').addEventListener('click', () => { senha = $('#senha').value; entrar(); });
+  $('#senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') { senha = $('#senha').value; entrar(); } });
+  $('#btn-atualizar').addEventListener('click', () => listar().catch((e) => alert(e.message)));
+  $('#btn-sair').addEventListener('click', () => { try { sessionStorage.removeItem('cvcerto-admin'); } catch {} location.reload(); });
+  if (senha) entrar();
+</script>
+</body>
+</html>

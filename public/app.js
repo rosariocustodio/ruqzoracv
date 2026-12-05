@@ -1286,8 +1286,10 @@ function desenharPagar() {
       </label>`;
     }).join('');
   }
+  // "Feito à mão" saiu daqui (pedido do dono: concorria com o CV já pronto). Quem tiver dúvidas fala connosco
+  // e a mensagem já leva o resumo do CV, para não ser preciso perguntar tudo outra vez.
   const mao = $('#plano-mao');
-  const waMao = linkWhatsApp('Olá! Vim do site CVCerto. Quero que um especialista faça o meu CV à mão.');
+  const waMao = linkWhatsApp(`Olá! Fiz o meu CV no CVCerto e tenho uma dúvida.\n\n${textoResumoCV(E.cv)}`);
   mao.hidden = !waMao || pago();
   if (waMao) mao.href = waMao;
   const lembrete = $('#lembrete-whatsapp');
@@ -1322,7 +1324,7 @@ function desenharPagar() {
     botao.removeAttribute('aria-disabled');
     botao.style.pointerEvents = '';
     botao.style.opacity = '';
-    botao.innerHTML = `${ic('cadeado')}Pagar ${esc(info.preco)} MT e desbloquear`;
+    botao.innerHTML = `${ic('cadeado')}Pagar ${esc(info.preco)} MT ${CONFIG.emola ? 'por M-Pesa' : 'e desbloquear'}`;
   } else {
     botao.removeAttribute('href');
     botao.setAttribute('aria-disabled', 'true');
@@ -1331,7 +1333,63 @@ function desenharPagar() {
   }
   $('#btn-pagar').hidden = pago();
   $('#btn-ja-paguei').hidden = pago() || teste;
+  desenharEmola(info);
   if (E.aguardar && !pago()) mostrarEstadoPagamento('espera');
+}
+
+/** Resumo do CV em texto simples (para a mensagem do WhatsApp; sem foto nem BI). */
+function textoResumoCV(cv) {
+  const p = cv.pessoal || {};
+  const linhas = [
+    p.nome && `Nome: ${p.nome}`, p.titulo && `Objetivo: ${p.titulo}`, p.telefone && `Telefone: ${p.telefone}`, p.email && `E-mail: ${p.email}`,
+    (cv.experiencias || []).filter((e) => e.cargo).length && 'Experiência:',
+    ...(cv.experiencias || []).filter((e) => e.cargo).map((e) => `- ${e.cargo}${e.empresa ? ` — ${e.empresa}` : ''}${e.inicio ? ` (${e.inicio}–${e.fim || ''})` : ''}`),
+    (cv.formacao || []).filter((f) => f.curso).length && 'Formação:',
+    ...(cv.formacao || []).filter((f) => f.curso).map((f) => `- ${f.curso}${f.instituicao ? ` — ${f.instituicao}` : ''}`),
+    (cv.competencias || []).length && `Competências: ${cv.competencias.join(', ')}`,
+  ].filter(Boolean);
+  return linhas.join('\n').slice(0, 1200);
+}
+
+/** e-Mola "manual": paga para o número do dono, manda o comprovativo e recebe um código de desbloqueio. */
+function desenharEmola(info) {
+  const caixa = $('#emola');
+  const e = CONFIG.emola;
+  caixa.hidden = !e || pago();
+  $('#selo-emola').hidden = !e;
+  if (!e) return;
+  $('#emola-valor').textContent = `${info.preco} MT`;
+  $('#emola-numero').textContent = e.numero.replace(/^(\d{2})(\d{3})(\d{4})$/, '$1 $2 $3');
+  $('#emola-nome').textContent = e.nome;
+  const nome = (E.cv.pessoal.nome || '').trim();
+  const wa = linkWhatsApp(`Olá! Paguei ${info.preco} MT por e-Mola no CVCerto (${info.nome}).${nome ? ` O meu nome: ${nome}.` : ''} Envio o comprovativo.`);
+  $('#emola-wa').hidden = !wa;
+  if (wa) $('#emola-wa').href = wa;
+}
+
+async function usarCodigo() {
+  const campo = $('#codigo-desbloqueio');
+  const codigo = campo.value.trim();
+  if (!codigo) { toast('Escreve o código que recebeste no WhatsApp.', 'erro'); campo.focus(); return; }
+  if (aVerificar || pago()) return;
+  aVerificar = true;
+  try {
+    const r = await postar('/api/codigo', { acao: 'usar', codigo, sessao: E.sessao });
+    E.token = r.token;
+    E.planoPago = r.plano;
+    E.plano = r.plano;
+    E.aguardar = null;
+    guardar();
+    mostrarEstadoPagamento('');
+    toast('Código aceite! O teu CV está desbloqueado.', 'ok');
+    registarEvento('pagou');
+    registarEvento('pagou_codigo');
+    await depoisDoPagamento();
+  } catch (e) {
+    mostrarEstadoPagamento('erro', e.message);
+  } finally {
+    aVerificar = false;
+  }
 }
 
 function mostrarEstadoPagamento(tipo, msg = '') {
@@ -1836,7 +1894,7 @@ async function carregarConfig() {
     const r = await fetch('/api/config');
     if (r.ok) {
       const c = await r.json();
-      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '', ia: c.ia === true, teste: c.teste === true };
+      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '', ia: c.ia === true, teste: c.teste === true, emola: c.emola?.numero ? c.emola : null };
       aplicarModoIA();
       // Cidades, línguas e exemplos de telefone do país do cliente (pelo IP)
       definirPais(c.pais);
@@ -1935,6 +1993,8 @@ function ligarEventos() {
   $('#telefone-pagamento').addEventListener('input', (ev) => { E.telefone = ev.target.value.trim(); guardar(); });
   $('#btn-pagar').addEventListener('click', aoClicarPagar);
   $('#btn-ja-paguei').addEventListener('click', () => verificarPagamento(true));
+  $('#btn-codigo').addEventListener('click', usarCodigo);
+  $('#codigo-desbloqueio').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') usarCodigo(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && E.aguardar && !pago()) verificarPagamento(false);
   });

@@ -902,7 +902,7 @@ export function criarAssistente(ctx) {
           <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear ${cvDe} · ${esc(plano.preco)} MT</button>
           ${plano.precoCarta ? `<button class="btn btn-sec btn-bloco btn-quero-carta" data-fim="carta">${ic('carta')}Também quero a carta de candidatura</button>
           <p class="desbloquear-extra">${ic('check')}<span>Respondes a algumas perguntas e vês a carta pronta <strong>antes de pagar</strong>. CV + Carta: ${esc(plano.precoCarta)} MT.</span></p>` : ''}
-          <p class="desbloquear-nota">${ic('telemovel')}<span>O teu CV está guardado neste telemóvel. Pagas por M-Pesa e descarregas em menos de 1 minuto.</span></p>
+          <p class="desbloquear-nota">${ic('telemovel')}<span>O teu CV está guardado neste telemóvel. Pagas por M-Pesa ou e-Mola e descarregas logo a seguir.</span></p>
           <p class="desbloquear-nota">${ic('check')}<span>Se não gostares, ajustamos sem custo pelo WhatsApp.</span></p>
         </div>
         <button class="btn btn-sec btn-bloco" style="margin-top:16px" data-fim="editar">${ic('lapis')}Corrigir ou acrescentar detalhes</button>

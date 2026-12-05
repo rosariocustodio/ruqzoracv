@@ -43,3 +43,12 @@ export function linkCheckout(plano) {
   const id = idProduto(plano);
   return id ? `https://checkout.escalepay.com/${encodeURIComponent(id)}` : '';
 }
+
+// e-Mola "manual" (a EscalePay ainda não aceita e-Mola): o cliente paga para este número, manda o
+// comprovativo pelo WhatsApp e o dono dá-lhe um código de desbloqueio (/admin.html → /api/codigo).
+// Pode mudar-se sem mexer no código com EMOLA_NUMERO / EMOLA_NOME na Vercel (EMOLA_NUMERO=0 desliga).
+export function contaEmola() {
+  const numero = String(process.env.EMOLA_NUMERO ?? '871768651').replace(/\D/g, '');
+  if (numero.length < 9) return null;
+  return { numero, nome: String(process.env.EMOLA_NOME ?? 'Rosario').trim().slice(0, 40) };
+}

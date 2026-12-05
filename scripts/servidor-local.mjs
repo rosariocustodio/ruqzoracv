@@ -15,6 +15,7 @@ Object.assign(process.env, {
   PRODUCT_CV2: process.env.PRODUCT_CV2 || '1002',
   PRODUCT_CARTA: process.env.PRODUCT_CARTA || '1003',
   SUPPORT_WHATSAPP: process.env.SUPPORT_WHATSAPP || '258840000000',
+  ADMIN_SENHA: process.env.ADMIN_SENHA || 'senha-local-123',
   MODO_TESTE: process.env.MODO_TESTE || '0', // os testes e2e pagam a sério (webhook); MODO_TESTE=1 para o modo grátis
   IA_ATIVA: process.env.IA_ATIVA || '0', // como no lançamento: IA escondida (IA_ATIVA=1 para a testar)
 });
@@ -46,7 +47,7 @@ if (!process.env.GEMINI_API_KEY) {
 }
 
 const rotas = {};
-for (const nome of ['config', 'webhook', 'verificar', 'diagnostico', 'ia', 'evento', 'validar']) {
+for (const nome of ['config', 'webhook', 'verificar', 'diagnostico', 'ia', 'evento', 'validar', 'codigo']) {
   const m = await import(`../servidor/rotas/${nome}.mjs`);
   rotas[`/api/${nome}`] = m.default;
 }

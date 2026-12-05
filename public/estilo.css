@@ -820,7 +820,7 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
 .plano-mao:hover { border-color: var(--acento); }
 .pagamento-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pagamento-cabeca h2 { margin: 0; }
-.metodos { display: flex; gap: 6px; }
+.metodos { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .metodo { font-size: 12.5px; font-weight: 800; padding: 4px 10px; border-radius: 8px; color: #fff; letter-spacing: .01em; }
 .metodo.mpesa { background: #e11d2e; }
 .metodo.emola { background: #f08a00; }
@@ -1329,3 +1329,14 @@ body.sem-scroll { overflow: hidden; }
 .cv-lista-linha { margin: 0 0 calc(4px * var(--escala, 1)); line-height: 1.6; }
 
 .cartao-foto.feito .dica-foto { flex-basis: 100%; margin: 4px 0 0; font-size: 13px; color: var(--suave); }
+
+/* e-Mola manual: comprovativo pelo WhatsApp + código de desbloqueio */
+.emola { margin-top: 18px; }
+.emola-ou { display: flex; align-items: center; gap: 10px; color: var(--suave); font-size: 13.5px; margin-bottom: 10px; }
+.emola-ou::before, .emola-ou::after { content: ''; flex: 1; height: 1px; background: var(--linha-forte); }
+.emola-passos { margin: 0 0 10px; padding-left: 20px; font-size: 14.5px; color: var(--tinta); line-height: 1.5; }
+.emola-passos li { margin-bottom: 8px; }
+.emola-passos .btn { margin-top: 6px; display: inline-flex; }
+.codigo-linha { display: flex; gap: 8px; }
+.codigo-linha input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 1px; font-size: 16px; padding: 10px 12px; border: 1px solid var(--linha-forte); border-radius: 10px; }
+.metodo.emola[hidden] { display: none; }
