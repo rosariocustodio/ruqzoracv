@@ -286,6 +286,14 @@ test('config: a IA fica escondida salvo IA_ATIVA=1 (e com chave do Gemini)', asy
   }
 });
 
+test('lançamento: sem MODO_TESTE na Vercel, os pagamentos estão ligados (nada grátis)', async () => {
+  const { TESTE_GRATIS, modoTeste } = await import('../servidor/planos.mjs');
+  const antes = process.env.MODO_TESTE; delete process.env.MODO_TESTE;
+  assert.equal(TESTE_GRATIS, false);
+  assert.equal(modoTeste(), false);
+  if (antes !== undefined) process.env.MODO_TESTE = antes;
+});
+
 test('modo de teste: desbloqueia sem pagamento só enquanto está ligado (MODO_TESTE)', async () => {
   const antes = process.env.MODO_TESTE;
   const sessao = 'sessaoDeTesteGratis1234';

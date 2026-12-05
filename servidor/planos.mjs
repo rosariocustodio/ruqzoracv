@@ -14,7 +14,7 @@ export const PLANOS = {
 // MODO DE TESTE (pedido do dono, antes do lançamento): ninguém paga — o botão "Desbloquear grátis"
 // dá logo acesso ao CV/carta sem marca de água. Para começar a cobrar: mudar TESTE_GRATIS para false
 // (ou, sem mexer no código, pôr MODO_TESTE=0 nas variáveis da Vercel e publicar de novo).
-export const TESTE_GRATIS = true;
+export const TESTE_GRATIS = false; // pagamentos LIGADOS (pedido do dono)
 export const modoTeste = () => (process.env.MODO_TESTE ? process.env.MODO_TESTE === '1' : TESTE_GRATIS);
 
 export function idProduto(plano) {
