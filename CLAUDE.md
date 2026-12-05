@@ -52,6 +52,9 @@ PEDIDO DO DONO: terminar SEMPRE cada resposta com 2 palavras a dizer se foi publ
 ## Variáveis de ambiente (só na Vercel)
 `GEMINI_API_KEY`, `GEMINI_MODEL`, `WEBHOOK_SECRET`, `APP_SECRET` (≥16, recomendado ≥32), `PRODUCT_CV1`, `PRODUCT_CV2`, `PRODUCT_CARTA`, `SUPPORT_WHATSAPP`, `ALLOW_TEST`, `IA_ATIVA` (`1` mostra a IA; sem ela, `/api/config` devolve `ia:false` e o site esconde tudo o que é IA — `[data-so-ia]`, `CONFIG.ia`, `ctx.iaAtiva()` — o código da IA NÃO foi apagado, decisão do dono).
 
+## Domínio e Google
+- Domínio oficial: **cvcerto.site** (comprado pelo dono; ligado na Vercel → Settings → Domains; `cvcerto.vercel.app` deve redirecionar para lá, configurado na Vercel, não no código). `index.html` tem `canonical`/`og:url` = https://cvcerto.site/ e JSON-LD WebSite (alternateName "CV Certo"); `public/robots.txt` e `public/sitemap.xml` apontam para cvcerto.site. Indexação: Google Search Console (verificação por DNS TXT) + enviar o sitemap. Os metadados também não podem ter preços.
+
 ## Plano de trabalho
 Ver `PLANO.md` (partes combinadas com o dono, feitas uma a uma; marcar [x] quando concluídas).
 
