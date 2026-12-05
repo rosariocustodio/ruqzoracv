@@ -249,6 +249,14 @@ try {
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal');
     await p.screenshot({ path: `${PASTA}/3a-checkout.png`, fullPage: true });
     // escolher a carta muda o botão para 249 MT; voltar ao CV volta a 199 MT
+    // primeiro escolhe-se a forma de pagamento: antes disso nem o M-Pesa nem o e-Mola aparecem
+    assert.ok(await p.isVisible('#escolha-metodo'), 'escolha M-Pesa / e-Mola visível');
+    assert.ok(!(await p.isVisible('#btn-pagar')) && !(await p.isVisible('#emola')), 'nada aberto antes de escolher');
+    await p.click('[data-metodo=emola]');
+    await p.waitForSelector('#emola:not([hidden])');
+    assert.ok(!(await p.isVisible('#btn-pagar')), 'e-Mola escolhido: o botão M-Pesa esconde-se');
+    await p.click('[data-metodo=mpesa]');
+    assert.ok(!(await p.isVisible('#emola')), 'M-Pesa escolhido: o e-Mola esconde-se');
     await p.check('input[name=plano][value=carta]');
     await p.waitForSelector('#btn-pagar >> text=Pagar 249 MT');
     await p.check('input[name=plano][value=cv2]');
@@ -671,6 +679,7 @@ try {
   await passo('melhorar: pagar plano com carta, rever a carta e descarregar o PDF', async () => {
     await q.waitForSelector('#planos-escolha .plano-op');
     await q.check('input[name=plano][value=carta]');
+    await q.click('[data-metodo=mpesa]');
     await q.fill('#telefone-pagamento', '+258 84 000 0002');
     await pagar('PEDIDO-B', '840000002', '1003');
     await q.click('#btn-ja-paguei');
@@ -798,6 +807,7 @@ try {
     });
     const pg = await c.newPage();
     await pg.goto(BASE + '/#pagar');
+    await pg.click('[data-metodo=emola]');
     await pg.waitForSelector('#emola:not([hidden])');
     assert.match(await pg.textContent('#emola'), /199 MT/);
     assert.match(await pg.textContent('#emola'), /87 176 8651/);

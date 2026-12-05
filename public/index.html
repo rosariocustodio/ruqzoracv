@@ -264,7 +264,15 @@
           <div id="aviso-paginas"></div>
         </div>
         <div class="cartao pagamento">
-          <div class="pagamento-cabeca"><h2>Pagar com segurança</h2><div class="metodos"><span class="metodo mpesa">M-Pesa</span><span class="metodo emola" id="selo-emola" hidden>e-Mola</span></div></div>
+          <div class="pagamento-cabeca"><h2>Pagar com segurança</h2></div>
+          <div class="escolha-metodo" id="escolha-metodo" hidden>
+            <p class="escolha-titulo">Como queres pagar?</p>
+            <div class="escolha-botoes" role="radiogroup" aria-label="Forma de pagamento">
+              <button type="button" class="metodo-op mpesa" data-metodo="mpesa" role="radio" aria-checked="false"><span class="metodo mpesa">M-Pesa</span><small>Pagamento automático</small></button>
+              <button type="button" class="metodo-op emola" data-metodo="emola" role="radio" aria-checked="false"><span class="metodo emola">e-Mola</span><small>Transferência + código</small></button>
+            </div>
+          </div>
+          <div id="via-mpesa">
           <label class="campo" for="telefone-pagamento">Número M-Pesa com que vais pagar</label>
           <input type="tel" id="telefone-pagamento" inputmode="tel" autocomplete="tel" placeholder="84 123 4567">
           <p class="dica">Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.</p>
@@ -272,9 +280,8 @@
             <a class="btn btn-grande btn-pagar" id="btn-pagar" target="_blank" rel="noopener">Pagar</a>
             <button class="btn btn-sec" id="btn-ja-paguei">Já paguei, verificar</button>
           </div>
-          <div id="estado-pagamento"></div>
+          </div>
           <div class="emola" id="emola" hidden>
-            <div class="emola-ou"><span>ou paga por e-Mola</span></div>
             <ol class="emola-passos">
               <li>Envia <strong id="emola-valor"></strong> por e-Mola para <strong id="emola-numero"></strong> (<span id="emola-nome"></span>).</li>
               <li>Manda-nos o comprovativo pelo WhatsApp. <a class="btn btn-sec btn-peq" id="emola-wa" target="_blank" rel="noopener">Enviar comprovativo</a></li>
@@ -285,6 +292,7 @@
               <button class="btn" id="btn-codigo">Desbloquear</button>
             </div>
           </div>
+          <div id="estado-pagamento"></div>
           <ul class="garantias">
             <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Pagas uma vez, sem mensalidades</span></li>
             <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Podes voltar a editar e a descarregar durante 30 dias</span></li>

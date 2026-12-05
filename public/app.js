@@ -1333,6 +1333,14 @@ function desenharPagar() {
   }
   $('#btn-pagar').hidden = pago();
   $('#btn-ja-paguei').hidden = pago() || teste;
+  // Escolha da forma de pagamento (pedido do dono): M-Pesa paga-se na página da EscalePay;
+  // e-Mola é uma transferência para o número do dono + código. Só se mostra o que a pessoa escolheu.
+  const comEscolha = Boolean(CONFIG.emola) && !teste && !pago();
+  if (!comEscolha) E.metodo = 'mpesa';
+  else if (E.aguardar && !E.metodo) E.metodo = 'mpesa';
+  $('#escolha-metodo').hidden = !comEscolha;
+  $$('[data-metodo]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.metodo === E.metodo)));
+  $('#via-mpesa').hidden = comEscolha && E.metodo !== 'mpesa';
   desenharEmola(info);
   if (E.aguardar && !pago()) mostrarEstadoPagamento('espera');
 }
@@ -1355,8 +1363,7 @@ function textoResumoCV(cv) {
 function desenharEmola(info) {
   const caixa = $('#emola');
   const e = CONFIG.emola;
-  caixa.hidden = !e || pago();
-  $('#selo-emola').hidden = !e;
+  caixa.hidden = !e || pago() || CONFIG.teste || E.metodo !== 'emola';
   if (!e) return;
   $('#emola-valor').textContent = `${info.preco} MT`;
   $('#emola-numero').textContent = e.numero.replace(/^(\d{2})(\d{3})(\d{4})$/, '$1 $2 $3');
@@ -1994,6 +2001,11 @@ function ligarEventos() {
   $('#btn-pagar').addEventListener('click', aoClicarPagar);
   $('#btn-ja-paguei').addEventListener('click', () => verificarPagamento(true));
   $('#btn-codigo').addEventListener('click', usarCodigo);
+  $$('[data-metodo]').forEach((b) => b.addEventListener('click', () => {
+    E.metodo = b.dataset.metodo;
+    desenharPagar();
+    registarEvento('metodo_' + E.metodo);
+  }));
   $('#codigo-desbloqueio').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') usarCodigo(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && E.aguardar && !pago()) verificarPagamento(false);
