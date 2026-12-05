@@ -2,7 +2,7 @@
 // 1) valida a assinatura  2) ignora o que não interessa  3) regista o pagamento
 // por número de telefone, sem duplicar (chave = order_id).
 import { assinaturaWebhookValida } from '../seguranca.mjs';
-import { planoPorProduto } from '../planos.mjs';
+import { planoPorProduto, planoPorValor } from '../planos.mjs';
 import { normalizarTelefone } from '../telefone.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { json, lerTexto, exigirPOST, respostaErro } from '../http.mjs';
@@ -34,7 +34,7 @@ export default async (req) => {
     const pedido = String(ev.order_id ?? '');
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(pedido)) return json(400, { erro: 'order_id inválido' });
 
-    const plano = planoPorProduto(ev.product?.id);
+    const plano = planoPorProduto(ev.product?.id) || planoPorValor(ev.payment?.amount, ev.payment?.currency);
     if (!plano) {
       console.warn('[webhook] produto desconhecido', ev.product?.id, pedido);
       return json(200, { ok: true, ignorado: 'produto desconhecido' });

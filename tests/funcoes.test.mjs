@@ -82,6 +82,18 @@ test('webhook: outros eventos e produtos desconhecidos são ignorados com 200', 
   assert.equal(r2.ignorado, 'produto desconhecido');
 });
 
+test('webhook: produto com ID diferente é reconhecido pelo valor (199/249 MT), nunca noutra moeda', async () => {
+  const r = await lerResposta(await webhook(pedidoWebhook(evento({ order_id: 'PORVALOR', product: { id: '777' }, payment: { amount: 249, currency: 'MZN', method: 'mpesa' } }))));
+  assert.equal(r.duplicado, false);
+  const r2 = await lerResposta(await webhook(pedidoWebhook(evento({ order_id: 'PORVALOR2', product: { id: '777' }, payment: { amount: 249, currency: 'AOA', method: 'x' } }))));
+  assert.equal(r2.ignorado, 'produto desconhecido');
+  const { linkCheckout, planoPorValor } = await import('../servidor/planos.mjs');
+  assert.equal(planoPorValor(199, 'MZN'), 'cv2');
+  const antes = process.env.PRODUCT_CV2; delete process.env.PRODUCT_CV2;
+  assert.equal(linkCheckout('cv2'), 'https://checkout.escalepay.com/3676943');
+  process.env.PRODUCT_CV2 = antes;
+});
+
 // ---------- reclamar pagamento ----------
 test('verificar: sem pagamento → pago:false', async () => {
   const r = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
