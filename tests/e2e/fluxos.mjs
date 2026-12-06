@@ -842,6 +842,50 @@ try {
     await c.close();
   });
 
+  await passo('conta de amostra: o dono abre o CV de exemplo desbloqueado, navega com a barra e ao sair volta o CV que lá estava', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });
+    await c.addInitScript(() => {
+      if (localStorage.getItem('ja-preparado')) return;
+      localStorage.setItem('ja-preparado', '1');
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify({ sessao: 'sessaoAntesDaDemo1234567', origem: 'criar', plano: 'cv2', passo: 7,
+        cv: { pessoal: { nome: 'Joana Antes', titulo: 'Recepcionista' }, perfil: 'x', experiencias: [], formacao: [], competencias: [], idiomas: [], extras: [] } }));
+    });
+    const pg = await c.newPage();
+    pg.on('dialog', (d) => d.accept());
+    await pg.goto(BASE + '/admin.html');
+    await pg.fill('#senha', 'senha-local-123');
+    await pg.click('#btn-entrar');
+    await pg.click('#btn-demo');
+    await pg.waitForURL(/#criar$/);
+    await pg.waitForSelector('#barra-demo:not([hidden])');
+    await pg.waitForSelector('#faixa-pago', { timeout: 20000 });
+    assert.match(await pg.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv.pessoal.nome), /Pedro Langa/);
+    // a barra leva logo à página inicial e à "Ver a nota", e continua lá
+    await pg.click('#barra-demo >> text=Início');
+    await pg.waitForSelector('#ecra-inicio:not([hidden])');
+    assert.ok(await pg.isVisible('#barra-demo'), 'barra continua na página inicial');
+    // "Criar o meu CV" na página inicial começa do zero (percurso de um cliente novo)
+    await pg.click('#ecra-inicio a[href="#criar"] >> nth=0');
+    await pg.waitForSelector('#ecra-criar:not([hidden])');
+    assert.equal(await pg.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).token), '', 'cliente novo: nada desbloqueado');
+    assert.ok(!(await pg.isVisible('#faixa-pago >> text=Descarregar PDF')), 'cliente novo: sem descarregar');
+    assert.ok(await pg.isVisible('#barra-demo'), 'barra continua no percurso de cliente novo');
+    await pg.click('#barra-demo >> text=Ver a nota');
+    await pg.waitForSelector('#ecra-melhorar:not([hidden])');
+    await pg.click('#barra-demo >> text=CV do Pedro');
+    await pg.waitForSelector('#faixa-pago');
+    await pg.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
+    const [download] = await Promise.all([pg.waitForEvent('download'), pg.click('#faixa-pago >> text=Descarregar PDF')]);
+    await download.saveAs(`${PASTA}/cv-demo.pdf`);
+    assert.match(await textoDoPDF(await readFile(`${PASTA}/cv-demo.pdf`)), /Pedro Langa/);
+    // sair: volta o CV que estava antes neste aparelho
+    await pg.click('#btn-sair-demo');
+    await pg.waitForLoadState('load');
+    await pg.waitForSelector('#barra-demo', { state: 'hidden' });
+    assert.equal(await pg.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv.pessoal.nome), 'Joana Antes');
+    await c.close();
+  });
+
   await navegador.close();
   servidor.kill();
 }

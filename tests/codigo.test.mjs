@@ -61,3 +61,12 @@ test('códigos: sem ADMIN_SENHA configurada, ninguém gera códigos; o número e
   assert.equal(c.emola.numero, '871768651');
   assert.equal(c.emola.nome, 'Rosario');
 });
+
+test('conta de amostra: só o dono (senha) recebe o token de demonstração, que desbloqueia CV + Carta', async () => {
+  assert.equal((await pedir({ acao: 'demo', senha: 'errada', sessao: 'sessaoDemoDemo123456789' })).status, 401);
+  assert.equal((await pedir({ acao: 'demo', senha: SENHA, sessao: 'x' })).status, 400);
+  const d = await pedir({ acao: 'demo', senha: SENHA, sessao: 'sessaoDemoDemo123456789' });
+  assert.equal(d.ok, true);
+  const v = await lerResposta(await validar(post('/api/validar', { token: d.token })));
+  assert.equal(v.carta, true);
+});

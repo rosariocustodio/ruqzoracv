@@ -70,6 +70,12 @@
       <div class="linha" style="align-items:center"><h2 style="margin:0">Últimos códigos</h2><button class="sec" id="btn-atualizar" style="flex:0 0 auto">Atualizar</button></div>
       <table><tbody id="lista"></tbody></table>
     </section>
+    <section class="cartao">
+      <h2>Conta de amostra (para apresentações)</h2>
+      <p class="nota" style="margin:0 0 10px">Abre o site com o CV de exemplo do Pedro Langa já pronto e desbloqueado (CV + Carta), para mostrares tudo sem pagar. Aparece uma barra "Demonstração" com Início, Ver a nota, CV do Pedro e Sair. "Ver a nota" e "Criar o meu CV" começam do zero, como um cliente novo; "CV do Pedro" volta ao exemplo desbloqueado. Ao sair, volta o que estava antes neste aparelho.</p>
+      <button id="btn-demo" style="width:100%">Abrir conta de amostra</button>
+      <p class="erro" id="erro-demo" hidden></p>
+    </section>
     <button class="sec" id="btn-sair" style="width:100%">Sair</button>
   </div>
 </main>
@@ -148,6 +154,16 @@
     if (n.length === 9 && n[0] === '8') n = '258' + n;
     if (n.length === 9 && n[0] === '9') n = '244' + n;
     window.open(`https://wa.me/${n}?text=${encodeURIComponent(mensagem())}`, '_blank', 'noopener');
+  });
+  $('#btn-demo').addEventListener('click', async () => {
+    mostrarErro($('#erro-demo'), '');
+    try {
+      const b = new Uint8Array(18); crypto.getRandomValues(b);
+      const sessao = btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const r = await pedir({ acao: 'demo', senha, sessao });
+      localStorage.setItem('cvcerto-demo', JSON.stringify({ sessao, token: r.token }));
+      location.href = '/#demo';
+    } catch (e) { mostrarErro($('#erro-demo'), e.message); }
   });
   $('#btn-entrar').addEventListener('click', () => { senha = $('#senha').value; entrar(); });
   $('#senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') { senha = $('#senha').value; entrar(); } });

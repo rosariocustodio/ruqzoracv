@@ -168,6 +168,8 @@ function ligarWhatsFlutuante() {
 
 function atualizarTopo() {
   $('#btn-meu-cv').hidden = !(pago() || cvTemConteudo());
+  const bd = $('#barra-demo');
+  if (bd) bd.hidden = !E.demo;
 }
 
 /** Lê uma resposta que pode vir com espaços antes do JSON (respostas longas). */
@@ -1875,6 +1877,8 @@ function mostrarEcra() {
   let ancora = null;
   if (!ECRAS.includes(rota)) { ancora = rota; rota = 'inicio'; }
   if (rota === 'carta' && !cvTemConteudo()) rota = 'criar';
+  // Conta de amostra: sair do CV do Pedro para mostrar o percurso de um cliente novo
+  if (E.demo && E.demoPedro && (rota === 'melhorar' || (rota === 'criar' && rotaAtual === 'inicio'))) E = demoFresco();
   if (rota === 'melhorar' && rotaAtual !== 'melhorar') analiseVisivel = false; // entrar de novo: começa limpo
   if (rota === 'melhorar' && pago()) { toast('Este CV já está pago: continua a editá-lo aqui.'); rota = 'criar'; }
   if (!pago() && (rota === 'criar' || rota === 'melhorar')) E.origem = rota;
@@ -1897,6 +1901,7 @@ function mostrarEcra() {
 }
 
 function novoCV() {
+  if (E.demo) return sairDemo(); // na conta de amostra, "começar de novo" = sair da demonstração
   const msg = pago()
     ? 'Este CV já está pago. Se começares um novo, perdes o acesso a este (cada pagamento serve para um CV). Descarrega o PDF antes. Continuar?'
     : 'Apagar o CV deste telemóvel e começar de novo?';
@@ -2040,6 +2045,60 @@ function ligarEventos() {
     else desenharExemplo();
   });
 }
+
+// ======================================================================
+// Conta de amostra (pedido do dono, para apresentações): o admin.html pede ao servidor um token
+// (só com a senha ADMIN_SENHA) e deixa-o em localStorage['cvcerto-demo']. Aqui abre-se o CV de exemplo
+// já desbloqueado. O que estava antes neste aparelho fica guardado e volta ao carregar em "Sair".
+const CHAVE_DEMO = 'cvcerto-demo';
+const CHAVE_ANTES_DEMO = CHAVE + ':antes-demo';
+function entrarDemo() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CHAVE_DEMO) || 'null'); localStorage.removeItem(CHAVE_DEMO); } catch { d = null; }
+  if (!d?.token || !d?.sessao) return false;
+  try {
+    const atual = localStorage.getItem(CHAVE);
+    if (!E.demo && atual) localStorage.setItem(CHAVE_ANTES_DEMO, atual);
+  } catch { /* sem espaço: segue na mesma */ }
+  E = demoPedro(d.sessao, d.token);
+  guardar();
+  history.replaceState(null, '', '#criar');
+  return true;
+}
+/** O CV do Pedro Langa já desbloqueado (CV + Carta). */
+function demoPedro(sessao, token) {
+  const base = estadoNovo();
+  return {
+    ...base, demo: true, demoPedro: true, demoSessao: sessao, demoToken: token,
+    sessao, token, planoPago: 'carta', plano: 'carta', modelo: 'azul', modeloEscolhido: true,
+    cv: JSON.parse(JSON.stringify(EXEMPLO)),
+    carta: { ...base.carta, texto: { ...CARTA_EXEMPLO }, empresa: CARTA_EXEMPLO.empresa, etapa: 'pronta' },
+    assist: { ...base.assist, ativo: false },
+  };
+}
+/** Na demonstração, "Ver a nota" e "Criar o meu CV" começam do zero, como um cliente novo (com o pagamento normal). */
+function demoFresco() {
+  return { ...estadoNovo(), demo: true, demoPedro: false, demoSessao: E.demoSessao, demoToken: E.demoToken };
+}
+function voltarAoPedro() {
+  if (!E.demoToken) return;
+  E = demoPedro(E.demoSessao, E.demoToken);
+  guardar();
+  if (location.hash === '#criar') mostrarEcra(); else location.hash = '#criar';
+}
+function sairDemo() {
+  try {
+    const antes = localStorage.getItem(CHAVE_ANTES_DEMO);
+    if (antes) localStorage.setItem(CHAVE, antes); else localStorage.removeItem(CHAVE);
+    localStorage.removeItem(CHAVE_ANTES_DEMO);
+  } catch { /* nada a fazer */ }
+  history.replaceState(null, '', '/');
+  location.reload();
+}
+entrarDemo();
+if (location.hash === '#demo') history.replaceState(null, '', E.demo ? '#criar' : '#inicio');
+$('#btn-sair-demo')?.addEventListener('click', sairDemo);
+$('#btn-pedro-demo')?.addEventListener('click', voltarAoPedro);
 
 ligarEventos();
 ligarExemplo();

@@ -2,6 +2,7 @@
 //  { acao:'gerar', senha, plano }   → só o dono (ADMIN_SENHA): cria um código de uso único.
 //  { acao:'listar', senha }         → só o dono: os códigos dos últimos 30 dias e se já foram usados.
 //  { acao:'usar', codigo, sessao }  → o cliente: troca o código por um token (como um pagamento).
+//  { acao:'demo', senha, sessao }   → só o dono: token da CONTA DE AMOSTRA (apresentações), plano CV + Carta.
 // Os códigos ficam no Redis (cod:<CODIGO>), sem nenhum dado pessoal do cliente.
 import { randomInt } from 'node:crypto';
 import { PLANOS } from '../planos.mjs';
@@ -92,6 +93,13 @@ export default async (req, context) => {
       }
       const token = criarToken({ sessao: corpo.sessao, plano: r.plano, pedido: `cod-${codigo}` });
       return json(200, { pago: true, token, plano: r.plano });
+    }
+
+    if (corpo.acao === 'demo') {
+      await exigirDono(loja, req, context, corpo.senha);
+      if (!sessaoValida(corpo.sessao)) throw new ErroHttp(400, 'Sessão inválida.', 'sessao');
+      const token = criarToken({ sessao: corpo.sessao, plano: 'carta', pedido: 'demo' });
+      return json(200, { ok: true, token, plano: 'carta' });
     }
 
     throw new ErroHttp(400, 'Ação inválida.', 'acao');
