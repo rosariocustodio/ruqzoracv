@@ -333,3 +333,13 @@ test('sem APP_SECRET: desbloquear e descarregar dão um erro claro (falta config
     if (antesTeste === undefined) delete process.env.MODO_TESTE; else process.env.MODO_TESTE = antesTeste;
   }
 });
+
+test('config: WhatsApp do dono por defeito (83 526 6062) e a variável da Vercel sobrepõe-se, mesmo sem 258', async () => {
+  const config = (await import('../servidor/rotas/config.mjs')).default;
+  const antes = process.env.SUPPORT_WHATSAPP;
+  delete process.env.SUPPORT_WHATSAPP;
+  assert.equal((await (await config(new Request('http://x/api/config'))).json()).whatsapp, '258835266062');
+  process.env.SUPPORT_WHATSAPP = '84 000 0000';
+  assert.equal((await (await config(new Request('http://x/api/config'))).json()).whatsapp, '258840000000');
+  if (antes === undefined) delete process.env.SUPPORT_WHATSAPP; else process.env.SUPPORT_WHATSAPP = antes;
+});
