@@ -341,6 +341,19 @@ function modeloAzul(cv, cor) {
   </div>`;
 }
 
+/**
+ * Assinatura no fim da carta (pedido do dono: "tem de ser tipo uma assinatura"): o nome escrito à mão
+ * (letra Great Vibes, servida por nós, licença OFL), uma linha e, por baixo, o nome por extenso.
+ * Sem contactos: já estão no topo/na barra da carta.
+ */
+function rubrica(nome) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean);
+  return partes.length > 2 ? `${partes[0]} ${partes[partes.length - 1]}` : partes.join(' ');
+}
+function assinatura(p, classe = '') {
+  return `<div class="cv-q assinatura ${classe}">${tem(p.nome) ? `<div class="assin-rubrica">${esc(rubrica(p.nome))}</div>` : '<div class="assin-espaco"></div>'}<div class="assin-linha"></div>${tem(p.nome) ? `<div class="assin-nome">${esc(p.nome)}</div>` : ''}</div>`;
+}
+
 /** Carta de candidatura no estilo Azul Executivo (igual ao CV, para irem juntos). */
 function cartaAzul(cv, c, { cor, data }) {
   const p = cv.pessoal || {};
@@ -351,12 +364,12 @@ function cartaAzul(cv, c, { cor, data }) {
       <aside class="cv-coluna az-lado">${azLado(cv)}</aside>
       <div class="cv-coluna az-principal">
         ${tem(data) ? `<p class="cv-q carta-data">${esc(data)}</p>` : ''}
-        ${tem(c.empresa) ? `<p class="cv-q az-dest"><strong>Direção de Recursos Humanos</strong><br>${esc(c.empresa)}</p>` : ''}
+        ${tem(c.empresa) ? `<p class="cv-q az-dest"><strong>Direcção de Recursos Humanos</strong><br>${esc(c.empresa)}</p>` : ''}
         ${tem(c.assunto) ? `<p class="cv-q az-assunto"><strong>Assunto: ${esc(c.assunto.replace(/^assunto:\s*/i, ''))}</strong></p>` : ''}
         ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
         ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
         ${tem(c.despedida) ? `<p class="cv-q carta-fim">${esc(c.despedida)}</p>` : ''}
-        <div class="cv-q az-assinatura"><div class="az-rubrica">${esc(p.nome)}</div><small>${[p.telefone, p.email].filter(tem).map(esc).join(' · ')}</small></div>
+        ${assinatura(p)}
       </div>
     </div>
   </div>`;
@@ -653,7 +666,7 @@ function corpoCarta(p, c, data, classe) {
         ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
         ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
         ${tem(c.despedida) ? `<p class="cv-q carta-fim">${esc(c.despedida)}</p>` : ''}
-        <div class="cv-q carta-assinatura"><div class="carta-rubrica">${esc(p.nome)}</div><small>${[p.telefone, p.email].filter(tem).map(esc).join(' · ')}</small></div>`;
+        ${assinatura(p)}`;
 }
 function cartaCarvao(cv, c, { cor, data }) {
   const p = cv.pessoal || {};
@@ -682,6 +695,65 @@ function cartaVerdeAgua(cv, c, { cor, data }) {
     ${vaDecoracao}
     <aside class="cv-coluna va-lado">${foto ? `<div class="cv-q va-foto-cel"><img class="va-foto" src="${foto}" alt=""></div>` : ''}${vaLado(cv)}</aside>
     <div class="cv-coluna va-principal">${vaTopo(p)}${corpoCarta(p, c, data, 'va')}<div class="cv-q va-reserva"></div></div>
+  </div>`;
+}
+
+
+// Cartas a combinar com Petróleo, Ardósia e Terracota: a mesma barra lateral e o mesmo cabeçalho do CV.
+function cartaPetroleo(cv, c, { cor, data }) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const k = coresModelo(cor, { lado: '#1e3a44', acento: '#c47f3e' }, (x) => ({ lado: x, acento: '#c47f3e' }));
+  const [nome1, nome2] = partirNome(p.nome);
+  return `
+  <div class="cv cv-petroleo cv-carta-petroleo ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${k.lado};--acento:${k.acento}">
+    <aside class="cv-coluna pe-lado">
+      ${foto ? `<div class="cv-q pe-foto-cel"><img class="cv-foto" src="${foto}" alt=""></div>` : ''}
+      ${contactosSimples(p)}
+      ${formacaoLateral(cv, 'lt-form')}
+    </aside>
+    <div class="cv-coluna pe-principal">
+      <header class="cv-q pe-topo">
+        <h1><b>${esc(nome1)}</b> ${esc(nome2)}</h1>
+        ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+        <i class="pe-traco"></i>
+      </header>
+      ${corpoCarta(p, c, data, 'pe')}
+    </div>
+  </div>`;
+}
+function cartaArdosia(cv, c, { cor, data }) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const k = coresModelo(cor, { faixa: '#3d4154', lado: '#dfe0e5' }, (x) => ({ faixa: x, lado: '#e3e5ea' }));
+  return `
+  <div class="cv cv-ardosia cv-carta-ardosia ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${k.faixa};--cor-lado:${k.lado}">
+    <header class="ar-topo">
+      <div class="ar-nome"><h1>${esc(p.nome) || 'O teu nome'}</h1>${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}</div>
+    </header>
+    ${foto ? `<img class="ar-foto" src="${foto}" alt="">` : ''}
+    <div class="ar-corpo">
+      <aside class="cv-coluna ar-lado">${contactosSimples(p)}${formacaoLateral(cv, 'lt-form')}</aside>
+      <div class="cv-coluna ar-principal">${corpoCarta(p, c, data, 'ar')}</div>
+    </div>
+  </div>`;
+}
+function cartaTerracota(cv, c, { cor, data }) {
+  const p = cv.pessoal || {};
+  const foto = fotoSegura(p.foto);
+  const k = coresModelo(cor, { lado: '#a8532b' }, (x) => ({ lado: x }));
+  const [nome1, nome2] = partirNome(p.nome);
+  return `
+  <div class="cv cv-terracota cv-carta-terracota ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${k.lado}">
+    ${foto ? `<img class="te-foto" src="${foto}" alt="">` : ''}
+    <aside class="cv-coluna te-lado">${contactosSimples(p)}${formacaoLateral(cv, 'lt-form')}</aside>
+    <div class="cv-coluna te-principal">
+      <header class="cv-q te-topo">
+        <h1>${esc(nome1)} <span>${esc(nome2)}</span></h1>
+        ${tem(p.titulo) ? `<div class="cv-titulo">${esc(p.titulo)}</div>` : ''}
+      </header>
+      ${corpoCarta(p, c, data, 'te')}
+    </div>
   </div>`;
 }
 
@@ -890,7 +962,7 @@ function cartaTradicional(cv, c, { data }) {
       ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
       ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
       ${tem(c.despedida) ? `<p class="cv-q">${esc(c.despedida)}</p>` : ''}
-      <div class="cv-q ct-assinatura"><div class="ct-linha"></div>${esc(p.nome)}</div>
+      ${assinatura(p, 'ct-assinatura')}
     </div>
   </div>`;
 }
@@ -903,6 +975,9 @@ export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '', a
   if (modelo === 'carvao') return cartaCarvao(cv, c, { cor, data });
   if (modelo === 'telha') return cartaTelha(cv, c, { cor, data });
   if (modelo === 'verdeagua') return cartaVerdeAgua(cv, c, { cor, data });
+  if (modelo === 'petroleo') return cartaPetroleo(cv, c, { cor, data });
+  if (modelo === 'ardosia') return cartaArdosia(cv, c, { cor, data });
+  if (modelo === 'terracota') return cartaTerracota(cv, c, { cor, data });
   if (/^ats/.test(modelo)) return cartaAts(cv, c, { data, modelo });
   return `
   <div class="cv cv-carta" style="--cor:${esc(cor)}">
@@ -917,7 +992,7 @@ export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '', a
       ${tem(c.saudacao) ? `<p class="cv-q">${esc(c.saudacao)}</p>` : ''}
       ${(c.paragrafos || []).filter(tem).map((t) => `<p class="cv-q carta-par">${esc(t)}</p>`).join('')}
       ${tem(c.despedida) ? `<p class="cv-q carta-fim">${esc(c.despedida)}</p>` : ''}
-      <p class="cv-q carta-assinatura">${esc(p.nome)}</p>
+      ${assinatura(p)}
     </div>
   </div>`;
 }
@@ -1095,16 +1170,18 @@ let letraCarta = null;
 export function carregarLetraCarta() {
   if (!letraCarta) {
     letraCarta = typeof document !== 'undefined' && document.fonts?.load
-      ? Promise.all(['400 14px Tinos', '700 14px Tinos'].map((f) => document.fonts.load(f))).then(() => true, () => true)
+      ? Promise.all(['400 14px Tinos', '700 14px Tinos', '400 30px Assinatura'].map((f) => document.fonts.load(f))).then(() => true, () => true)
       : Promise.resolve(true);
     letraCarta.then(() => { letraCarta.pronta = true; });
   }
   return letraCarta;
 }
 export const letraCartaPronta = () => Boolean(letraCarta?.pronta);
+/** true se o documento precisa das letras da carta (Times/Tinos ou a assinatura) antes de ser medido. */
+export const precisaLetraCarta = (html) => /cv-carta-tradicional|assin-rubrica/.test(html);
 
 export async function descarregarPDF(html, { maxPaginas, nomeFicheiro }) {
-  if (html.includes('cv-carta-tradicional')) await carregarLetraCarta();
+  if (precisaLetraCarta(html)) await carregarLetraCarta();
   await Promise.all([carregarScript('/vendor/html2canvas.min.js'), carregarScript('/vendor/jspdf.umd.min.js')]);
   const palco = document.createElement('div');
   palco.className = 'palco-pdf';

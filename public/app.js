@@ -1,6 +1,6 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
-import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, A4_L, A4_A, carregarScript } from './cv.js';
+import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, precisaLetraCarta, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, CIDADES_MZ, CIDADES_AO } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
@@ -203,7 +203,7 @@ function larguraUtil(el) {
 
 function desenharPrevia(alvo, html, maxPaginas, { marcaAgua = false, soPrimeira = false } = {}) {
   // a carta só se mede e desenha com a letra certa já carregada (Times New Roman / Tinos)
-  if (html.includes('cv-carta-tradicional') && !letraCartaPronta()) {
+  if (precisaLetraCarta(html) && !letraCartaPronta()) {
     carregarLetraCarta().then(() => desenharPrevia(alvo, html, maxPaginas, { marcaAgua, soPrimeira }));
     return null;
   }
@@ -451,7 +451,7 @@ function desenharExemplo() {
   const cv = $('#previa-exemplo');
   const carta = $('#previa-exemplo-carta');
   if (cv.offsetParent) desenharPrevia(cv, htmlCV(EXEMPLO, { modelo: 'azul', cor: CORES[0] }), 1, { soPrimeira: true });
-  if (carta.offsetParent) desenharPrevia(carta, htmlCarta(EXEMPLO, CARTA_EXEMPLO, { modelo: 'azul', cor: CORES[0], data: 'Maputo, 6 de novembro de 2026' }), 1, { soPrimeira: true });
+  if (carta.offsetParent) desenharPrevia(carta, htmlCarta(EXEMPLO, CARTA_EXEMPLO, { modelo: 'azul', aCombinar: true, cor: CORES[0], data: 'Maputo, 6 de novembro de 2026' }), 1, { soPrimeira: true });
 }
 
 /** CV e carta no exemplo: deslizar (telemóvel), separadores e setas (computador). */
@@ -1639,7 +1639,9 @@ function dataHoje() {
 
 function cartaParaHTML() {
   const t = E.carta.texto || {};
-  return htmlCarta(E.cv, { ...t, empresa: t.empresa || E.carta.empresa }, { data: dataHoje() });
+  // Estilo da carta (escolha do cliente): igual ao modelo do CV (por defeito) ou tradicional.
+  const igual = E.carta.estilo !== 'tradicional';
+  return htmlCarta(E.cv, { ...t, empresa: t.empresa || E.carta.empresa }, { data: dataHoje(), aCombinar: igual, modelo: E.modelo, cor: E.cor });
 }
 
 const cartaPaga = () => pago() && planoInfo(E.planoPago).carta;
@@ -1727,6 +1729,10 @@ function desenharCartaPronta(caixa) {
   caixa.innerHTML = `
     <p class="sobretitulo">Carta de candidatura</p>
     <h2>A tua carta para ${esc(t.empresa || 'a empresa')} está pronta</h2>
+    <p class="escolha-titulo">Escolhe o estilo da carta</p>
+    <div class="estilo-carta" role="radiogroup" aria-label="Estilo da carta">
+      ${[['cv', 'Igual ao meu CV', 'Mesmas cores e cabeçalho'], ['tradicional', 'Tradicional', 'Preto e branco, formal']].map(([id, nome, sub]) => `<button type="button" class="estilo-op" role="radio" data-estilo-carta="${id}" aria-checked="${(E.carta.estilo === 'tradicional' ? 'tradicional' : 'cv') === id}"><strong>${nome}</strong><small>${sub}</small></button>`).join('')}
+    </div>
     <div class="previa-caixa ct-previa"><div class="previa" id="previa-carta-dentro"></div></div>
     <button class="btn btn-sec ad-ampliar" data-acao-carta="grande">${ic('olho')}Ver a carta em grande</button>
     ${paga ? `
@@ -1804,6 +1810,14 @@ function aoClicarPerguntaCarta(b) {
 async function aoClicarCarta(ev) {
   const bp = ev.target.closest('button');
   if (bp && aoClicarPerguntaCarta(bp)) return;
+  const est = ev.target.closest('[data-estilo-carta]');
+  if (est) {
+    E.carta.estilo = est.dataset.estiloCarta;
+    guardar();
+    $$('[data-estilo-carta]').forEach((x) => x.setAttribute('aria-checked', String(x === est)));
+    registarEvento('carta_estilo_' + E.carta.estilo);
+    return atualizarPreviaCarta();
+  }
   const b = ev.target.closest('[data-acao-carta]');
   if (!b) return;
   if (b.dataset.acaoCarta === 'desbloquear') {

@@ -66,9 +66,10 @@ try {
     await p.evaluate(() => window.scrollTo(0, 0));
     // a página nunca desliza para o lado no telemóvel
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal da página');
-    // exemplo: CV (Azul Executivo) e, ao deslizar, a carta tradicional
+    // exemplo: CV (Azul Executivo) e, ao deslizar, a carta no MESMO modelo, com assinatura
     assert.ok(await p.$('#previa-exemplo .cv-azul'), 'CV de exemplo no modelo Azul Executivo');
-    assert.ok(await p.$('#previa-exemplo-carta .cv-carta-tradicional'), 'carta de exemplo tradicional');
+    assert.ok(await p.$('#previa-exemplo-carta .cv-carta-azul'), 'carta de exemplo igual ao CV (Azul Executivo)');
+    assert.ok(await p.$('#previa-exemplo-carta .assin-rubrica'), 'carta de exemplo com assinatura');
     // IA escondida (IA_ATIVA desligado): nada na página fala da IA
     assert.equal((await (await fetch(`${BASE}/api/config`)).json()).ia, false, 'IA desligada por defeito');
     assert.ok(await p.evaluate(() => ![...document.querySelectorAll('details')].some((d) => !d.hidden && /A IA inventa/.test(d.textContent))), 'pergunta da IA escondida');
@@ -689,6 +690,15 @@ try {
     await q.click('#faixa-pago a[href="#carta"]');
     await q.waitForSelector('[data-texto="paragrafos"]', { timeout: 20000 });
     await q.fill('[data-texto="assunto"]', 'Candidatura à vaga de Assistente Administrativa (ref. 12)');
+    // estilo da carta: por defeito igual ao CV; o cliente pode escolher a tradicional
+    assert.equal(await q.getAttribute('[data-estilo-carta="cv"]', 'aria-checked'), 'true', 'por defeito: igual ao CV');
+    const [dIgual] = await Promise.all([q.waitForEvent('download'), q.click('text=Descarregar carta (PDF)')]);
+    await dIgual.saveAs(`${PASTA}/carta-igual-cv.pdf`);
+    const textoIgual = await textoDoPDF(await readFile(`${PASTA}/carta-igual-cv.pdf`));
+    assert.match(textoIgual, /Formação académica/, 'carta igual ao CV leva a barra lateral do modelo');
+    assert.match(textoIgual, /\(ref\. 12\)/);
+    await q.click('[data-estilo-carta="tradicional"]');
+    assert.equal(await q.getAttribute('[data-estilo-carta="tradicional"]', 'aria-checked'), 'true');
     const [download] = await Promise.all([q.waitForEvent('download'), q.click('text=Descarregar carta (PDF)')]);
     await download.saveAs(`${PASTA}/carta.pdf`);
     assert.equal(contarPaginasPDF(await readFile(`${PASTA}/carta.pdf`)), 1);

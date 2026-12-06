@@ -143,3 +143,20 @@ test('cartas: linguagem formal — sem "por favor", sem chavões, sem repetiçõ
     assert.ok((t.match(/Tomei conhecimento|Venho por este meio/g) || []).length <= 1, t);
   }
 });
+
+test('assinatura: nome escrito à mão + linha + nome por extenso, sem contactos; cartas a combinar para os modelos da Curriculum Certo', () => {
+  const cv = { pessoal: { nome: 'Joana Maria Tembe', titulo: 'Recepcionista', telefone: '84 111 2233', email: 'joana@exemplo.co.mz', localidade: 'Maputo' }, formacao: [{ curso: '12.ª classe', instituicao: 'Escola X', fim: '2018' }], experiencias: [], competencias: [], idiomas: [], extras: [] };
+  const carta = { empresa: 'Empresa Y', assunto: 'Candidatura', saudacao: 'Exmos. Senhores,', paragrafos: ['Texto.'], despedida: 'Com os melhores cumprimentos,' };
+  for (const modelo of ['azul', 'petroleo', 'ardosia', 'terracota', 'carvao', 'telha', 'verdeagua', 'atsmoderno', 'moderno']) {
+    const h = htmlCarta(cv, carta, { aCombinar: true, modelo });
+    assert.match(h, /class="assin-rubrica">Joana Tembe</, `${modelo}: rubrica com primeiro e último nome`);
+    assert.match(h, /assin-linha/, `${modelo}: linha da assinatura`);
+    assert.match(h, /class="assin-nome">Joana Maria Tembe</, `${modelo}: nome por extenso`);
+    const fim = h.slice(h.indexOf('class="cv-q assinatura'));
+    assert.doesNotMatch(fim, /84 111 2233|joana@exemplo/, `${modelo}: a assinatura não leva contactos`);
+  }
+  for (const modelo of ['petroleo', 'ardosia', 'terracota']) assert.match(htmlCarta(cv, carta, { aCombinar: true, modelo }), new RegExp(`cv-carta-${modelo}`), `${modelo}: carta a combinar própria`);
+  const trad = htmlCarta(cv, carta, { modelo: 'azul' });
+  assert.match(trad, /cv-carta-tradicional/);
+  assert.match(trad, /assin-rubrica/, 'a tradicional também leva a assinatura');
+});
