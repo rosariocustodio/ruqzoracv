@@ -89,6 +89,11 @@ test('webhook: produto com ID diferente é reconhecido pelo valor (199/249 MT), 
   assert.equal(r2.ignorado, 'produto desconhecido');
   const { linkCheckout, planoPorValor } = await import('../servidor/planos.mjs');
   assert.equal(planoPorValor(199, 'MZN'), 'cv2');
+  // Angola: os mesmos produtos com o preço em kwanzas
+  assert.equal(planoPorValor(2800, 'AOA'), 'cv2');
+  assert.equal(planoPorValor(3500, 'AOA'), 'carta');
+  assert.equal(planoPorValor(199, 'AOA'), null);
+  assert.equal(planoPorValor(2800, 'USD'), null);
   const antes = process.env.PRODUCT_CV2; delete process.env.PRODUCT_CV2;
   assert.equal(linkCheckout('cv2'), 'https://checkout.escalepay.com/3676943');
   process.env.PRODUCT_CV2 = antes;
@@ -358,4 +363,17 @@ test('verificar: pagamento reconhecido pela sessão do link, mesmo pago com outr
   await webhook(pedidoWebhook(evento({ order_id: 'SEMUTM', customer: { customer_phone: '847777777' } })));
   const c = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_B, telefone: '84 777 7777', plano: 'cv1' })));
   assert.equal(c.pago, true);
+});
+
+test('config: em Angola os preços vêm em kwanzas e sem e-Mola; em Moçambique fica tudo igual', async () => {
+  const ao = await lerResposta(await config(new Request('http://local/api/config', { headers: { 'x-vercel-ip-country': 'AO' } })));
+  assert.equal(ao.moeda, 'Kz');
+  assert.equal(ao.emola, null);
+  assert.deepEqual(ao.planos.map((p) => p.preco), [2800, 3500]);
+  assert.match(ao.planos[0].checkout, /checkout\.escalepay\.com/, 'os mesmos links de pagamento');
+  const mz = await lerResposta(await config(new Request('http://local/api/config', { headers: { 'x-vercel-ip-country': 'MZ' } })));
+  assert.equal(mz.moeda, 'MT');
+  assert.deepEqual(mz.planos.map((p) => p.preco), [199, 249]);
+  assert.ok(mz.emola);
+  assert.deepEqual(ao.planos.map((p) => p.checkout), mz.planos.map((p) => p.checkout));
 });

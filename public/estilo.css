@@ -1368,3 +1368,7 @@ body.sem-scroll { overflow: hidden; }
 .bd-botoes { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 .bd-btn { font: inherit; font-weight: 700; color: #78350f; background: #fff; border: 1px solid #fcd34d; border-radius: 999px; padding: 3px 8px; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .bd-sair { background: #78350f; color: #fff; border-color: #78350f; }
+
+/* Angola: métodos de pagamento debaixo do preço no botão */
+.btn-pagar .metodos-ao{display:block;width:100%;font-size:.78em;font-weight:500;opacity:.9;margin-top:2px}
+.btn-pagar:has(.metodos-ao){flex-wrap:wrap}

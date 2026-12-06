@@ -20,7 +20,12 @@ const vantagens = (id) => ({
   carta: ['Tudo do CV Profissional', 'Carta de candidatura personalizada para a vaga e a empresa', 'Carta em PDF, pronta a enviar'],
 }[id] || []);
 
-let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '', ia: false };
+let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '', ia: false, moeda: 'MT' };
+/** Preço com a moeda do visitante: "199 MT" em Moçambique, "2 800 Kz" em Angola. */
+const moeda = () => CONFIG.moeda || 'MT';
+const valorPreco = (n) => (Number(n) >= 1000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : String(n ?? ''));
+const precoTxt = (n) => `${valorPreco(n)} ${moeda()}`;
+const angola = () => CONFIG.moeda === 'Kz';
 let E = carregarEstado();
 
 function novaSessao() {
@@ -480,7 +485,7 @@ function desenharPrecos() {
     <div class="preco ${p.id === 'cv2' ? 'destaque' : ''}">
       ${p.id === 'cv2' ? '<span class="selo">Recomendado</span>' : ''}
       <h3>${esc(p.nome)}</h3>
-      <div class="valor">${esc(p.preco)} <small>MT</small></div>
+      <div class="valor">${esc(valorPreco(p.preco))} <small>${esc(moeda())}</small></div>
       <div class="pagamento-unico">Pagamento único</div>
       <ul>${vantagens(p.id).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
       <button class="btn btn-bloco ${p.id === 'cv2' ? '' : 'btn-sec'}" data-escolher-plano="${esc(p.id)}">Escolher este plano</button>
@@ -808,7 +813,7 @@ function sugerirPlano() {
   if (!pago() && E.plano !== 'carta') E.plano = 'cv2';
   const info = planoInfo(pago() ? E.planoPago : E.plano);
   const comCarta = CONFIG.planos.find((p) => p.carta);
-  return { plano: info.id, nome: info.nome, preco: info.preco, paginas: Math.min(r.paginas, info.paginas), precoCarta: comCarta && !info.carta ? comCarta.preco : null };
+  return { plano: info.id, nome: info.nome, preco: info.preco, valor: valorPreco(info.preco), moeda: moeda(), textoCarta: comCarta && !info.carta ? precoTxt(comCarta.preco) : '', paginas: Math.min(r.paginas, info.paginas), precoCarta: comCarta && !info.carta ? comCarta.preco : null };
 }
 
 /** Contador anónimo do percurso (sem dados pessoais): cada etapa conta uma vez por CV. */
@@ -1283,7 +1288,7 @@ function desenharPagar() {
         ${p.carta ? '<span class="selo-plano">Recomendado</span>' : ''}
         <input type="radio" name="plano" value="${esc(p.id)}" ${E.plano === p.id ? 'checked' : ''}>
         <strong class="plano-nome">${esc(p.nome)}</strong>
-        <span class="valor">${esc(p.preco)}<small> MT</small>${extra > 0 ? `<em>só mais ${extra} MT</em>` : ''}</span>
+        <span class="valor">${esc(valorPreco(p.preco))}<small> ${esc(moeda())}</small>${extra > 0 ? `<em>só mais ${esc(precoTxt(extra))}</em>` : ''}</span>
         <ul class="plano-lista">${vantagens(p.id).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
       </label>`;
     }).join('');
@@ -1326,7 +1331,7 @@ function desenharPagar() {
     botao.removeAttribute('aria-disabled');
     botao.style.pointerEvents = '';
     botao.style.opacity = '';
-    botao.innerHTML = `${ic('cadeado')}Pagar ${esc(info.preco)} MT ${CONFIG.emola ? 'por M-Pesa' : 'e desbloquear'}`;
+    botao.innerHTML = angola() ? `${ic('cadeado')}Pagar ${esc(precoTxt(info.preco))}<small class="metodos-ao">Multicaixa Express ou Referência</small>` : `${ic('cadeado')}Pagar ${esc(precoTxt(info.preco))} ${CONFIG.emola ? 'por M-Pesa' : 'e desbloquear'}`;
   } else {
     botao.removeAttribute('href');
     botao.setAttribute('aria-disabled', 'true');
@@ -1339,7 +1344,7 @@ function desenharPagar() {
   if (E.aguardar || pago()) pagamentoAberto = true;
   const levar = $('#btn-levar');
   levar.hidden = pago() || pagamentoAberto;
-  levar.innerHTML = `Levar ${esc(info.nome)} · ${esc(info.preco)} MT`;
+  levar.innerHTML = `Levar ${esc(info.nome)} · ${esc(precoTxt(info.preco))}`;
   $('#cartao-pagamento').hidden = pago() || !pagamentoAberto;
   // Escolha da forma de pagamento (pedido do dono): M-Pesa paga-se na página da EscalePay;
   // e-Mola é uma transferência para o número do dono + código. Só se mostra o que a pessoa escolheu.
@@ -1354,7 +1359,8 @@ function desenharPagar() {
   if (comEscolha && info.checkout) { const u = new URL(info.checkout); u.searchParams.set('utm_content', E.sessao); opMpesa.href = u.toString(); } else opMpesa.removeAttribute('href');
   // pedido do dono (profissional, sem explicações): no M-Pesa só ficam "Abrir outra vez" e "Já paguei"
   $('#mpesa-info').hidden = true;
-  ['#telefone-pagamento', 'label[for="telefone-pagamento"]', '#telefone-pagamento + .dica'].forEach((s) => { const el = $(s); if (el && comEscolha) el.hidden = true; });
+  // Angola também: o pagamento reconhece-se pela sessão (e, em reserva, pelo telefone do CV)
+  ['#telefone-pagamento', 'label[for="telefone-pagamento"]', '#telefone-pagamento + .dica'].forEach((s) => { const el = $(s); if (el && (comEscolha || angola())) el.hidden = true; });
   if (comEscolha) { botao.classList.add('btn-sec'); botao.classList.remove('btn-grande', 'btn-pagar'); botao.textContent = 'Abrir outra vez a página de pagamento'; }
   else { botao.classList.remove('btn-sec'); botao.classList.add('btn-grande', 'btn-pagar'); }
   desenharEmola(info);
@@ -1384,11 +1390,11 @@ function desenharEmola(info) {
   const e = CONFIG.emola;
   caixa.hidden = !e || pago() || CONFIG.teste || E.metodo !== 'emola';
   if (!e) return;
-  $('#emola-valor').textContent = `${info.preco} MT`;
+  $('#emola-valor').textContent = precoTxt(info.preco);
   $('#emola-numero').textContent = e.numero.replace(/^(\d{2})(\d{3})(\d{4})$/, '$1 $2 $3');
   $('#emola-nome').textContent = e.nome;
   const nome = (E.cv.pessoal.nome || '').trim();
-  const wa = linkWhatsApp(`Olá! Paguei ${info.preco} MT por e-Mola no CVCerto (${info.nome}).${nome ? ` O meu nome: ${nome}.` : ''} Envio o comprovativo.`);
+  const wa = linkWhatsApp(`Olá! Paguei ${precoTxt(info.preco)} por e-Mola no CVCerto (${info.nome}).${nome ? ` O meu nome: ${nome}.` : ''} Envio o comprovativo.`);
   $('#emola-wa').hidden = !wa;
   if (wa) $('#emola-wa').href = wa;
 }
@@ -1761,7 +1767,7 @@ function desenharCartaPronta(caixa) {
       </div>` : pago() ? `
       <p class="nota">A carta está incluída no plano CV + Carta. Para a desbloquear, fala connosco no WhatsApp.</p>` : `
       <div class="desbloquear">
-        <div class="desbloquear-cabeca"><div><strong>CV + Carta de candidatura</strong><span>A carta e o teu CV, em PDF, sem marcas</span></div><div class="desbloquear-preco">${esc(cartaPlano?.preco ?? '')} <small>MT</small></div></div>
+        <div class="desbloquear-cabeca"><div><strong>CV + Carta de candidatura</strong><span>A carta e o teu CV, em PDF, sem marcas</span></div><div class="desbloquear-preco">${esc(valorPreco(cartaPlano?.preco ?? ''))} <small>${esc(moeda())}</small></div></div>
         <button class="btn btn-grande btn-bloco" data-acao-carta="desbloquear">${ic('cadeado')}Desbloquear CV + Carta</button>
         <p class="desbloquear-nota">${ic('lapis')}<span>Depois de pagar, ainda podes ajustar o texto antes de descarregar.</span></p>
       </div>`}
@@ -1934,7 +1940,7 @@ async function carregarConfig() {
     const r = await fetch('/api/config');
     if (r.ok) {
       const c = await r.json();
-      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '', ia: c.ia === true, teste: c.teste === true, emola: c.emola?.numero ? c.emola : null };
+      if (Array.isArray(c.planos) && c.planos.length) CONFIG = { planos: c.planos, whatsapp: c.whatsapp || '', pais: c.pais || '', ia: c.ia === true, teste: c.teste === true, emola: c.emola?.numero ? c.emola : null, moeda: c.moeda === 'Kz' ? 'Kz' : 'MT' };
       aplicarModoIA();
       // Cidades, línguas e exemplos de telefone do país do cliente (pelo IP)
       definirPais(c.pais);

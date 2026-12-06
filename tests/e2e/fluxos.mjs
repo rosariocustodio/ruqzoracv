@@ -459,6 +459,25 @@ try {
     assert.ok(await pg.$('[data-escolha="Luanda"]'), 'Luanda aparece');
     assert.equal(await pg.$('[data-escolha="Maputo"]'), null, 'Maputo não aparece');
     await pg.screenshot({ path: `${PASTA}/angola-cidades.png` });
+    // pagamento em Angola: preços em kwanzas, sem M-Pesa nem e-Mola, um só botão (Multicaixa Express ou Referência)
+    await pg.evaluate(() => {
+      const e = JSON.parse(localStorage.getItem('ruqzora-cv:v1'));
+      Object.assign(e, { origem: 'criar', plano: 'cv2', passo: 7, cv: { pessoal: { nome: 'Joana Teste', titulo: 'Vendedora', telefone: '923456789' }, perfil: 'Tenho experiência em vendas.', experiencias: [], formacao: [{ curso: '12.ª classe', instituicao: 'Escola Y', fim: '2018' }], competencias: ['Vendas'], idiomas: [], extras: [] } });
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify(e));
+    });
+    await pg.goto(BASE + '/#pagar');
+    await pg.reload();
+    await pg.waitForSelector('#btn-levar >> text=2 800 Kz');
+    assert.match(await pg.textContent('#planos-escolha'), /3 500\s*Kz/);
+    assert.match(await pg.textContent('#planos-escolha'), /só mais 700 Kz/);
+    assert.doesNotMatch(await pg.textContent('#ecra-pagar'), /\bMT\b/, 'nada em meticais');
+    await pg.click('#btn-levar');
+    await pg.waitForSelector('#cartao-pagamento:not([hidden])');
+    assert.ok(!(await pg.isVisible('#escolha-metodo')), 'sem M-Pesa / e-Mola');
+    assert.ok(!(await pg.isVisible('#emola')) && !(await pg.isVisible('#telefone-pagamento')), 'sem e-Mola nem campo do número');
+    assert.match(await pg.textContent('#btn-pagar'), /Pagar 2 800 Kz.*Multicaixa Express ou Referência/);
+    assert.match(await pg.getAttribute('#btn-pagar', 'href'), /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=/);
+    await pg.screenshot({ path: `${PASTA}/angola-pagar.png` });
     await c.close();
   });
 

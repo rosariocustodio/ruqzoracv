@@ -7,8 +7,8 @@
 // pagamentos antigos desse produto continuem a funcionar.
 export const PLANOS = {
   cv1: { id: 'cv1', nome: 'CV 1 página', preco: 149, paginas: 1, carta: false, nivel: 1, variavel: 'PRODUCT_CV1', venda: false },
-  cv2: { id: 'cv2', nome: 'CV Profissional', preco: 199, paginas: 2, carta: false, nivel: 2, variavel: 'PRODUCT_CV2', padrao: '3676943', venda: true },
-  carta: { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, nivel: 3, variavel: 'PRODUCT_CARTA', padrao: '4274951', venda: true },
+  cv2: { id: 'cv2', nome: 'CV Profissional', preco: 199, paginas: 2, carta: false, nivel: 2, variavel: 'PRODUCT_CV2', padrao: '3676943', venda: true, precoAO: 2800 },
+  carta: { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, nivel: 3, variavel: 'PRODUCT_CARTA', padrao: '4274951', venda: true, precoAO: 3500 },
 };
 
 // MODO DE TESTE (pedido do dono, antes do lançamento): ninguém paga — o botão "Desbloquear grátis"
@@ -26,8 +26,11 @@ export function idProduto(plano) {
 /** Segurança extra: se o ID do produto não bater certo, reconhece o plano à venda pelo valor pago em MT. */
 export function planoPorValor(valor, moeda) {
   const v = Number(valor);
-  if (!v || (moeda && !/^(MZN|MT)$/i.test(String(moeda)))) return null;
-  const p = Object.values(PLANOS).find((x) => x.venda && x.preco === v);
+  if (!v) return null;
+  // Angola (venda internacional na EscalePay): os mesmos produtos, com o preço em kwanzas
+  const kz = moeda && /^(AOA|KZ)$/i.test(String(moeda));
+  if (moeda && !kz && !/^(MZN|MT)$/i.test(String(moeda))) return null;
+  const p = Object.values(PLANOS).find((x) => x.venda && (kz ? x.precoAO : x.preco) === v);
   return p ? p.id : null;
 }
 
