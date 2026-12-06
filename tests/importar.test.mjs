@@ -306,3 +306,27 @@ test('CV do Word sem datas (Moçambique): trabalhos em lista, tabela de línguas
   assert.ok(cv.extras.some((x) => x.titulo === 'Curso de Metodologia de Ensino pela Universidade Pedagógica do Maputo (2024)'));
   assert.ok(cv.extras.some((x) => x.titulo.includes('formação sobre Planificação')), 'palavras coladas do Word separadas');
 });
+
+// Bug reportado pelo dono: um CV feito no próprio site (Azul com foto, barra lateral à esquerda) foi lido com o
+// nome da escola no lugar do nome, o título errado e "Negócio próprio" como tarefa. Os PDFs em tests/pdfs/ são
+// os pedaços de texto (pdf.js) de um CV INVENTADO desenhado em todos os modelos, com e sem foto.
+test('CVs feitos no próprio site (todos os modelos, com e sem foto): nome, título, escola e empresas certos', () => {
+  const pasta = new URL('./pdfs/', import.meta.url);
+  const ficheiros = readdirSync(pasta).filter((f) => f.endsWith('.json'));
+  assert.ok(ficheiros.length >= 30);
+  for (const f of ficheiros) {
+    const paginas = JSON.parse(readFileSync(new URL(f, pasta), 'utf8'));
+    const texto = paginas.map((p) => textoDoPdf(p.itens, p.largura)).join('\n');
+    const { R } = lerCV(texto);
+    assert.equal(R.nome, 'Tomás Armando Sitoe', `${f}: nome`);
+    assert.equal(R.objetivo, 'Programador', `${f}: título`);
+    assert.equal(R.escola, 'Instituto Superior Mutasa', `${f}: escola`);
+    assert.equal(R.nacionalidade, 'Moçambicana', `${f}: nacionalidade`);
+    assert.equal(R.estadoCivil, 'Solteiro', `${f}: estado civil`);
+    const exps = R.exps.map((e) => `${e.cargo} @ ${e.empresa}`).sort();
+    assert.deepEqual(exps, ['Operador de caixa @ Trabalho por conta própria', 'Programador @ Negócio próprio'], `${f}: experiência`);
+    assert.ok(R.exps.every((e) => !e.tarefas.some((t) => /pr[oó]pri/i.test(t))), `${f}: a empresa não é tarefa`);
+    const cv = compilarCV(R);
+    assert.equal(cv.formacao[0].curso, 'Curso Técnico Médio de Economia', `${f}: curso`);
+  }
+});

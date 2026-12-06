@@ -70,9 +70,17 @@ function valorDe(texto, rotulos) {
     for (const r of rotulos) {
       const i = t.indexOf(r);
       if (i >= 0 && /[:：-]/.test(linha.slice(i + r.length, i + r.length + 4))) {
-        return limpar(linha.slice(i + r.length).replace(/^[\s:：\-–|]+/, ''));
+        const v = limpar(linha.slice(i + r.length).replace(/^[\s:：\-–|]+/, ''));
+        if (v) return v;
       }
     }
+  }
+  // rótulo sozinho numa linha e o valor na linha seguinte (modelos com barra lateral: "Nacionalidade" / "Moçambicana")
+  const ls = texto.split('\n').map((l) => l.trim());
+  for (let k = 0; k + 1 < ls.length; k++) {
+    if (!rotulos.includes(semAcentos(ls[k]).replace(/[\s:：]+$/, ''))) continue;
+    const v = ls[k + 1];
+    if (v && !/:/.test(v) && !seccaoDe(v) && v.split(/\s+/).length <= 6) return limpar(v);
   }
   return '';
 }
@@ -118,7 +126,7 @@ export function areaDe(texto) {
 
 function nivelDe(linha) {
   const t = semAcentos(linha);
-  const depois = (re) => { const m = linha.match(re); return m ? limpar(m[1].split(/\s[-–—]\s/)[0]).replace(/[.,;]$/, '') : ''; };
+  const depois = (re) => { const m = linha.match(re); return m ? limpar(m[1].split(/\s[-–—]\s/)[0]).replace(/[.,;]$/, '').replace(/\s+\(?(?:19|20)\d{2}\)?$/, '') : ''; }; // "Economia 2021" → "Economia" (o ano já vai para a data)
   if (/doutoramento|doutorado/.test(t)) return { nivel: 'Doutoramento', curso: '', titulo: tituloFormacao(linha) };
   if (/mestrado/.test(t)) return { nivel: 'Mestrado', curso: depois(/mestrado\s+(?:em|de)\s+([^,(\n–—|;]+)/i) };
   if (/bacharelato/.test(t)) return { nivel: 'Bacharelato', curso: depois(/bacharelato\s+(?:em|de)\s+([^,(\n–—|;]+)/i) };
@@ -204,14 +212,15 @@ export function lerCV(textoOriginal) {
   const nascExtenso = valorNasc.match(/\b\d{1,2}\s+de\s+\p{L}{3,10}\s+de\s+(?:19|20)\d{2}\b/u)?.[0];
   if (nasc) { R.nascimento = nasc.replace(/[.-]/g, '/'); marca('nascimento'); }
   else if (nascExtenso) { R.nascimento = limpar(nascExtenso); marca('nascimento'); }
-  const nac = valorDe(texto, ['nacionalidade']).split(/[,;]/)[0];
+  const nac = valorDe(texto, ['nacionalidade']).split(/[,;·•|]/)[0].trim();
   if (nac) { R.nacionalidade = nac.charAt(0).toUpperCase() + nac.slice(1).toLowerCase(); marca('nacionalidade'); }
-  const ec = valorDe(texto, ['estado civil']).split(/[,;]/)[0];
+  const ec = valorDe(texto, ['estado civil']).split(/[,;·•|]/)[0].trim();
   if (ec) { R.estadoCivil = ec.charAt(0).toUpperCase() + ec.slice(1).toLowerCase(); marca('estadoCivil'); }
 
   // 4) nome e título (no topo, antes da primeira secção)
-  const ehContacto = (l) => RE_EMAIL.test(l) || RE_TEL.test(l) || /:/.test(l) || /curriculum|curr[ií]culo|^cv$/i.test(l);
-  const topo = (blocos.topo || []).filter((l) => l && !ehContacto(l));
+  const ehContacto = (l) => RE_EMAIL.test(l) || RE_TEL.test(l) || /:/.test(l) || /curriculum|curr[ií]culo|^cv$/i.test(l) || ehMorada(l);
+  // "Programador | email@…" (título e contactos na mesma linha) → "Programador"
+  const topo = (blocos.topo || []).map((l) => (l.includes(' | ') ? l.split(' | ').filter((c) => !ehContacto(c)).join(' | ') : l)).filter((l) => l && !ehContacto(l));
   const candidatoNome = topo.find((l) => /^[\p{L}' .-]{5,60}$/u.test(l) && l.split(/\s+/).length >= 2 && l.split(/\s+/).length <= 6 && !letrasEspacadas(l))
     || nomeNoMeio(linhas, blocos);
   const nomeRotulo = valorDe(texto, ['nome completo', 'nome']);
@@ -454,6 +463,11 @@ function juntarEspacadas(l) {
   }).join(' · ');
 }
 
+/** "Maputo, Moçambique" / "Luanda - Angola": a morada, não um título. */
+function ehMorada(l) {
+  return /[,\-–]\s*(mo[cç]ambique|angola)\s*$/i.test(l) || /^(mo[cç]ambique|angola)$/i.test(l.trim());
+}
+
 const NAO_NOME = /\b(microsoft|excel|word|office|powerpoint|internet|windows|gest[aã]o|atendimento|trabalho|equipa|lideran[cç]a|comunica[cç][aã]o|contabilidade|vendas|marketing|curriculum|curr[ií]culo|vitae)\b/i;
 /**
  * Nome fora do topo (CVs de 2 colunas: a barra lateral é lida primeiro).
@@ -511,13 +525,40 @@ export function textoDoPdf(itens, largura = 595) {
     s: it.str, x: it.transform?.[4] ?? 0, y: it.transform?.[5] ?? 0, w: it.width || 0, h: Math.abs(it.transform?.[3] || it.height || 10),
   }));
   const col = dividirColunas(its, largura);
-  if (col) return [...linhasPorPosicao(col.esq), ...linhasPorPosicao(col.dir)].join('\n');
-  return linhasPorPosicao(its).join('\n');
+  const linhas = col ? [...linhasPorPosicao(col.esq), ...linhasPorPosicao(col.dir)] : linhasPorPosicao(its);
+  return nomePrimeiro(linhas).map((l) => l.t).join('\n');
+}
+
+/**
+ * O nome é a letra MAIOR do CV. Nos modelos com barra lateral, a barra é lida primeiro e o nome (na
+ * coluna da direita) ficava no meio do texto — e a última linha da barra (ex.: o nome de uma escola)
+ * passava por nome. Aqui o nome (1 a 3 linhas seguidas com a letra maior, só letras) passa para o
+ * início, numa só linha, com o título logo a seguir (se estiver colado por baixo). Só muda de sítio.
+ */
+function nomePrimeiro(linhas) {
+  if (linhas.length < 6) return linhas;
+  const alturas = linhas.map((l) => l.h).sort((a, b) => a - b);
+  const mediana = alturas[Math.floor(alturas.length / 2)];
+  const maior = alturas.at(-1);
+  if (maior < mediana * 1.8) return linhas;
+  const k = linhas.findIndex((l) => l.h >= maior * 0.9);
+  let fim = k;
+  while (fim + 1 < linhas.length && fim - k < 2 && linhas[fim + 1].h >= maior * 0.9) fim++;
+  const grupo = linhas.slice(k, fim + 1);
+  const nome = grupo.map((l) => l.t).join(' ');
+  const palavras = nome.split(/\s+/).length;
+  if (!/^[\p{L}' .-]+$/u.test(nome) || palavras < 2 || palavras > 6) return linhas;
+  // o título (cargo) logo por baixo do nome, mais pequeno mas maior do que o texto normal ou colado
+  const seg = linhas[fim + 1];
+  const titulo = seg && seg.h < maior * 0.9 && Math.abs(grupo.at(-1).y - seg.y) < maior * 2.2 && /^[\p{L}' .,&/-]{3,60}$/u.test(seg.t) && !seccaoDe(seg.t) && !ehMorada(seg.t) ? [seg] : [];
+  if (k === 0 && grupo.length === 1) return linhas;
+  const resto = linhas.filter((l, i) => (i < k || i > fim) && !titulo.includes(l));
+  return [{ t: nome, h: maior, y: grupo[0].y }, ...titulo, ...resto];
 }
 
 function dividirColunas(its, L) {
   let melhor = null;
-  for (let f = 0.2; f <= 0.52; f += 0.01) {
+  for (let f = 0.2; f <= 0.72; f += 0.01) {
     const x = L * f;
     const esq = []; const dir = []; let cruzam = 0;
     for (const i of its) {
@@ -560,7 +601,7 @@ function linhasPorPosicao(its) {
       t += p.s;
       fim = p.x + p.w;
     }
-    return t.replace(/\s+/g, ' ').trim();
+    return { t: t.replace(/\s+/g, ' ').trim(), h: Math.max(...partes.map((p) => p.h)), y: l.y };
   });
 }
 
@@ -594,6 +635,24 @@ function prepararLinhas(texto) {
       if (!nomeJunto && espacadasNoInicio === 2 && saida.filter(Boolean).length === 1) { const k = saida.findIndex(Boolean); saida[k] = `${saida[k]} ${palavra}`; nomeJunto = true; continue; }
       saida.push(palavra);
       saida.espacadas.add(palavra);
+      continue;
+    }
+    // datas à esquerda partidas em 2 linhas ("2023 – | Programador" / "2025") → "2023 – 2025 | Programador"
+    const dataCortada = l.match(/^((?:\d{1,2}[/.-])?(?:19|20)\d{2})\s*[–—-]\s*\|\s*(.+)$/);
+    const fimData = brutas[i + 1]?.match(/^((?:\d{1,2}[/.-])?(?:19|20)\d{2}|atual|actual|presente|hoje)(?:\s*\|\s*(.+))?$/i);
+    if (dataCortada && fimData) {
+      saida.push(`${dataCortada[1]} – ${fimData[1]} | ${dataCortada[2]}`);
+      if (fimData[2]) brutas[i + 1] = fimData[2]; else i++; // "2025 | Negócio próprio": a empresa fica na linha seguinte
+      continue;
+    }
+    // título partido numa coluna estreita com a data à direita: "Curso Técnico Médio | 2021" / "de Economia"
+    // ou "Curso Técnico Médio de | 2021" / "Economia" → "Curso Técnico Médio de Economia | 2021"
+    const comData = l.match(/^(.+?)\s*\|\s*((?:\d{1,2}[/.-])?(?:19|20)\d{2}(?:\s*[–—-]\s*(?:(?:\d{1,2}[/.-])?(?:19|20)\d{2}|atual|actual|presente))?)$/i);
+    const cont = brutas[i + 1];
+    if (comData && cont && !cont.includes('|') && !periodoDe(cont) && !seccaoDe(cont) && !BALA.test(cont) && cont.split(/\s+/).length <= 5
+      && (/^(de|da|do|das|dos|em|e)\s/.test(cont) || LIGACAO_FINAL.test(comData[1]))) {
+      saida.push(`${comData[1]} ${cont} | ${comData[2]}`);
+      i++;
       continue;
     }
     if (/\s\|\s/.test(l)) {
@@ -632,8 +691,10 @@ function pareceCabecalho(l) {
 }
 function pareceEmpresa(l) {
   if (!l || BALA.test(l) || periodoDe(l) || seccaoDe(l) || comecaPorVerbo(l) || l.split(/\s+/).length > 8 || /[.!?]$/.test(l)) return false;
-  return RE_EMPRESA.test(semAcentos(l)) || palavrasMaiusculas(l) >= 0.6;
+  return RE_EMPRESA.test(semAcentos(l)) || PROPRIO.test(semAcentos(l)) || palavrasMaiusculas(l) >= 0.6;
 }
+/** Quem trabalhou por conta própria escreve isso no sítio da empresa ("Negócio próprio", "Trabalho por conta própria"). */
+const PROPRIO = /\b(negocio proprio|conta propria|empresa propria|trabalho independente|freelanc\w*|autonomo)\b/i;
 /** "Escola Secundária Josina Machel Maputo." → "Escola Secundária Josina Machel" (a cidade colada no fim não faz parte do nome). */
 function semCidadeFinal(nome) {
   let t = aparar(String(nome || '').replace(/[.;,]+\s*$/, ''));
@@ -703,6 +764,9 @@ function experienciasPorDatas(linhas) {
       else acc.push(l);
       return acc;
     }, []);
+    // "(2024 – 2025)" / "Operador de caixa" / "Trabalho por conta própria": cargo e, por baixo, a empresa
+    const curta = (l) => l && !BALA.test(l) && !comecaPorVerbo(l) && !periodoDe(l) && !/[.;:!?]$/.test(l) && l.split(/\s+/).length <= 6;
+    if (!t.cargo && !t.empresa && curta(corpo[0]) && pareceEmpresa(corpo[1])) { t.cargo = corpo.shift(); t.empresa = corpo.shift(); }
     if (!t.empresa && pareceEmpresa(corpo[0])) t.empresa = corpo.shift();
     if (!t.cargo && pareceCabecalho(corpo[0])) partirCargoEmpresa(t, corpo.shift());
     for (const l of corpo) {
