@@ -1335,6 +1335,12 @@ function desenharPagar() {
   }
   $('#btn-pagar').hidden = pago();
   $('#btn-ja-paguei').hidden = pago() || teste;
+  // Pedido do dono: primeiro escolhe-se o plano e carrega-se em "Levar"; só depois aparece como pagar.
+  if (E.aguardar || pago()) pagamentoAberto = true;
+  const levar = $('#btn-levar');
+  levar.hidden = pago() || pagamentoAberto;
+  levar.innerHTML = `Levar ${esc(info.nome)} · ${esc(info.preco)} MT`;
+  $('#cartao-pagamento').hidden = pago() || !pagamentoAberto;
   // Escolha da forma de pagamento (pedido do dono): M-Pesa paga-se na página da EscalePay;
   // e-Mola é uma transferência para o número do dono + código. Só se mostra o que a pessoa escolheu.
   const comEscolha = Boolean(CONFIG.emola) && !teste && !pago();
@@ -1343,9 +1349,21 @@ function desenharPagar() {
   $('#escolha-metodo').hidden = !comEscolha;
   $$('[data-metodo]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.metodo === E.metodo)));
   $('#via-mpesa').hidden = comEscolha && E.metodo !== 'mpesa';
+  // M-Pesa: tocar no símbolo abre logo a página da EscalePay; aqui fica o número (para reconhecer o pagamento) e "Já paguei"
+  const opMpesa = $('[data-metodo="mpesa"]');
+  if (comEscolha && info.checkout) { const u = new URL(info.checkout); u.searchParams.set('utm_content', E.sessao); opMpesa.href = u.toString(); } else opMpesa.removeAttribute('href');
+  $('#mpesa-info').hidden = !comEscolha;
+  $('label[for="telefone-pagamento"]').textContent = comEscolha ? 'Número M-Pesa com que pagaste' : 'Número M-Pesa com que vais pagar';
+  const dicaTel = $('#telefone-pagamento + .dica');
+  if (dicaTel) dicaTel.innerHTML = comEscolha ? 'Confirma que é <strong>o mesmo número</strong> com que pagaste. É assim que reconhecemos o teu pagamento.' : 'Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.';
+  if (comEscolha) { botao.classList.add('btn-sec'); botao.classList.remove('btn-grande', 'btn-pagar'); botao.textContent = 'Abrir outra vez a página de pagamento'; }
+  else { botao.classList.remove('btn-sec'); botao.classList.add('btn-grande', 'btn-pagar'); }
   desenharEmola(info);
-  if (E.aguardar && !pago()) mostrarEstadoPagamento('espera');
+  // "À espera da confirmação…" é só do M-Pesa (no e-Mola a pessoa usa o código)
+  if (E.aguardar && !pago() && E.metodo !== 'emola') mostrarEstadoPagamento('espera');
+  else if (E.metodo === 'emola' && $('#estado-pagamento .roda')) mostrarEstadoPagamento('');
 }
+let pagamentoAberto = false;
 
 /** Resumo do CV em texto simples (para a mensagem do WhatsApp; sem foto nem BI). */
 function textoResumoCV(cv) {
@@ -1404,7 +1422,8 @@ async function usarCodigo() {
 function mostrarEstadoPagamento(tipo, msg = '') {
   const c = $('#estado-pagamento');
   if (tipo === 'espera') {
-    c.innerHTML = `<div class="aviso info estado-pagamento"><div class="roda"></div><div>À espera da confirmação do pagamento… Depois de pagares, volta a esta página. A verificação é automática.</div></div>`;
+    const semNumero = !normalizarTelefone(E.telefone);
+    c.innerHTML = `<div class="aviso info estado-pagamento"><div class="roda"></div><div>À espera da confirmação do pagamento… Depois de pagares, volta a esta página. A verificação é automática.${semNumero ? ' <strong>Escreve acima o número com que pagaste.</strong>' : ''}</div></div>`;
   } else if (tipo === 'erro') {
     const wa = linkWhatsApp(`Olá! Paguei no CVCerto com o número ${E.telefone} mas o site não reconheceu o pagamento.`);
     c.innerHTML = aviso('atencao', `${esc(msg)}${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Pedir ajuda no WhatsApp</a>` : ''}`);
@@ -2020,8 +2039,23 @@ function ligarEventos() {
   $('#btn-pagar').addEventListener('click', aoClicarPagar);
   $('#btn-ja-paguei').addEventListener('click', () => verificarPagamento(true));
   $('#btn-codigo').addEventListener('click', usarCodigo);
+  $('#btn-levar').addEventListener('click', () => {
+    pagamentoAberto = true;
+    registarEvento('levar_' + E.plano);
+    desenharPagar();
+    $('#cartao-pagamento').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $$('[data-metodo]').forEach((b) => b.addEventListener('click', () => {
     E.metodo = b.dataset.metodo;
+    if (E.metodo === 'mpesa' && b.getAttribute('href')) {
+      // a página da EscalePay abre logo (o link segue); o site fica à espera da confirmação
+      const tel = $('#telefone-pagamento');
+      if (!normalizarTelefone(E.telefone) && normalizarTelefone(tel.value)) E.telefone = tel.value.trim();
+      E.aguardar = { plano: E.plano, desde: Date.now() };
+      registarEvento('clicou_pagar');
+      iniciarVerificacao();
+    }
+    guardar();
     desenharPagar();
     registarEvento('metodo_' + E.metodo);
   }));

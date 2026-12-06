@@ -266,17 +266,19 @@
             <span><strong>Tens alguma dúvida sobre o teu CV?</strong><small>Fala connosco no WhatsApp. A mensagem já leva o resumo do teu CV.</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
           <div id="aviso-paginas"></div>
+          <button type="button" class="btn btn-grande btn-levar" id="btn-levar">Levar</button>
         </div>
-        <div class="cartao pagamento">
+        <div class="cartao pagamento" id="cartao-pagamento" hidden>
           <div class="pagamento-cabeca"><h2>Pagar com segurança</h2></div>
           <div class="escolha-metodo" id="escolha-metodo" hidden>
             <p class="escolha-titulo">Como queres pagar?</p>
             <div class="escolha-botoes" role="radiogroup" aria-label="Forma de pagamento">
-              <button type="button" class="metodo-op mpesa" data-metodo="mpesa" role="radio" aria-checked="false"><span class="metodo mpesa">M-Pesa</span><small>Pagamento automático</small></button>
+              <a class="metodo-op mpesa" data-metodo="mpesa" role="radio" aria-checked="false" target="_blank" rel="noopener"><span class="metodo mpesa">M-Pesa</span><small>Pagamento automático</small></a>
               <button type="button" class="metodo-op emola" data-metodo="emola" role="radio" aria-checked="false"><span class="metodo emola">e-Mola</span><small>Transferência + código</small></button>
             </div>
           </div>
           <div id="via-mpesa">
+          <p class="mpesa-info" id="mpesa-info" hidden>Abrimos a página de pagamento da EscalePay. Paga lá e volta a esta página: o teu CV desbloqueia sozinho.</p>
           <label class="campo" for="telefone-pagamento">Número M-Pesa com que vais pagar</label>
           <input type="tel" id="telefone-pagamento" inputmode="tel" autocomplete="tel" placeholder="84 123 4567">
           <p class="dica">Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.</p>

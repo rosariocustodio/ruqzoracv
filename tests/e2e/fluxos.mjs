@@ -249,26 +249,30 @@ try {
     await p.waitForSelector('#previa-pagar canvas.previa-imagem');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal');
     await p.screenshot({ path: `${PASTA}/3a-checkout.png`, fullPage: true });
-    // escolher a carta muda o botão para 249 MT; voltar ao CV volta a 199 MT
-    // primeiro escolhe-se a forma de pagamento: antes disso nem o M-Pesa nem o e-Mola aparecem
+    // pedido do dono: primeiro o plano e o botão "Levar"; só depois aparece como pagar
+    assert.ok(!(await p.isVisible('#cartao-pagamento')), 'antes de "Levar" não aparece nada de pagamento');
+    await p.check('input[name=plano][value=carta]');
+    await p.waitForSelector('#btn-levar >> text=249 MT');
+    await p.check('input[name=plano][value=cv2]');
+    await p.waitForSelector('#btn-levar >> text=199 MT');
+    await p.click('#btn-levar');
+    await p.waitForSelector('#cartao-pagamento:not([hidden])');
+    assert.ok(!(await p.isVisible('#btn-levar')), 'o botão "Levar" sai depois de carregado');
+    // depois escolhe-se a forma de pagamento: antes disso nem o M-Pesa nem o e-Mola abrem nada
     assert.ok(await p.isVisible('#escolha-metodo'), 'escolha M-Pesa / e-Mola visível');
-    assert.ok(!(await p.isVisible('#btn-pagar')) && !(await p.isVisible('#emola')), 'nada aberto antes de escolher');
+    assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#emola')), 'nada aberto antes de escolher');
     await p.click('[data-metodo=emola]');
     await p.waitForSelector('#emola:not([hidden])');
-    assert.ok(!(await p.isVisible('#btn-pagar')), 'e-Mola escolhido: o botão M-Pesa esconde-se');
-    await p.click('[data-metodo=mpesa]');
-    assert.ok(!(await p.isVisible('#emola')), 'M-Pesa escolhido: o e-Mola esconde-se');
-    await p.check('input[name=plano][value=carta]');
-    await p.waitForSelector('#btn-pagar >> text=Pagar 249 MT');
-    await p.check('input[name=plano][value=cv2]');
-    await p.waitForSelector('#btn-pagar >> text=Pagar 199 MT');
-    await p.fill('#telefone-pagamento', '84 000 0001');
-    const href = await p.getAttribute('#btn-pagar', 'href');
+    assert.ok(!(await p.$('#estado-pagamento .roda')), 'e-Mola: sem "À espera da confirmação"');
+    // M-Pesa: tocar no símbolo abre logo a página da EscalePay
+    const href = await p.getAttribute('[data-metodo=mpesa]', 'href');
     assert.match(href, /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=[A-Za-z0-9_-]{24}$/);
     await p.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
-    const [popup] = await Promise.all([p.waitForEvent('popup'), p.click('#btn-pagar')]);
+    const [popup] = await Promise.all([p.waitForEvent('popup'), p.click('[data-metodo=mpesa]')]);
     await popup.close();
+    assert.ok(!(await p.isVisible('#emola')), 'M-Pesa escolhido: o e-Mola esconde-se');
     await p.waitForSelector('#estado-pagamento .roda');
+    await p.fill('#telefone-pagamento', '84 000 0001');
     await p.screenshot({ path: `${PASTA}/3-pagar.png`, fullPage: true });
     await pagar('PEDIDO-A', '258840000001', '1002');
     await p.waitForSelector('#faixa-pago >> text=Pagamento confirmado', { timeout: 20000 });
@@ -680,7 +684,10 @@ try {
   await passo('melhorar: pagar plano com carta, rever a carta e descarregar o PDF', async () => {
     await q.waitForSelector('#planos-escolha .plano-op');
     await q.check('input[name=plano][value=carta]');
-    await q.click('[data-metodo=mpesa]');
+    await q.click('#btn-levar');
+    await q.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
+    const [janela] = await Promise.all([q.waitForEvent('popup'), q.click('[data-metodo=mpesa]')]);
+    await janela.close();
     await q.fill('#telefone-pagamento', '+258 84 000 0002');
     await pagar('PEDIDO-B', '840000002', '1003');
     await q.click('#btn-ja-paguei');
@@ -817,6 +824,7 @@ try {
     });
     const pg = await c.newPage();
     await pg.goto(BASE + '/#pagar');
+    await pg.click('#btn-levar');
     await pg.click('[data-metodo=emola]');
     await pg.waitForSelector('#emola:not([hidden])');
     assert.match(await pg.textContent('#emola'), /199 MT/);
