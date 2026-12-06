@@ -343,3 +343,19 @@ test('config: WhatsApp do dono por defeito (83 526 6062) e a variável da Vercel
   assert.equal((await (await config(new Request('http://x/api/config'))).json()).whatsapp, '258840000000');
   if (antes === undefined) delete process.env.SUPPORT_WHATSAPP; else process.env.SUPPORT_WHATSAPP = antes;
 });
+
+// Pergunta do dono: "e se a pessoa pagar com outro número?" — o link de pagamento leva a sessão (utm_content);
+// quando a EscalePay a devolve no aviso, o CV desbloqueia sem número nenhum.
+test('verificar: pagamento reconhecido pela sessão do link, mesmo pago com outro número (ou sem número)', async () => {
+  await webhook(pedidoWebhook(evento({ order_id: 'PORSESSAO', utm_content: SESSAO_A, customer: { customer_phone: '849999999' } })));
+  const a = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, plano: 'cv1' })));
+  assert.equal(a.pago, true, 'sem número: reconhecido pela sessão');
+  const a2 = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
+  assert.equal(a2.pago, true, 'com outro número escrito: continua reconhecido pela sessão');
+  const b = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_B, plano: 'cv1' })));
+  assert.equal(b.pago, false, 'outra sessão não apanha este pagamento');
+  // sem utm devolvido pela EscalePay, o número continua a funcionar
+  await webhook(pedidoWebhook(evento({ order_id: 'SEMUTM', customer: { customer_phone: '847777777' } })));
+  const c = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_B, telefone: '84 777 7777', plano: 'cv1' })));
+  assert.equal(c.pago, true);
+});

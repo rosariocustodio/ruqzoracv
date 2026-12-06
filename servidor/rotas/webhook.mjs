@@ -65,7 +65,12 @@ export default async (req) => {
     for (const tel of original.telefones || []) {
       await loja.juntarAoConjunto(`pag:tel:${tel}`, pedido, TTL.pagamento);
     }
-    if (!telefones.length) console.warn('[webhook] pagamento sem telefone', pedido);
+    // o link de pagamento leva a sessão do navegador (utm_content): se a EscalePay a devolver, o CV
+    // desbloqueia sozinho, seja qual for o número com que a pessoa pagou
+    if (original.utm_content && /^[A-Za-z0-9_-]{16,64}$/.test(original.utm_content)) {
+      await loja.juntarAoConjunto(`pag:sess:${original.utm_content}`, pedido, TTL.pagamento);
+    }
+    if (!telefones.length && !original.utm_content) console.warn('[webhook] pagamento sem telefone nem sessão', pedido);
 
     return json(200, { ok: true, duplicado: !novo });
   } catch (e) {

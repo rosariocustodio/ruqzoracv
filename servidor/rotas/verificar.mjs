@@ -20,11 +20,14 @@ export default async (req) => {
       if (!modoTeste()) throw new ErroHttp(403, 'O modo de teste está desligado.', 'teste');
       return sucesso(sessao, { plano, pedido: `teste-${sessao}` });
     }
-    const tel = normalizarTelefone(telefone);
-    if (!tel) throw new ErroHttp(400, 'Número de telefone inválido.', 'telefone');
+    // o número é opcional: primeiro procuram-se os pagamentos feitos a partir deste navegador
+    // (a sessão vai no link de pagamento e a EscalePay devolve-a no aviso), depois os deste número
+    const tel = telefone ? normalizarTelefone(telefone) : '';
+    if (telefone && !tel) throw new ErroHttp(400, 'Número de telefone inválido.', 'telefone');
 
     const loja = obterLoja();
-    const pedidos = await loja.membros(`pag:tel:${tel}`);
+    const daSessao = new Set(await loja.membros(`pag:sess:${sessao}`));
+    const pedidos = [...new Set([...daSessao, ...(tel ? await loja.membros(`pag:tel:${tel}`) : [])])];
     if (!pedidos.length) return json(200, { pago: false, motivo: 'nao_encontrado' });
     const registos = (await Promise.all(pedidos.slice(0, 20).map((id) => loja.obter(`pag:pedido:${id}`)))).filter(Boolean);
     const agora = Date.now();
@@ -38,7 +41,7 @@ export default async (req) => {
     // 2) Procura um pagamento recente, que cubra o plano e ainda livre.
     //    Preferimos o plano mais barato que serve e o pagamento mais antigo.
     const candidatos = registos
-      .filter((r) => agora - r.recebido_em <= JANELA_MS && cobre(r.plano, plano))
+      .filter((r) => (daSessao.has(r.pedido) || agora - r.recebido_em <= JANELA_MS) && cobre(r.plano, plano))
       .sort((a, b) => PLANOS[a.plano].nivel - PLANOS[b.plano].nivel || a.recebido_em - b.recebido_em);
 
     for (const r of candidatos) {
@@ -46,8 +49,8 @@ export default async (req) => {
     }
 
     if (candidatos.length) return json(200, { pago: false, motivo: 'usado', mensagem: 'Este pagamento já foi usado noutro CV.' });
-    const recentes = registos.filter((r) => agora - r.recebido_em <= JANELA_MS);
-    if (recentes.length) return json(200, { pago: false, motivo: 'plano_inferior', mensagem: 'Encontrámos um pagamento deste número, mas de um plano mais barato do que o escolhido.' });
+    const recentes = registos.filter((r) => daSessao.has(r.pedido) || agora - r.recebido_em <= JANELA_MS);
+    if (recentes.length) return json(200, { pago: false, motivo: 'plano_inferior', mensagem: 'Encontrámos o teu pagamento, mas de um plano mais barato do que o escolhido.' });
     return json(200, { pago: false, motivo: 'nao_encontrado' });
   } catch (e) {
     return respostaErro(e);
