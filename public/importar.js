@@ -38,14 +38,14 @@ function seccaoDe(linha) {
 
 // ---------------------------------------------------------------- datas
 const ANO = '(19[5-9]\\d|20[0-4]\\d)';
-const MES = '(?:\\d{1,2}[/.-]|(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\\.?\\s*(?:de\\s*)?)?';
+const MES = '(?:\\d{1,2}[/.-]|(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\\.?[\\s/.-]*(?:de\\s*)?)?';
 const ATUAL = '(atual|actual|actualmente|atualmente|presente|hoje|data|momento|presentemente|o presente)';
 const RE_PERIODO = new RegExp(`${MES}${ANO}\\s*(?:-|–|—|a|até|ate|ao?)\\s*(?:(?:até|ate)\\s+)?(?:${MES}${ANO}|${ATUAL}[a-z]*)`, 'i');
 const RE_DESDE = new RegExp(`(?:desde|de)\\s+${MES}${ANO}`, 'i');
 const RE_ANO = new RegExp(ANO);
 
 /** Tira parênteses vazios e pontuação solta nas pontas. */
-const aparar = (t) => limpar(String(t).replace(/\(\s*\)|\[\s*\]/g, ' ')).replace(/^[\s()[\]|,;:–—-]+|[\s()[\]|,;:–—-]+$/g, '').trim();
+const aparar = (t) => limpar(String(t).replace(/\(\s*\)|\[\s*\]/g, ' ')).replace(/^[\s()[\]|,;:–—·•-]+|[\s()[\]|,;:–—·•-]+$/g, '').trim();
 
 /** Procura um período numa linha. Devolve { inicio, fim, resto } ou null. */
 function periodoDe(linha) {
@@ -55,6 +55,8 @@ function periodoDe(linha) {
     const atual = new RegExp(ATUAL, 'i').test(m[0]) && anos.length === 1;
     return { inicio: anos[0], fim: atual ? 'Atual' : anos[1] || anos[0], resto: aparar(linha.replace(m[0], ' ')) };
   }
+  m = linha.match(new RegExp(`\\s[·•]\\s*${MES}${ANO}\\s*$`, 'i'));
+  if (m) { const ano = m[0].match(RE_ANO)[0]; return { inicio: ano, fim: ano, resto: aparar(linha.replace(m[0], ' ')) }; }
   m = linha.match(RE_DESDE);
   if (m) return { inicio: m[0].match(RE_ANO)[0], fim: 'Atual', resto: aparar(linha.replace(m[0], ' ')) };
   return null;
@@ -228,7 +230,7 @@ export function lerCV(textoOriginal) {
     R.nome = capitalizarNome(nomeRotulo);
     marca('nome');
   } else if (candidatoNome) {
-    R.nome = capitalizarNome(candidatoNome);
+    R.nome = capitalizarNome(semIniciais(candidatoNome));
     marca('nome');
     const depois = topo[topo.indexOf(candidatoNome) + 1];
     if (depois && depois.split(/\s+/).length <= 7 && !periodoDe(depois) && !seccaoDe(depois) && !letrasEspacadas(depois) && !/\d/.test(depois) && /\p{L}{3}/u.test(depois)) {
@@ -334,7 +336,15 @@ export function lerCV(textoOriginal) {
       if (inst) f.escola = semCidadeFinal(capitalizarSeMinusculas(limpar(inst.replace(RE_PERIODO, '').replace(/\b(19|20)\d{2}\b/g, ''))));
       continue;
     }
-    if (f && !f.escola && /universidade|instituto|escola|col[ée]gio|faculdade|centro/i.test(l)) { f.escola = limpar(l.replace(RE_PERIODO, '').replace(/[,(–—-]?\s*\(?(19|20)\d{2}\)?\s*$/, '')); if (!f.fim && p) f.fim = p.fim; continue; }
+    if (f && !f.escola && /universidade|instituto|escola|col[ée]gio|faculdade|centro/i.test(l)) { f.escola = aparar(l.replace(RE_PERIODO, '').replace(/[,(–—·-]?\s*\(?(19|20)\d{2}\)?\s*$/, '')); if (!f.fim && p) f.fim = p.fim; continue; }
+    // "Curso de Secretariado e Gestão de Escritório 2015 Instituto Médio Comercial": outro curso (não se perde)
+    if (/^curso\s+(?:de|em)\s/i.test(l)) {
+      const inst = l.match(/(universidade|instituto|escola|col[ée]gio|faculdade|centro)\b.*$/i)?.[0] || '';
+      const titulo = aparar(l.replace(inst, '').replace(RE_PERIODO, '').replace(/\(?\b(19|20)\d{2}\b\)?/g, ''));
+      f = { nivel: '', titulo, texto: titulo, escola: inst ? semCidadeFinal(aparar(inst.replace(/\b(19|20)\d{2}\b/g, ''))) : '', fim: p?.fim || '' };
+      forms.push(f);
+      continue;
+    }
     if (f && !f.fim && p) f.fim = p.fim;
   }
   if (!forms.length) {
@@ -463,6 +473,14 @@ function juntarEspacadas(l) {
   }).join(' · ');
 }
 
+/** "EC Edson Carlos Nhampossa" → "Edson Carlos Nhampossa" (as iniciais do círculo da foto não fazem parte do nome). */
+function semIniciais(nome) {
+  const p = String(nome).trim().split(/\s+/);
+  if (p.length < 3 || !/^\p{Lu}{1,3}$/u.test(p[0])) return nome;
+  const iniciais = p.slice(1).map((x) => x[0].toUpperCase()).join('');
+  return [...p[0]].every((c) => iniciais.includes(c)) ? p.slice(1).join(' ') : nome;
+}
+
 /** "Maputo, Moçambique" / "Luanda - Angola": a morada, não um título. */
 function ehMorada(l) {
   return /[,\-–]\s*(mo[cç]ambique|angola)\s*$/i.test(l) || /^(mo[cç]ambique|angola)$/i.test(l.trim());
@@ -545,7 +563,7 @@ function nomePrimeiro(linhas) {
   let fim = k;
   while (fim + 1 < linhas.length && fim - k < 2 && linhas[fim + 1].h >= maior * 0.9) fim++;
   const grupo = linhas.slice(k, fim + 1);
-  const nome = grupo.map((l) => l.t).join(' ');
+  const nome = semIniciais(grupo.map((l) => l.t).join(' '));
   const palavras = nome.split(/\s+/).length;
   if (!/^[\p{L}' .-]+$/u.test(nome) || palavras < 2 || palavras > 6) return linhas;
   // o título (cargo) logo por baixo do nome, mais pequeno mas maior do que o texto normal ou colado
@@ -746,7 +764,13 @@ function experienciasPorDatas(linhas) {
         if (semData[1]) t.empresa = t.empresa || semData[1];
       }
     } else if (p.resto) {
-      partirCargoEmpresa(t, p.resto);
+      // "Ajudante de loja" / "Loja Conecta · Jan/2017 – Dez/2019": o cargo está na linha de cima e a empresa ao lado das datas
+      const antes = linhas[a - 1];
+      const soNome = !/\s(?:[-–—|@]|na|no|em)\s|,/i.test(p.resto);
+      const cargoEmCima = a > 0 && !usadas.has(a - 1) && antes && !periodoDe(antes) && !seccaoDe(antes) && !BALA.test(antes)
+        && !comecaPorVerbo(antes) && !/[.;:!?]$/.test(antes) && antes.split(/\s+/).length <= 6 && /^\p{Lu}/u.test(antes);
+      if (soNome && cargoEmCima) { t.cargo = limpar(antes); t.empresa = p.resto; t.inicioBloco = a - 1; }
+      else partirCargoEmpresa(t, p.resto);
     } else {
       const antes = linhas[a - 1];
       const depois = linhas[a + 1];
@@ -758,26 +782,45 @@ function experienciasPorDatas(linhas) {
   });
   trabalhos.forEach((t, k) => {
     const fim = k + 1 < trabalhos.length ? trabalhos[k + 1].inicioBloco : linhas.length;
+    const curta = (l) => l && !BALA.test(l) && !comecaPorVerbo(l) && !periodoDe(l) && !/[.;:!?]$/.test(l) && l.split(/\s+/).length <= 6;
+    // cabeçalhos de trabalhos sem datas (ver abaixo): nunca se juntam à linha seguinte
+    const brutas = linhas.slice(t.corpo, fim).filter(Boolean);
+    const cab = brutas.map(() => false);
+    brutas.forEach((l, i) => {
+      if (!i || !/^\p{Lu}/u.test(l) || !curta(l)) return;
+      if (separador.test(l) && pareceCabecalho(l)) cab[i] = true;
+      else if (pareceEmpresa(brutas[i + 1])) { cab[i] = true; cab[i + 1] = true; }
+    });
     // tarefas cortadas a meio numa coluna estreita ("Preparei as declarações fiscais" / "mensais. Fiz…") → juntas
-    const corpo = linhas.slice(t.corpo, fim).filter(Boolean).reduce((acc, l) => {
-      if (acc.length && /^\p{Ll}/u.test(l) && !BALA.test(l) && !/[.;:!?]$/.test(acc[acc.length - 1])) acc[acc.length - 1] += ` ${l}`;
+    const corpo = brutas.reduce((acc, l, i) => {
+      if (acc.length && !cab[i] && !cab[i - 1] && /^\p{Ll}/u.test(l) && !BALA.test(l) && !/[.;:!?]$/.test(acc[acc.length - 1])) acc[acc.length - 1] += ` ${l}`;
       else acc.push(l);
       return acc;
     }, []);
     // "(2024 – 2025)" / "Operador de caixa" / "Trabalho por conta própria": cargo e, por baixo, a empresa
-    const curta = (l) => l && !BALA.test(l) && !comecaPorVerbo(l) && !periodoDe(l) && !/[.;:!?]$/.test(l) && l.split(/\s+/).length <= 6;
     if (!t.cargo && !t.empresa && curta(corpo[0]) && pareceEmpresa(corpo[1])) { t.cargo = corpo.shift(); t.empresa = corpo.shift(); }
     if (!t.empresa && pareceEmpresa(corpo[0])) t.empresa = corpo.shift();
     if (!t.cargo && pareceCabecalho(corpo[0])) partirCargoEmpresa(t, corpo.shift());
-    for (const l of corpo) {
+    // um trabalho SEM datas no meio dos outros ("Recepcionista – Clínica Vida Nova", ou o cargo e a empresa
+    // em 2 linhas) começa um trabalho novo — não pode ficar perdido nas tarefas do anterior
+    t.seguintes = [];
+    let atual = t;
+    for (let i = 0; i < corpo.length; i++) {
+      const l = corpo[i];
+      if (atual.tarefas.length && /^\p{Lu}/u.test(l)) {
+        if (curta(l) && separador.test(l) && pareceCabecalho(l)) { atual = { inicio: '', fim: '', tarefas: [] }; partirCargoEmpresa(atual, l); t.seguintes.push(atual); continue; }
+        if (curta(l) && pareceEmpresa(corpo[i + 1])) { atual = { inicio: '', fim: '', tarefas: [], cargo: l, empresa: corpo[++i] }; t.seguintes.push(atual); continue; }
+      }
       const frases = l.replace(BALA, '').split(/(?<=[.;])\s+(?=\p{Lu})/u);
-      for (const f of frases) { const x = limpar(f).replace(/[.;]$/, ''); if (x.length > 2) t.tarefas.push(x); }
+      for (const f of frases) { const x = limpar(f).replace(/[.;]$/, ''); if (x.length > 2) atual.tarefas.push(x); }
     }
-    if (t.empresa) t.empresa = semCidade(t.empresa);
-    t.tarefas = t.tarefas.slice(0, 6);
+    for (const x of [t, ...t.seguintes]) {
+      if (x.empresa) x.empresa = semCidade(x.empresa).replace(/^(?:a\s+|na\s+)?empresa\s+(?=\p{Lu})/u, '');
+      x.tarefas = x.tarefas.slice(0, 6);
+    }
     delete t.inicioBloco; delete t.corpo;
   });
-  return trabalhos;
+  return trabalhos.flatMap((t) => { const s = t.seguintes || []; delete t.seguintes; return [t, ...s]; });
 }
 
 function capitalizarSeMinusculas(t) {

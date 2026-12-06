@@ -330,3 +330,23 @@ test('CVs feitos no próprio site (todos os modelos, com e sem foto): nome, tít
     assert.equal(cv.formacao[0].curso, 'Curso Técnico Médio de Economia', `${f}: curso`);
   }
 });
+
+// CVs de demonstração do dono (dados FICTÍCIOS): um trabalho sem datas no meio dos outros não pode desaparecer.
+test('importar: Word desorganizado — trabalho sem datas no meio, "na empresa X", outro curso na formação', () => {
+  const { R } = lerCV(ler('cv14-word-trabalho-sem-datas.txt'));
+  assert.equal(R.nome, 'Albertina Joaquim Mabunda');
+  const exps = R.exps.map((e) => `${e.cargo} @ ${e.empresa} ${e.inicio || '-'}`);
+  assert.deepEqual(exps, ['Assistente Administrativa @ Transportes Rápidos Lda 2021', 'Caixa @ Supermercado Bom Preço 2016', 'Recepcionista @ Clínica Vida Nova -']);
+  assert.deepEqual(R.exps[2].tarefas, ['atender telefone, marcar consultas, arquivo de fichas dos pacientes']);
+  assert.ok(R.exps[1].tarefas.every((t) => !/Recepcionista/.test(t)));
+  assert.ok(R.formacoesExtra.some((f) => f.curso === 'Curso de Secretariado e Gestão de Escritório' && f.instituicao === 'Instituto Médio Comercial'));
+});
+
+test('importar: modelo com iniciais no círculo e "Empresa · datas" debaixo do cargo', () => {
+  const { R } = lerCV(ler('cv15-modelo-iniciais-ponto.txt'));
+  assert.equal(R.nome, 'Edson Carlos Nhampossa');
+  assert.equal(R.objetivo, 'Técnico de Informática');
+  assert.equal(R.escola, 'Instituto Industrial e Comercial da Beira');
+  const exps = R.exps.map((e) => `${e.cargo} @ ${e.empresa} ${e.inicio || '-'}-${e.atual === 'Sim' ? 'Atual' : e.fim || '-'}`);
+  assert.deepEqual(exps, ['Técnico de Suporte @ NetCasa Serviços 2021-Atual', 'Ajudante de loja @ Loja de Telemóveis Conecta 2017-2019', 'Técnico de informática (estágio) @ Escola Comunitária Esperança ---']);
+});
