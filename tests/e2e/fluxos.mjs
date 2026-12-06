@@ -16,8 +16,8 @@ await mkdir(PASTA, { recursive: true });
 const servidor = spawn(process.execPath, ['scripts/servidor-local.mjs', String(PORTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok) => servidor.stdout.once('data', ok));
 
-async function pagar(orderId, telefone, produto) {
-  const corpo = JSON.stringify({ event: 'payment_confirmed', order_id: orderId, test: false, customer: { customer_phone: telefone }, product: { id: produto }, payment: { amount: 149, currency: 'MZN', method: 'mpesa' } });
+async function pagar(orderId, telefone, produto, sessao) {
+  const corpo = JSON.stringify({ event: 'payment_confirmed', order_id: orderId, test: false, ...(sessao ? { utm_content: sessao } : {}), customer: { customer_phone: telefone }, product: { id: produto }, payment: { amount: 149, currency: 'MZN', method: 'mpesa' } });
   const r = await fetch(`${BASE}/api/webhook`, { method: 'POST', headers: { 'x-escalepay-signature': createHmac('sha256', 'segredo-local').update(corpo).digest('hex') }, body: corpo });
   assert.equal(r.status, 200);
 }
@@ -272,9 +272,12 @@ try {
     await popup.close();
     assert.ok(!(await p.isVisible('#emola')), 'M-Pesa escolhido: o e-Mola esconde-se');
     await p.waitForSelector('#estado-pagamento .roda');
-    await p.fill('#telefone-pagamento', '84 000 0001');
+    // ecrã limpo: no M-Pesa só "Abrir outra vez" e "Já paguei" (sem número nem explicações)
+    assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#mpesa-info')), 'sem número nem explicação');
+    assert.ok(await p.isVisible('#btn-pagar') && await p.isVisible('#btn-ja-paguei'));
     await p.screenshot({ path: `${PASTA}/3-pagar.png`, fullPage: true });
-    await pagar('PEDIDO-A', '258840000001', '1002');
+    // pago com OUTRO número: reconhecido pela sessão que vai no link
+    await pagar('PEDIDO-A', '258849990000', '1002', await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).sessao));
     await p.waitForSelector('#faixa-pago >> text=Pagamento confirmado', { timeout: 20000 });
     await p.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });
     assert.equal(await p.inputValue('[data-c="pessoal.nome"]'), 'Ana <b>Teste</b>', 'o nome continua o mesmo');
@@ -299,7 +302,7 @@ try {
   });
 
   await passo('outra sessão não consegue usar o mesmo pagamento', async () => {
-    const r = await fetch(`${BASE}/api/verificar`, { method: 'POST', body: JSON.stringify({ sessao: 'outraSessaoQualquer1234', telefone: '840000001', plano: 'cv2' }) });
+    const r = await fetch(`${BASE}/api/verificar`, { method: 'POST', body: JSON.stringify({ sessao: 'outraSessaoQualquer1234', telefone: '849990000', plano: 'cv2' }) });
     assert.equal((await r.json()).motivo, 'usado');
   });
   await ctx.close();
@@ -688,8 +691,7 @@ try {
     await q.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
     const [janela] = await Promise.all([q.waitForEvent('popup'), q.click('[data-metodo=mpesa]')]);
     await janela.close();
-    await q.fill('#telefone-pagamento', '+258 84 000 0002');
-    await pagar('PEDIDO-B', '840000002', '1003');
+    await pagar('PEDIDO-B', '840000002', '1003', await q.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).sessao));
     await q.click('#btn-ja-paguei');
     await q.waitForSelector('#faixa-pago >> text=CV + Carta', { timeout: 20000 });
     await q.waitForSelector('#carregar', { state: 'hidden', timeout: 20000 });

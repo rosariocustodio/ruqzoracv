@@ -1352,10 +1352,9 @@ function desenharPagar() {
   // M-Pesa: tocar no símbolo abre logo a página da EscalePay; aqui fica o número (para reconhecer o pagamento) e "Já paguei"
   const opMpesa = $('[data-metodo="mpesa"]');
   if (comEscolha && info.checkout) { const u = new URL(info.checkout); u.searchParams.set('utm_content', E.sessao); opMpesa.href = u.toString(); } else opMpesa.removeAttribute('href');
-  $('#mpesa-info').hidden = !comEscolha;
-  $('label[for="telefone-pagamento"]').textContent = comEscolha ? 'Número com que pagaste (opcional)' : 'Número M-Pesa com que vais pagar';
-  const dicaTel = $('#telefone-pagamento + .dica');
-  if (dicaTel) dicaTel.innerHTML = comEscolha ? 'Normalmente não precisas de fazer nada: reconhecemos o pagamento feito a partir deste telemóvel. Só se o CV não desbloquear em 1 a 2 minutos, confirma aqui o número com que pagaste.' : 'Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.';
+  // pedido do dono (profissional, sem explicações): no M-Pesa só ficam "Abrir outra vez" e "Já paguei"
+  $('#mpesa-info').hidden = true;
+  ['#telefone-pagamento', 'label[for="telefone-pagamento"]', '#telefone-pagamento + .dica'].forEach((s) => { const el = $(s); if (el && comEscolha) el.hidden = true; });
   if (comEscolha) { botao.classList.add('btn-sec'); botao.classList.remove('btn-grande', 'btn-pagar'); botao.textContent = 'Abrir outra vez a página de pagamento'; }
   else { botao.classList.remove('btn-sec'); botao.classList.add('btn-grande', 'btn-pagar'); }
   desenharEmola(info);
@@ -1424,7 +1423,7 @@ function mostrarEstadoPagamento(tipo, msg = '') {
   if (tipo === 'espera') {
     c.innerHTML = `<div class="aviso info estado-pagamento"><div class="roda"></div><div>À espera da confirmação do pagamento… Depois de pagares, volta a esta página. A verificação é automática.</div></div>`;
   } else if (tipo === 'erro') {
-    const wa = linkWhatsApp(`Olá! Paguei no CVCerto com o número ${E.telefone} mas o site não reconheceu o pagamento.`);
+    const wa = linkWhatsApp(`Olá! Paguei no CVCerto${E.telefone ? ` com o número ${E.telefone}` : ''} mas o site não reconheceu o pagamento.`);
     c.innerHTML = aviso('atencao', `${esc(msg)}${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Pedir ajuda no WhatsApp</a>` : ''}`);
   } else {
     c.innerHTML = '';
@@ -1478,7 +1477,7 @@ let aVerificar = false;
 async function verificarPagamento(manual) {
   if (aVerificar || pago()) return;
   // o número é opcional: o servidor reconhece primeiro o pagamento feito a partir deste telemóvel
-  const tel = normalizarTelefone(E.telefone);
+  const tel = normalizarTelefone(E.telefone) || normalizarTelefone(E.cv.pessoal.telefone);
   aVerificar = true;
   try {
     const r = await postar('/api/verificar', { sessao: E.sessao, ...(tel ? { telefone: tel } : {}), plano: E.plano });
@@ -1496,7 +1495,7 @@ async function verificarPagamento(manual) {
     } else if (r.motivo === 'usado' || r.motivo === 'plano_inferior') {
       mostrarEstadoPagamento('erro', r.mensagem);
     } else if (manual) {
-      mostrarEstadoPagamento('erro', 'Ainda não recebemos a confirmação. Pode demorar 1 a 2 minutos. Se pagaste com outro número, escreve-o acima e carrega outra vez em “Já paguei”.');
+      mostrarEstadoPagamento('erro', 'Ainda não recebemos a confirmação. Pode demorar 1 a 2 minutos.');
     }
   } catch (e) {
     if (manual) mostrarEstadoPagamento('erro', e.message);
