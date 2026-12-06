@@ -899,7 +899,7 @@ export function criarAssistente(ctx) {
             <li>${ic('check')}<span>${ctx.iaAtiva?.() ? 'A IA melhora a escrita das tuas frases (sem inventar nada)' : 'Escolhes o estilo e as cores, e podes mudar quando quiseres'}</span></li>
             <li>${ic('check')}<span>Podes rever e editar antes de descarregar</span></li>
           </ul>
-          <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear ${cvDe} · ${esc(plano.valor ?? plano.preco)} ${esc(plano.moeda || 'MT')}</button>
+          <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear ${cvDe}</button>
           ${plano.precoCarta ? `<button class="btn btn-sec btn-bloco btn-quero-carta" data-fim="carta">${ic('carta')}Também quero a carta de candidatura</button>
           <p class="desbloquear-extra">${ic('check')}<span>Respondes a algumas perguntas e vês a carta pronta <strong>antes de pagar</strong>. CV + Carta: ${esc(plano.textoCarta || plano.precoCarta + ' MT')}.</span></p>` : ''}
           <p class="desbloquear-nota">${ic('telemovel')}<span>O teu CV está guardado neste telemóvel. Pagas por M-Pesa ou e-Mola e descarregas logo a seguir.</span></p>

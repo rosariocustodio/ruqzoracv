@@ -1331,7 +1331,8 @@ function desenharPagar() {
     botao.removeAttribute('aria-disabled');
     botao.style.pointerEvents = '';
     botao.style.opacity = '';
-    botao.innerHTML = angola() ? `${ic('cadeado')}Pagar ${esc(precoTxt(info.preco))}<small class="metodos-ao">Multicaixa Express ou Referência</small>` : `${ic('cadeado')}Pagar ${esc(precoTxt(info.preco))} ${CONFIG.emola ? 'por M-Pesa' : 'e desbloquear'}`;
+    // pedido do dono: os botões nunca mostram o preço (o preço está só nos cartões dos planos)
+    botao.innerHTML = angola() ? `${ic('cadeado')}Pagar<small class="metodos-ao">Multicaixa Express ou Referência</small>` : `${ic('cadeado')}Pagar ${CONFIG.emola ? 'por M-Pesa' : 'e desbloquear'}`;
   } else {
     botao.removeAttribute('href');
     botao.setAttribute('aria-disabled', 'true');
@@ -1344,7 +1345,7 @@ function desenharPagar() {
   if (E.aguardar || pago()) pagamentoAberto = true;
   const levar = $('#btn-levar');
   levar.hidden = pago() || pagamentoAberto;
-  levar.innerHTML = `Levar ${esc(info.nome)} · ${esc(precoTxt(info.preco))}`;
+  levar.innerHTML = `Levar ${esc(info.nome)}`;
   $('#cartao-pagamento').hidden = pago() || !pagamentoAberto;
   // Escolha da forma de pagamento (pedido do dono): M-Pesa paga-se na página da EscalePay;
   // e-Mola é uma transferência para o número do dono + código. Só se mostra o que a pessoa escolheu.

@@ -252,9 +252,10 @@ try {
     // pedido do dono: primeiro o plano e o botão "Levar"; só depois aparece como pagar
     assert.ok(!(await p.isVisible('#cartao-pagamento')), 'antes de "Levar" não aparece nada de pagamento');
     await p.check('input[name=plano][value=carta]');
-    await p.waitForSelector('#btn-levar >> text=249 MT');
+    await p.waitForSelector('#btn-levar >> text=CV + Carta');
+    assert.doesNotMatch(await p.textContent('#btn-levar'), /\d/, 'pedido do dono: os botões não mostram o preço');
     await p.check('input[name=plano][value=cv2]');
-    await p.waitForSelector('#btn-levar >> text=199 MT');
+    await p.waitForSelector('#btn-levar >> text=CV Profissional');
     await p.click('#btn-levar');
     await p.waitForSelector('#cartao-pagamento:not([hidden])');
     assert.ok(!(await p.isVisible('#btn-levar')), 'o botão "Levar" sai depois de carregado');
@@ -467,7 +468,8 @@ try {
     });
     await pg.goto(BASE + '/#pagar');
     await pg.reload();
-    await pg.waitForSelector('#btn-levar >> text=2 800 Kz');
+    await pg.waitForSelector('#btn-levar >> text=CV Profissional');
+    assert.match(await pg.textContent('#planos-escolha'), /2 800\s*Kz/);
     assert.match(await pg.textContent('#planos-escolha'), /3 500\s*Kz/);
     assert.match(await pg.textContent('#planos-escolha'), /só mais 700 Kz/);
     assert.doesNotMatch(await pg.textContent('#ecra-pagar'), /\bMT\b/, 'nada em meticais');
@@ -475,7 +477,8 @@ try {
     await pg.waitForSelector('#cartao-pagamento:not([hidden])');
     assert.ok(!(await pg.isVisible('#escolha-metodo')), 'sem M-Pesa / e-Mola');
     assert.ok(!(await pg.isVisible('#emola')) && !(await pg.isVisible('#telefone-pagamento')), 'sem e-Mola nem campo do número');
-    assert.match(await pg.textContent('#btn-pagar'), /Pagar 2 800 Kz.*Multicaixa Express ou Referência/);
+    assert.match(await pg.textContent('#btn-pagar'), /Pagar.*Multicaixa Express ou Referência/);
+    assert.doesNotMatch(await pg.textContent('#btn-pagar'), /\d/, 'sem preço no botão');
     assert.match(await pg.getAttribute('#btn-pagar', 'href'), /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=/);
     await pg.screenshot({ path: `${PASTA}/angola-pagar.png` });
     await c.close();
