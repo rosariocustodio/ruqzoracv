@@ -5,7 +5,8 @@ import { PLANOS, linkCheckout, modoTeste, contaEmola } from '../planos.mjs';
 import { json } from '../http.mjs';
 
 export default async (req) => {
-  const cabecalho = String(req?.headers?.get('x-vercel-ip-country') || '').toUpperCase();
+  // Vercel: x-vercel-ip-country; Cloudflare: cf-ipcountry
+  const cabecalho = String(req?.headers?.get('x-vercel-ip-country') || req?.headers?.get('cf-ipcountry') || '').toUpperCase();
   const pais = /^[A-Z]{2}$/.test(cabecalho) ? cabecalho : '';
   // Angola: os mesmos produtos (venda internacional na EscalePay), preços em kwanzas,
   // pagos por Multicaixa Express ou Referência — sem M-Pesa nem e-Mola
@@ -24,5 +25,5 @@ export default async (req) => {
   // "private": a resposta muda conforme o país, por isso não pode ficar guardada para todos.
   // IA escondida por defeito: só aparece com IA_ATIVA=1 e a chave configurada (o código da IA continua lá).
   const ia = process.env.IA_ATIVA === '1' && Boolean(String(process.env.GEMINI_API_KEY || '').trim());
-  return json(200, { planos, whatsapp, moeda: ao ? 'Kz' : 'MT', pais, ia, teste: modoTeste(), emola: ao ? null : contaEmola() }, { 'cache-control': 'private, max-age=60', vary: 'x-vercel-ip-country' });
+  return json(200, { planos, whatsapp, moeda: ao ? 'Kz' : 'MT', pais, ia, teste: modoTeste(), emola: ao ? null : contaEmola() }, { 'cache-control': 'private, max-age=60', vary: 'x-vercel-ip-country, cf-ipcountry' });
 };

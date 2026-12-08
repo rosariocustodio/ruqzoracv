@@ -9,12 +9,13 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 const PORTA = 8899;
-const BASE = `http://localhost:${PORTA}`;
+// E2E_BASE=http://localhost:8787 corre os testes contra um servidor já ligado (ex.: wrangler dev, como na Cloudflare)
+const BASE = process.env.E2E_BASE || `http://localhost:${PORTA}`;
 const PASTA = process.env.E2E_PASTA || 'tests/e2e/saida';
 await mkdir(PASTA, { recursive: true });
 
-const servidor = spawn(process.execPath, ['scripts/servidor-local.mjs', String(PORTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
-await new Promise((ok) => servidor.stdout.once('data', ok));
+const servidor = process.env.E2E_BASE ? null : spawn(process.execPath, ['scripts/servidor-local.mjs', String(PORTA)], { stdio: ['ignore', 'pipe', 'inherit'] });
+if (servidor) await new Promise((ok) => servidor.stdout.once('data', ok));
 
 async function pagar(orderId, telefone, produto, sessao) {
   const corpo = JSON.stringify({ event: 'payment_confirmed', order_id: orderId, test: false, ...(sessao ? { utm_content: sessao } : {}), customer: { customer_phone: telefone }, product: { id: produto }, payment: { amount: 149, currency: 'MZN', method: 'mpesa' } });
@@ -919,7 +920,7 @@ try {
   });
 
   await navegador.close();
-  servidor.kill();
+  servidor?.kill();
 }
 
 console.log(`\n${ok} passos ok, ${erros.length} problemas`);

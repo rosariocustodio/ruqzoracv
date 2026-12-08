@@ -3,7 +3,7 @@
 // Só corre na Vercel (VERCEL=1) ou com MINIFICAR=1, para nunca estragar os ficheiros originais no teu computador.
 import { build } from 'esbuild';
 
-if (!process.env.VERCEL && !process.env.MINIFICAR) {
+if (!process.env.VERCEL && !process.env.MINIFICAR && !process.env.WORKERS_CI) {
   console.log('Minificação saltada (só corre na publicação).');
   process.exit(0);
 }

@@ -1,0 +1,19 @@
+// Cloudflare Workers (alojamento do CVCerto). Publicação automática a partir do GitHub (Workers Builds):
+//   comando de build:  npm run build:cloudflare
+//   comando de deploy: npx wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cvcerto",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "none"
+  },
+  "observability": { "enabled": true },
+  // variáveis sem segredo (os segredos ficam no painel: Settings → Variables and Secrets)
+  "vars": { "MODO_TESTE": "0" }
+}

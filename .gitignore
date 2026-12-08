@@ -5,3 +5,5 @@ node_modules/
 .DS_Store
 public/vendor/
 tests/e2e/saida/
+.dev.vars
+.wrangler/
