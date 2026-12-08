@@ -14,6 +14,8 @@
     "not_found_handling": "none"
   },
   "observability": { "enabled": true },
+  // não apagar as variáveis postas no painel da Cloudflare quando o GitHub publica
+  "keep_vars": true,
   // variáveis sem segredo (os segredos ficam no painel: Settings → Variables and Secrets)
   "vars": { "MODO_TESTE": "0" }
 }
