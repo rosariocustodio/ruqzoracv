@@ -35,6 +35,10 @@ test('códigos: só o dono gera (senha), o cliente usa uma vez e recebe acesso a
   assert.equal((await pedir({ acao: 'usar', codigo: g.codigo, sessao: 'sessaoClienteA123456789' })).pago, true);
   const outra = await pedir({ acao: 'usar', codigo: g.codigo, sessao: 'sessaoClienteB123456789' });
   assert.equal(outra.status, 409);
+  // passados 7 dias desde que foi usado, o código já não dá acesso (tudo recomeça)
+  const { obterLoja } = await import('../servidor/loja.mjs');
+  await obterLoja().guardar(`cod:recl:${g.codigo}`, { sessao: 'sessaoClienteA123456789', em: Date.now() - 8 * 24 * 3600 * 1000 }, 3600);
+  assert.equal((await pedir({ acao: 'usar', codigo: g.codigo, sessao: 'sessaoClienteA123456789' })).status, 410);
   // a lista do dono mostra-o como usado
   const l = await pedir({ acao: 'listar', senha: SENHA });
   assert.equal(l.lista[0].codigo, g.codigo);

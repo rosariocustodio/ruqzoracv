@@ -303,6 +303,23 @@ try {
     assert.match(texto, /Experiência|Formação|EXPERIÊNCIA|FORMAÇÃO/, 'títulos legíveis no PDF');
   });
 
+  await passo('depois do 1.º PDF o nome fica fixo: pequenas correções sim, outra pessoa não', async () => {
+    await p.goto(BASE + '/#criar');
+    const campo = '[data-c="pessoal.nome"]';
+    if (!(await p.$(campo))) { await p.evaluate(() => { const e = JSON.parse(localStorage.getItem('ruqzora-cv:v1')); e.passo = 0; localStorage.setItem('ruqzora-cv:v1', JSON.stringify(e)); }); await p.reload(); }
+    await p.waitForSelector(campo);
+    const original = await p.inputValue(campo);
+    await p.fill(campo, original + ' Júnior');
+    assert.equal(await p.$('#faixa-pago .aviso-nome'), null, 'acrescentar um apelido é uma correção');
+    await p.fill(campo, 'Maria Cossa');
+    await p.waitForSelector('#faixa-pago .aviso-nome');
+    assert.ok(!(await p.isVisible('#faixa-pago >> text=Descarregar PDF')), 'com outro nome não descarrega');
+    await p.screenshot({ path: `${PASTA}/nome-fixo.png` });
+    await p.click('[data-acao="repor-nome"]');
+    assert.equal(await p.inputValue(campo), original);
+    await p.waitForSelector('#faixa-pago >> text=Descarregar PDF');
+  });
+
   await passo('outra sessão não consegue usar o mesmo pagamento', async () => {
     const r = await fetch(`${BASE}/api/verificar`, { method: 'POST', body: JSON.stringify({ sessao: 'outraSessaoQualquer1234', telefone: '849990000', plano: 'cv2' }) });
     assert.equal((await r.json()).motivo, 'usado');
@@ -872,6 +889,26 @@ try {
     await adm.click('#btn-atualizar');
     await adm.waitForSelector('#lista >> text=usado');
     await ca.close();
+    await c.close();
+  });
+
+  await passo('passados 7 dias o acesso pago termina e o CV volta a precisar de ser desbloqueado', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'] });
+    await c.addInitScript(() => {
+      if (sessionStorage.getItem('f')) return;
+      sessionStorage.setItem('f', '1');
+      const corpo = btoa(JSON.stringify({ s: 'sessaoAntigaAntiga12345', p: 'cv2', o: 'X', exp: Date.now() - 1000 })).replace(/=+$/, '');
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify({ sessao: 'sessaoAntigaAntiga12345', origem: 'criar', plano: 'cv2', passo: 0, token: corpo + '.assinatura', planoPago: 'cv2', nomeFixo: 'Joana Teste',
+        cv: { pessoal: { nome: 'Joana Teste', titulo: 'Recepcionista' }, perfil: 'Tenho experiência em atendimento.', experiencias: [], formacao: [{ curso: '12.ª classe', instituicao: 'Escola Y', fim: '2018' }], competencias: ['Atendimento'], idiomas: [], extras: [] } }));
+    });
+    const pg = await c.newPage();
+    await pg.goto(BASE + '/#pagar');
+    await pg.waitForSelector('#planos-escolha >> text=7 dias');
+    const e = await pg.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')));
+    assert.equal(e.token, '', 'o acesso terminou');
+    assert.equal(e.cv.pessoal.nome, 'Joana Teste', 'o CV continua guardado');
+    assert.notEqual(e.sessao, 'sessaoAntigaAntiga12345', 'sessão nova para o novo pagamento');
+    assert.ok(await pg.isVisible('#btn-levar'), 'pode desbloquear de novo');
     await c.close();
   });
 

@@ -5,6 +5,7 @@ import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definir
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
 import { PERGUNTAS_CARTA, sequenciaCarta, montarCarta, TIPOS } from './cartas.js';
+import { mesmoNomeCorrigido } from './nome.js';
 
 // ======================================================================
 // Estado
@@ -56,6 +57,8 @@ function estadoNovo() {
     modeloEscolhido: false,
     semFoto: false,
     funil: {},
+    nomeFixo: '', // nome com que o CV pago foi descarregado (só pequenas correções depois)
+    expirou: false,
     assist: { R: respostasNovas(), pos: 0, ativo: true },
   };
 }
@@ -91,6 +94,43 @@ function guardar() {
 }
 
 const pago = () => Boolean(E.token && E.planoPago);
+// Pedido do dono: um pagamento = o CV de uma pessoa. Depois do 1.º PDF, o nome só aceita pequenas correções.
+const nomeTrocado = () => Boolean(pago() && !E.demo && E.nomeFixo && !mesmoNomeCorrigido(E.cv.pessoal.nome, E.nomeFixo));
+const limpo = () => pago() && !nomeTrocado();
+const DIAS_ACESSO = 7;
+
+/** O token traz a data de fim (exp); o servidor também a confirma. */
+function tokenExpirado() {
+  if (!E.token) return false;
+  try {
+    const d = JSON.parse(atob(E.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof d.exp === 'number' && d.exp < Date.now();
+  } catch { return false; }
+}
+
+/** Pedido do dono: o acesso pago dura 7 dias; depois tudo recomeça (o CV continua guardado). */
+function acessoTerminou() {
+  Object.assign(E, { token: '', planoPago: '', aguardar: null, nomeFixo: '', usosRestantes: null, sessao: novaSessao(), expirou: true });
+  pagamentoAberto = false;
+  guardar();
+}
+
+function fixarNome() {
+  if (E.demo || E.nomeFixo || !(E.cv.pessoal.nome || '').trim()) return;
+  E.nomeFixo = E.cv.pessoal.nome.trim();
+  guardar();
+}
+
+function avisoNomeTrocado() {
+  return `<div class="cartao aviso-nome" style="border-left:4px solid var(--atencao, #d97706)">
+      <strong>Este CV foi desbloqueado para ${esc(E.nomeFixo)}</strong>
+      <p class="nota" style="margin:4px 0 10px">Cada pagamento serve para o CV de uma pessoa. Podes corrigir gralhas no nome, mas não trocar por outra pessoa.</p>
+      <div class="navegacao" style="flex-wrap:wrap">
+        <button class="btn btn-peq" data-acao="repor-nome">Repor o nome ${esc(E.nomeFixo.split(/\s+/)[0])}</button>
+        <button class="btn btn-sec btn-peq" data-acao="outra-pessoa">Fazer este CV para ${esc((E.cv.pessoal.nome || 'outra pessoa').trim().split(/\s+/)[0] || 'outra pessoa')}</button>
+      </div>
+    </div>`;
+}
 const planoInfo = (id) => CONFIG.planos.find((p) => p.id === id) || PLANOS_PADRAO.find((p) => p.id === id) || PLANOS_PADRAO[0];
 const $ = (sel, raiz = document) => raiz.querySelector(sel);
 const $$ = (sel, raiz = document) => [...raiz.querySelectorAll(sel)];
@@ -376,7 +416,7 @@ function agendarPrevia() {
 function atualizarPrevias() {
   const html = htmlCV(E.cv, { modelo: E.modelo, cor: E.cor });
   const max = paginasPermitidas();
-  const opcoes = { marcaAgua: !pago() };
+  const opcoes = { marcaAgua: !limpo() };
   let r = null;
   const lateral = $('#previa-lateral');
   if (lateral.offsetParent) r = desenharPrevia(lateral, html, max, opcoes);
@@ -652,7 +692,7 @@ function htmlPasso() {
 /** Desenha o CV do cliente em miniatura em cada modelo da galeria (só a 1.ª página). */
 function desenharMiniaturas() {
   for (const alvo of $$('[data-mini]')) {
-    desenharPrevia(alvo, htmlCV(E.cv, { modelo: alvo.dataset.mini, cor: E.cor }), paginasPermitidas(), { soPrimeira: true, marcaAgua: !pago() });
+    desenharPrevia(alvo, htmlCV(E.cv, { modelo: alvo.dataset.mini, cor: E.cor }), paginasPermitidas(), { soPrimeira: true, marcaAgua: !limpo() });
   }
 }
 
@@ -695,6 +735,7 @@ function htmlFinal() {
 
 function htmlFaixaPago() {
   if (!pago()) return '';
+  if (nomeTrocado()) return avisoNomeTrocado();
   const usos = E.usosRestantes == null || !CONFIG.ia ? '' : ` · Pedidos à IA restantes: <strong>${esc(E.usosRestantes)}</strong>`;
   return `<div class="cartao" style="border-left:4px solid var(--ok)">
       <div class="pago-linha">${ic('check')}<strong>Pagamento confirmado</strong></div><div class="nota" style="margin:2px 0 0">${esc(planoInfo(E.planoPago).nome)}${usos}</div>
@@ -868,6 +909,7 @@ function aoEscrever(ev) {
   if (el.dataset.tipo === 'lista') valor = valor.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean).slice(0, 25);
   definirCaminho(E.cv, el.dataset.c, valor);
   guardar();
+  if (el.dataset.c === 'pessoal.nome' && pago()) $('#faixa-pago').innerHTML = htmlFaixaPago();
   agendarPrevia();
 }
 
@@ -911,6 +953,17 @@ async function aoClicarFormulario(ev) {
     E.cv.pessoal.foto = '';
     guardar();
     desenharFormulario();
+  } else if (acao === 'repor-nome') {
+    E.cv.pessoal.nome = E.nomeFixo;
+    if (E.assist?.R) E.assist.R.nome = E.nomeFixo;
+    guardar();
+    desenharFormulario();
+  } else if (acao === 'outra-pessoa') {
+    if (!confirm(`O CV de ${E.nomeFixo} já foi descarregado. Para fazer este CV para outra pessoa é preciso um novo pagamento. Continuar?`)) return;
+    Object.assign(E, { token: '', planoPago: '', aguardar: null, nomeFixo: '', usosRestantes: null, sessao: novaSessao(), expirou: false, funil: {} });
+    pagamentoAberto = false;
+    guardar();
+    location.hash = '#pagar';
   } else if (acao === 'pdf') {
     await descarregarCV();
   } else if (acao === 'melhorar-ia') {
@@ -1281,7 +1334,7 @@ function desenharPagar() {
     $('#planos-escolha').innerHTML = aviso('ok', `Pagamento confirmado — ${esc(planoInfo(E.planoPago).nome)}. <a href="#criar">Ir para o meu CV</a>`);
   } else {
     const base = CONFIG.planos.find((p) => !p.carta);
-    $('#planos-escolha').innerHTML = CONFIG.planos.map((p) => {
+    $('#planos-escolha').innerHTML = (E.expirou ? aviso('info', esc(MSG_TERMINOU)) : '') + CONFIG.planos.map((p) => {
       const extra = p.carta && base ? p.preco - base.preco : 0;
       return `
       <label class="plano-op ${E.plano === p.id ? 'ativa' : ''} ${p.carta ? 'com-selo' : ''}">
@@ -1499,7 +1552,7 @@ async function verificarPagamento(manual) {
       toast('Pagamento confirmado! Obrigado.', 'ok');
       registarEvento('pagou');
       await depoisDoPagamento();
-    } else if (r.motivo === 'usado' || r.motivo === 'plano_inferior') {
+    } else if (r.motivo === 'usado' || r.motivo === 'plano_inferior' || r.motivo === 'expirado') {
       mostrarEstadoPagamento('erro', r.mensagem);
     } else if (manual) {
       mostrarEstadoPagamento('erro', 'Ainda não recebemos a confirmação. Pode demorar 1 a 2 minutos.');
@@ -1535,6 +1588,8 @@ async function desbloquearTeste() {
 
 async function depoisDoPagamento() {
   E.passo = 0;
+  E.expirou = false;
+  E.nomeFixo = '';
   guardar();
   location.hash = '#criar';
   await iaInicial();
@@ -1550,7 +1605,7 @@ async function chamarIA(acao, dados = {}) {
 }
 
 function erroIA(e) {
-  if (e.codigo === 'token') return 'A tua sessão paga expirou (dura 7 dias). Fala connosco no WhatsApp e ajudamos.';
+  if (e.codigo === 'token') return 'O teu acesso pago terminou (dura 7 dias). Desbloqueia o CV de novo para continuar.';
   return e.message;
 }
 
@@ -1619,12 +1674,15 @@ async function atualizarUsos() {
 // ======================================================================
 const nomeFicheiro = (prefixo) => `${prefixo}-${(E.cv.pessoal.nome || 'CVCerto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'CVCerto'}.pdf`;
 
+const MSG_TERMINOU = `Os teus ${DIAS_ACESSO} dias para descarregar terminaram. O teu CV continua guardado: desbloqueia-o de novo para voltar a descarregar.`;
+
 /** Pergunta ao servidor se o pagamento é verdadeiro (o telemóvel sozinho não chega). */
 async function confirmarPagamentoNoServidor() {
   try {
     return await postar('/api/validar', { token: E.token });
   } catch (e) {
     if (e.codigo === 'token') {
+      if (tokenExpirado()) { acessoTerminou(); setTimeout(() => { location.hash = '#pagar'; }, 0); throw new Error(MSG_TERMINOU); }
       throw new Error('Não conseguimos confirmar o teu pagamento. Se já pagaste, fala connosco pelo WhatsApp.');
     }
     throw e;
@@ -1632,11 +1690,14 @@ async function confirmarPagamentoNoServidor() {
 }
 
 async function descarregarCV() {
+  if (pago() && tokenExpirado()) { acessoTerminou(); toast(MSG_TERMINOU, 'erro'); return (location.hash = '#pagar'); }
   if (!pago()) return (location.hash = '#pagar');
+  if (nomeTrocado()) { toast(`Este CV foi desbloqueado para ${E.nomeFixo}. Repõe o nome ou faz um novo pagamento para outra pessoa.`, 'erro'); location.hash = '#criar'; return desenharFormulario(); }
   carregando('A preparar o PDF…', 'Só um momento.');
   try {
     const v = await confirmarPagamentoNoServidor();
     const n = await descarregarPDF(htmlCV(E.cv, { modelo: E.modelo, cor: E.cor }), { maxPaginas: v.paginas, nomeFicheiro: nomeFicheiro('CV') });
+    fixarNome();
     toast(`PDF descarregado (${n} ${n === 1 ? 'página' : 'páginas'}). Procura-o na pasta “Transferências”.`, 'ok');
   } catch (e) {
     toast(e.message || 'Não foi possível criar o PDF.', 'erro');
@@ -1781,7 +1842,7 @@ function desenharCartaPronta(caixa) {
 
 function atualizarPreviaCarta() {
   const html = cartaParaHTML();
-  const marca = !cartaPaga();
+  const marca = !cartaPaga() || nomeTrocado();
   const dentro = $('#previa-carta-dentro');
   if (dentro && E.carta.texto) desenharPrevia(dentro, html, 1, { marcaAgua: marca, soPrimeira: true });
   const lateral = $('#previa-carta');
@@ -1850,7 +1911,7 @@ async function aoClicarCarta(ev) {
     location.hash = '#pagar';
     return;
   }
-  if (b.dataset.acaoCarta === 'grande') return verEmGrande(cartaParaHTML(), 'A tua carta de candidatura', 1, !cartaPaga());
+  if (b.dataset.acaoCarta === 'grande') return verEmGrande(cartaParaHTML(), 'A tua carta de candidatura', 1, !cartaPaga() || nomeTrocado());
   if (b.dataset.acaoCarta === 'refazer') {
     E.carta.etapa = 'perguntas';
     E.carta.pos = 0;
@@ -1875,9 +1936,11 @@ async function aoClicarCarta(ev) {
   } else if (b.dataset.acaoCarta === 'pdf') {
     carregando('A preparar o PDF…');
     try {
+      if (nomeTrocado()) throw new Error(`Este CV foi desbloqueado para ${E.nomeFixo}. Repõe o nome no CV para descarregar a carta.`);
       const v = await confirmarPagamentoNoServidor();
       if (!v.carta) throw new Error('A carta de candidatura só está incluída no plano CV + Carta.');
       await descarregarPDF(cartaParaHTML(), { maxPaginas: 1, nomeFicheiro: nomeFicheiro('Carta') });
+      fixarNome();
       toast('Carta descarregada. Procura-a na pasta “Transferências”.', 'ok');
     } catch (e) {
       toast(e.message || 'Não foi possível criar o PDF.', 'erro');
@@ -2136,6 +2199,8 @@ if (location.hash === '#demo') history.replaceState(null, '', E.demo ? '#criar' 
 $('#btn-sair-demo')?.addEventListener('click', sairDemo);
 $('#btn-pedro-demo')?.addEventListener('click', voltarAoPedro);
 
+// o acesso pago dura 7 dias: passado esse tempo, o CV volta a precisar de ser desbloqueado
+if (pago() && !E.demo && tokenExpirado()) { acessoTerminou(); setTimeout(() => toast(MSG_TERMINOU, 'info'), 800); }
 ligarEventos();
 ligarExemplo();
 ligarWhatsFlutuante();

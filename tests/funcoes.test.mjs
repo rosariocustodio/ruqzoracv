@@ -122,6 +122,14 @@ test('verificar: a sessão que paga recebe token; outra sessão não pode usar o
   // A mesma sessão pode voltar a pedir (por ex. recarregou a página).
   const a2 = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
   assert.equal(a2.pago, true);
+  assert.ok(Math.abs(lerToken(a2.token).exp - t.exp) < 5000, 'o novo token não ganha mais 7 dias');
+
+  // passados 7 dias desde que foi reclamado, a mesma sessão já não recebe token (tudo recomeça)
+  const { obterLoja } = await import('../servidor/loja.mjs');
+  await obterLoja().guardar('pag:recl:ESC20260530460582', { sessao: SESSAO_A, em: Date.now() - 8 * 24 * 3600 * 1000 }, 3600);
+  const a3 = await lerResposta(await verificar(post('/api/verificar', { sessao: SESSAO_A, telefone: '840000001', plano: 'cv1' })));
+  assert.equal(a3.pago, false);
+  assert.equal(a3.motivo, 'expirado');
 });
 
 test('verificar: plano superior serve para plano inferior, mas não o contrário', async () => {
@@ -237,7 +245,7 @@ test('evento: conta etapas conhecidas por dia e recusa as desconhecidas', async 
 });
 
 // ---------- validar pagamento antes do PDF ----------
-test('validar: só um token assinado pelo servidor desbloqueia o PDF (até 30 dias)', async () => {
+test('validar: só um token assinado pelo servidor desbloqueia o PDF (só 7 dias)', async () => {
   const { default: validar } = await import('../servidor/rotas/validar.mjs');
   const bom = criarToken({ sessao: SESSAO_A, plano: 'cv2', pedido: 'P1' });
   const r = await lerResposta(await validar(post('/api/validar', { token: bom })));
@@ -245,9 +253,10 @@ test('validar: só um token assinado pelo servidor desbloqueia o PDF (até 30 di
   assert.equal(r.paginas, 2);
   assert.equal((await validar(post('/api/validar', { token: 'qualquer-coisa' }))).status, 401);
   assert.equal((await validar(post('/api/validar', {}))).status, 401);
-  const antigo = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 20 * 24 * 3600 * 1000);
-  assert.equal((await validar(post('/api/validar', { token: antigo }))).status, 200, '20 dias depois ainda pode descarregar');
-  const velho = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 31 * 24 * 3600 * 1000);
+  // pedido do dono: o acesso pago dura 7 dias, depois recomeça
+  const recente = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 6 * 24 * 3600 * 1000);
+  assert.equal((await validar(post('/api/validar', { token: recente }))).status, 200, '6 dias depois ainda pode descarregar');
+  const velho = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 8 * 24 * 3600 * 1000);
   assert.equal((await validar(post('/api/validar', { token: velho }))).status, 401);
 });
 

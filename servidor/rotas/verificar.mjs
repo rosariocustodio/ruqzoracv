@@ -3,7 +3,7 @@
 // (uma única vez) e devolve um token assinado.
 import { PLANOS, cobre, modoTeste } from '../planos.mjs';
 import { normalizarTelefone } from '../telefone.mjs';
-import { sessaoValida, criarToken } from '../seguranca.mjs';
+import { sessaoValida, criarToken, VALIDADE_MS } from '../seguranca.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { json, lerJSON, exigirPOST, respostaErro, ErroHttp } from '../http.mjs';
 
@@ -32,10 +32,14 @@ export default async (req) => {
     const registos = (await Promise.all(pedidos.slice(0, 20).map((id) => loja.obter(`pag:pedido:${id}`)))).filter(Boolean);
     const agora = Date.now();
 
-    // 1) Esta sessão já tinha reclamado um destes pagamentos? Devolve o token outra vez.
+    // 1) Esta sessão já tinha reclamado um destes pagamentos? Devolve o token outra vez,
+    //    mas a contar desde o dia em que foi reclamado: passados 7 dias, o acesso terminou.
     for (const r of registos) {
       const dono = await loja.obter(`pag:recl:${r.pedido}`);
-      if (dono?.sessao === sessao) return sucesso(sessao, r);
+      if (dono?.sessao !== sessao) continue;
+      const desde = Number(dono.em) || Number(r.recebido_em) || agora;
+      if (agora - desde > VALIDADE_MS) return json(200, { pago: false, motivo: 'expirado', mensagem: MSG_EXPIRADO });
+      return sucesso(sessao, r, desde);
     }
 
     // 2) Procura um pagamento recente, que cubra o plano e ainda livre.
@@ -57,7 +61,9 @@ export default async (req) => {
   }
 };
 
-function sucesso(sessao, r) {
-  const token = criarToken({ sessao, plano: r.plano, pedido: r.pedido });
+const MSG_EXPIRADO = 'Os 7 dias de acesso deste pagamento terminaram. Para descarregar outra vez, faz um novo pagamento.';
+
+function sucesso(sessao, r, desde = Date.now()) {
+  const token = criarToken({ sessao, plano: r.plano, pedido: r.pedido }, desde);
   return json(200, { pago: true, token, plano: r.plano });
 }

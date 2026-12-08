@@ -6,7 +6,7 @@
 // Os códigos ficam no Redis (cod:<CODIGO>), sem nenhum dado pessoal do cliente.
 import { randomInt } from 'node:crypto';
 import { PLANOS } from '../planos.mjs';
-import { sessaoValida, criarToken, iguaisSeguro, hashIP } from '../seguranca.mjs';
+import { sessaoValida, criarToken, iguaisSeguro, hashIP, VALIDADE_MS } from '../seguranca.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { json, lerJSON, exigirPOST, respostaErro, ErroHttp, ipDoPedido } from '../http.mjs';
 
@@ -91,7 +91,10 @@ export default async (req, context) => {
         const d2 = await loja.obter(`cod:recl:${codigo}`);
         if (d2?.sessao !== corpo.sessao) throw new ErroHttp(409, 'Este código já foi usado noutro CV.', 'usado');
       }
-      const token = criarToken({ sessao: corpo.sessao, plano: r.plano, pedido: `cod-${codigo}` });
+      // o acesso dura 7 dias desde que o código foi usado
+      const desde = Number(dono?.em) || Date.now();
+      if (Date.now() - desde > VALIDADE_MS) throw new ErroHttp(410, 'Os 7 dias de acesso deste código terminaram. Para descarregar outra vez, fala connosco pelo WhatsApp.', 'expirado');
+      const token = criarToken({ sessao: corpo.sessao, plano: r.plano, pedido: `cod-${codigo}` }, desde);
       return json(200, { pago: true, token, plano: r.plano });
     }
 

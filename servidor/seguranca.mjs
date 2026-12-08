@@ -32,7 +32,8 @@ export function assinaturaWebhookValida(corpo, headers, segredo) {
 // Formato: base64url(JSON) + "." + HMAC(APP_SECRET). É como um bilhete
 // carimbado: só o nosso servidor sabe fazer o carimbo.
 
-const VALIDADE_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
+// pedido do dono: o acesso pago (descarregar, editar, IA) dura 7 dias; depois recomeça
+export const VALIDADE_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
 
 function segredoApp() {
   const s = process.env.APP_SECRET || '';
