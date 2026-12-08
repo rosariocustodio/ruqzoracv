@@ -1,7 +1,7 @@
 // POST /api/ia { token, acao, ... } → IA completa (só depois de pagar).
 // acao: "estado" | "organizar" (texto) | "melhorar" (cv) | "carta" (cv, vaga, empresa, notas)
 // Limite: 6 usos por pagamento. Um uso só conta quando a IA responde bem.
-import { PLANOS } from '../planos.mjs';
+import { PLANOS, modoTeste } from '../planos.mjs';
 import { lerToken } from '../seguranca.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { pedirJSON } from '../gemini.mjs';
@@ -20,7 +20,7 @@ export default async (req) => {
     exigirPOST(req);
     const corpo = await lerJSON(req, 80 * 1024);
     const t = lerToken(corpo.token);
-    if (!t) throw new ErroHttp(401, 'Pagamento não confirmado ou sessão expirada.', 'token');
+    if (!t || (String(t.pedido || '').startsWith('teste-') && !modoTeste())) throw new ErroHttp(401, 'Pagamento não confirmado ou sessão expirada.', 'token');
     const plano = PLANOS[t.plano];
     if (!plano) throw new ErroHttp(401, 'Token inválido.', 'token');
 

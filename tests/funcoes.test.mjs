@@ -258,6 +258,14 @@ test('validar: só um token assinado pelo servidor desbloqueia o PDF (só 7 dias
   assert.equal((await validar(post('/api/validar', { token: recente }))).status, 200, '6 dias depois ainda pode descarregar');
   const velho = criarToken({ sessao: SESSAO_A, plano: 'cv1', pedido: 'P1' }, Date.now() - 8 * 24 * 3600 * 1000);
   assert.equal((await validar(post('/api/validar', { token: velho }))).status, 401);
+  // bug do dono: um desbloqueio antigo do modo de teste continuava a descarregar de graça
+  const deTeste = criarToken({ sessao: SESSAO_A, plano: 'carta', pedido: `teste-${SESSAO_A}` });
+  const antes = process.env.MODO_TESTE;
+  process.env.MODO_TESTE = '0';
+  assert.equal((await validar(post('/api/validar', { token: deTeste }))).status, 401, 'pagamentos ligados: token de teste não vale');
+  process.env.MODO_TESTE = '1';
+  assert.equal((await validar(post('/api/validar', { token: deTeste }))).status, 200);
+  if (antes === undefined) delete process.env.MODO_TESTE; else process.env.MODO_TESTE = antes;
 });
 
 test('config: devolve o país do visitante (cabeçalho da Vercel) e não deixa guardar para todos', async () => {

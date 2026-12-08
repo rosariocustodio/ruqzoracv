@@ -503,7 +503,7 @@ try {
   });
 
   // ---------------- Segurança: um "pagamento" inventado no telemóvel não desbloqueia o PDF ----------------
-  await passo('token falso no navegador não permite descarregar o PDF limpo', async () => {
+  await passo('token falso (ou do modo de teste antigo) no navegador é apagado ao abrir e não descarrega o PDF limpo', async () => {
     const c = await navegador.newContext({ ...devices['Pixel 5'], acceptDownloads: true });
     const pg = await c.newPage();
     await c.addInitScript(() => {
@@ -517,8 +517,9 @@ try {
     let descarregou = false;
     pg.on('download', () => { descarregou = true; });
     await pg.goto(BASE + '/#criar');
-    await pg.click('#faixa-pago [data-acao="pdf"]');
-    await pg.waitForSelector('#toast >> text=Não conseguimos confirmar o teu pagamento');
+    // ao abrir, o site confirma o desbloqueio no servidor: o falso é apagado e a marca de água volta
+    await pg.waitForFunction(() => !JSON.parse(localStorage.getItem('ruqzora-cv:v1') || '{}').token);
+    assert.equal(await pg.locator('#faixa-pago [data-acao="pdf"]:visible').count(), 0);
     await pg.waitForTimeout(800);
     assert.equal(descarregou, false);
     await c.close();

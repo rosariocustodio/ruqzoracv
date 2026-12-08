@@ -1683,6 +1683,8 @@ async function confirmarPagamentoNoServidor() {
   } catch (e) {
     if (e.codigo === 'token') {
       if (tokenExpirado()) { acessoTerminou(); setTimeout(() => { location.hash = '#pagar'; }, 0); throw new Error(MSG_TERMINOU); }
+      // token que o servidor não aceita (ex.: desbloqueio antigo do modo de teste) → volta a marca de água
+      acessoTerminou(); E.expirou = false; guardar(); setTimeout(() => { location.hash = '#pagar'; }, 0);
       throw new Error('Não conseguimos confirmar o teu pagamento. Se já pagaste, fala connosco pelo WhatsApp.');
     }
     throw e;
@@ -2201,6 +2203,15 @@ $('#btn-pedro-demo')?.addEventListener('click', voltarAoPedro);
 
 // o acesso pago dura 7 dias: passado esse tempo, o CV volta a precisar de ser desbloqueado
 if (pago() && !E.demo && tokenExpirado()) { acessoTerminou(); setTimeout(() => toast(MSG_TERMINOU, 'info'), 800); }
+// confirma o desbloqueio guardado no telemóvel: se o servidor já não o aceita (ex.: modo de teste
+// antigo), o CV volta a ter marca de água e a precisar de pagamento
+if (pago() && !E.demo) {
+  postar('/api/validar', { token: E.token }).catch((e) => {
+    if (e.codigo !== 'token') return;
+    acessoTerminou(); E.expirou = false; guardar();
+    mostrarEcra();
+  });
+}
 ligarEventos();
 ligarExemplo();
 ligarWhatsFlutuante();
