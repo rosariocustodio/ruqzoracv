@@ -394,3 +394,35 @@ test('config: em Angola os preços vêm em kwanzas e sem e-Mola; em Moçambique 
   assert.ok(mz.emola);
   assert.deepEqual(ao.planos.map((p) => p.checkout), mz.planos.map((p) => p.checkout));
 });
+
+// ---------- Meta: API de Conversões ----------
+test('webhook: avisa a Meta da compra (só com META_CAPI_TOKEN), telefone em hash, uma vez por pedido', async () => {
+  const chamadas = [];
+  const fetchAntes = globalThis.fetch;
+  globalThis.fetch = async (url, op) => { chamadas.push({ url: String(url), corpo: JSON.parse(op.body) }); return new Response('{}', { status: 200 }); };
+  try {
+    delete process.env.META_CAPI_TOKEN;
+    await webhook(pedidoWebhook(evento({ order_id: 'META0' })));
+    assert.equal(chamadas.length, 0, 'sem token não envia nada');
+    process.env.META_CAPI_TOKEN = 'tok-falso';
+    assert.equal((await webhook(pedidoWebhook(evento({ order_id: 'META1' })))).status, 200);
+    await webhook(pedidoWebhook(evento({ order_id: 'META1' }))); // duplicado
+    assert.equal(chamadas.length, 1);
+    const { url, corpo } = chamadas[0];
+    assert.match(url, /graph\.facebook\.com\/v\d+\.\d+\/30230295476574838\/events/);
+    const d = corpo.data[0];
+    assert.equal(d.event_name, 'Purchase');
+    assert.equal(d.event_id, 'META1');
+    assert.equal(d.custom_data.currency, 'MZN');
+    assert.equal(d.custom_data.value, 149);
+    assert.ok(!JSON.stringify(corpo).includes('258840000001'), 'o telefone nunca vai em claro');
+    assert.ok(!JSON.stringify(corpo).includes('João'), 'o nome não vai');
+    assert.match(d.user_data.ph[0], /^[0-9a-f]{64}$/);
+    // a Meta em baixo não estraga o pagamento
+    globalThis.fetch = async () => { throw new Error('sem rede'); };
+    assert.equal((await webhook(pedidoWebhook(evento({ order_id: 'META2' })))).status, 200);
+  } finally {
+    globalThis.fetch = fetchAntes;
+    delete process.env.META_CAPI_TOKEN;
+  }
+});

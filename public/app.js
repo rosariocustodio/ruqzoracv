@@ -1,5 +1,6 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
+import { iniciarPixel, pixel } from './pixel.js';
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, precisaLetraCarta, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, CIDADES_MZ, CIDADES_AO } from './assistente.js';
 import { ic } from './icones.js';
@@ -866,6 +867,26 @@ function registarEvento(etapa) {
   try {
     fetch('/api/evento', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ etapa }), keepalive: true }).catch(() => {});
   } catch { /* sem rede: não faz mal */ }
+  eventoMeta(etapa);
+}
+
+/** Etapas do percurso → eventos do Pixel da Meta (só valores, nada pessoal). */
+function eventoMeta(etapa) {
+  if (E.demo) return;
+  const valor = (id) => ({ value: Number(planoInfo(id).preco) || 0, currency: angola() ? 'AOA' : 'MZN' });
+  if (etapa === 'analisou_cv') pixel('AnalisouCV');
+  else if (etapa === 'inicio_perguntas') pixel('ComecouCV');
+  else if (etapa === 'fim_perguntas') pixel('Lead');
+  else if (etapa === 'ver_cv') pixel('ViewContent', { content_name: 'CV pronto' });
+  else if (etapa === 'escolheu_modelo') pixel('EscolheuEstilo');
+  else if (etapa === 'ir_pagamento') pixel('InitiateCheckout', valor(E.plano));
+  else if (etapa === 'clicou_pagar') pixel('AddPaymentInfo', valor(E.plano));
+  else if (etapa === 'pagou') {
+    // o mesmo nº de pedido que o servidor envia à Meta: a compra não conta a dobrar
+    let pedido = '';
+    try { pedido = JSON.parse(atob(E.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).o || ''; } catch { /* nada */ }
+    pixel('Purchase', valor(E.planoPago || E.plano), pedido ? { eventID: String(pedido) } : undefined);
+  }
 }
 
 function desenharFormulario() {
@@ -2212,6 +2233,7 @@ if (pago() && !E.demo) {
     mostrarEcra();
   });
 }
+iniciarPixel({ demo: E.demo });
 ligarEventos();
 ligarExemplo();
 ligarWhatsFlutuante();

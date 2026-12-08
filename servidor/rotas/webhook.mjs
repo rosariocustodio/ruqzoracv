@@ -6,6 +6,7 @@ import { planoPorProduto, planoPorValor } from '../planos.mjs';
 import { normalizarTelefone } from '../telefone.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { json, lerTexto, exigirPOST, respostaErro } from '../http.mjs';
+import { enviarCompraMeta } from '../meta.mjs';
 
 export default async (req) => {
   try {
@@ -71,6 +72,9 @@ export default async (req) => {
       await loja.juntarAoConjunto(`pag:sess:${original.utm_content}`, pedido, TTL.pagamento);
     }
     if (!telefones.length && !original.utm_content) console.warn('[webhook] pagamento sem telefone nem sessão', pedido);
+
+    // avisa a Meta da compra (anúncios); uma falha aqui nunca estraga o pagamento
+    if (novo) await enviarCompraMeta(registo);
 
     return json(200, { ok: true, duplicado: !novo });
   } catch (e) {
