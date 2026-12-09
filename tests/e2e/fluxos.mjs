@@ -551,6 +551,23 @@ try {
   await q.pdf({ path: pdfAntigo });
 
   await q.goto(BASE);
+  await passo('anúncio da nota grátis: /nota abre o ecrã da nota, com "Colar o texto do CV" e "Criar um do zero" em botões', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'] });
+    const pg = await c.newPage();
+    await pg.goto(BASE + '/nota?utm_source=meta');
+    await pg.waitForFunction(() => location.hash === '#melhorar');
+    assert.ok(pg.url().includes('utm_source=meta'), 'a origem do anúncio não se perde');
+    await pg.waitForSelector('#ecra-melhorar:not([hidden]) #zona-ficheiro');
+    await pg.click('#ecra-melhorar summary.btn >> text=Colar o texto do CV');
+    await pg.waitForSelector('#texto-cv', { state: 'visible' });
+    await pg.click('#btn-criar-sem-cv');
+    await pg.waitForFunction(() => location.hash === '#criar');
+    // o Clarity nunca vê o que a pessoa escreve: tudo mascarado menos a página de vendas
+    assert.equal(await pg.getAttribute('body', 'data-clarity-mask'), 'true');
+    assert.equal(await pg.getAttribute('#ecra-inicio', 'data-clarity-unmask'), 'true');
+    await c.close();
+  });
+
   await passo('melhorar: envia PDF → "A analisar…" → nota 0–100 a subir, categorias e antes/depois (SEM IA)', async () => {
     await q.click('.heroi a[href="#melhorar"]');
     await q.waitForSelector('#ecra-melhorar >> text=Quanto vale o teu CV?');

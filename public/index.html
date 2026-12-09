@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="/estilo.css">
   <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body data-clarity-mask="true">
   <header class="topo">
     <div class="barra-demo" id="barra-demo" hidden>
       <strong title="Conta de amostra">Demo</strong>
@@ -36,7 +36,7 @@
 
   <main>
     <!-- =================== PÁGINA DE VENDAS =================== -->
-    <section id="ecra-inicio" class="ecra-vendas">
+    <section id="ecra-inicio" data-clarity-unmask="true" class="ecra-vendas">
       <div class="heroi">
         <div class="contentor heroi-grelha">
           <div class="heroi-texto">
@@ -164,7 +164,7 @@
           <details><summary>Como pago?</summary><p>Só no fim, depois de veres o teu CV pronto. Em Moçambique, por M-Pesa, na página de pagamento segura da EscalePay, ou por e-Mola: mandas o comprovativo pelo WhatsApp e recebes um código para desbloquear o CV. Antes de pagar, indicas o número com que vais pagar: é assim que o site reconhece o teu pagamento, normalmente em poucos segundos.</p></details>
           <details><summary>Como recebo o CV?</summary><p>Logo a seguir ao pagamento, revês o teu CV e carregas em “Descarregar PDF”. O ficheiro fica no teu telemóvel, pronto a enviar por e-mail ou WhatsApp.</p></details>
           <details><summary>E se eu não gostar?</summary><p>Antes de descarregar podes editar tudo. Se mesmo assim não gostares, fala connosco pelo WhatsApp e ajustamos sem custo.</p></details>
-          <details><summary>Os meus dados ficam guardados?</summary><p>O teu CV fica guardado só no teu telemóvel (no navegador). Não guardamos o teu CV nos nossos servidores.<span data-so-ia hidden> Quando usas a IA, o texto é enviado ao serviço de IA da Google só para ser processado.</span> Do pagamento guardamos apenas o número de telefone, o plano e a referência. Usamos o Pixel da Meta para medir os nossos anúncios: só as etapas do site (ex.: "chegou ao pagamento"), nunca o conteúdo do teu CV nem a tua foto.</p></details>
+          <details><summary>Os meus dados ficam guardados?</summary><p>O teu CV fica guardado só no teu telemóvel (no navegador). Não guardamos o teu CV nos nossos servidores.<span data-so-ia hidden> Quando usas a IA, o texto é enviado ao serviço de IA da Google só para ser processado.</span> Do pagamento guardamos apenas o número de telefone, o plano e a referência. Usamos o Pixel da Meta para medir os nossos anúncios: só as etapas do site (ex.: "chegou ao pagamento"), nunca o conteúdo do teu CV nem a tua foto. Usamos também o Microsoft Clarity para ver, de forma anónima, onde as pessoas tocam no site; tudo o que escreves fica escondido.</p></details>
           <details><summary>Se enviar o mesmo CV duas vezes, a nota muda?</summary><p>Não. A nota é calculada por regras fixas, sempre as mesmas: o mesmo CV tem sempre a mesma nota e os mesmos pontos a melhorar. Só muda quando mudas o CV.</p></details>
           <details data-so-ia hidden><summary>A IA inventa experiência?</summary><p>Não. A IA só organiza e reescreve o que tu escreveste. Não inventa empresas, cargos, datas, números, diplomas nem resultados. Revê sempre o CV antes de o enviar.</p></details>
           <details><summary>Paguei, mas o site não reconheceu. E agora?</summary><p>Carrega em “Já paguei, verificar” e confirma que escreveste o mesmo número com que pagaste. Se continuar, fala connosco pelo WhatsApp com esse número e a referência do pagamento.</p></details>
@@ -218,10 +218,14 @@
           <p class="privado"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>O teu CV é lido aqui, no teu telemóvel. Não é enviado para nenhum servidor.</p>
           <div id="estado-ficheiro"></div>
           <details class="colar">
-            <summary>Não tens o ficheiro? Cola o texto do CV</summary>
+            <summary class="btn btn-sec">Colar o texto do CV</summary>
             <textarea id="texto-cv" rows="8" placeholder="Nome, contactos, experiência, formação…"></textarea>
             <div class="navegacao"><button class="btn" id="btn-diagnostico">Analisar o texto</button></div>
           </details>
+          <div class="sem-cv">
+            <span>Não tens um CV?</span>
+            <a class="btn btn-sec" href="#criar" id="btn-criar-sem-cv">Criar um do zero</a>
+          </div>
         </div>
         <div class="cartao" id="resultado-diagnostico" hidden></div>
         <div class="exemplo-relatorio" id="exemplo-relatorio">

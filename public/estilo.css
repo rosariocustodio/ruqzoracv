@@ -1372,3 +1372,13 @@ body.sem-scroll { overflow: hidden; }
 /* Angola: métodos de pagamento debaixo do preço no botão */
 .btn-pagar .metodos-ao{display:block;width:100%;font-size:.78em;font-weight:500;opacity:.9;margin-top:2px}
 .btn-pagar:has(.metodos-ao){flex-wrap:wrap}
+
+/* Ecrã da nota: "Colar o texto" e "Criar do zero" como botões (pedido do dono) */
+.colar { margin-top: 14px; text-align: center; }
+.colar > summary.btn { list-style: none; display: inline-flex; width: 100%; justify-content: center; text-decoration: none; color: var(--tinta); font-size: 15.5px; }
+.colar > summary.btn::-webkit-details-marker { display: none; }
+.colar[open] > summary.btn { margin-bottom: 4px; }
+.colar textarea { text-align: left; }
+.sem-cv { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e5e9f0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.sem-cv span { color: var(--suave); font-size: 14.5px; }
+.sem-cv .btn { width: 100%; justify-content: center; }

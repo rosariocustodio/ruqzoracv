@@ -1,6 +1,7 @@
 // CVCerto (Ruqzora) — aplicação no navegador.
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { iniciarPixel, pixel } from './pixel.js';
+import { iniciarClarity } from './clarity.js';
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, precisaLetraCarta, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, CIDADES_MZ, CIDADES_AO } from './assistente.js';
 import { ic } from './icones.js';
@@ -2234,6 +2235,7 @@ if (pago() && !E.demo) {
   });
 }
 iniciarPixel({ demo: E.demo });
+iniciarClarity({ demo: E.demo });
 ligarEventos();
 ligarExemplo();
 ligarWhatsFlutuante();
