@@ -763,9 +763,6 @@ li .ic { width: 16px; height: 16px; margin-top: 3px; stroke-width: 2.4; }
   opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity .2s, transform .2s; }
 .barra-cta.visivel { opacity: 1; transform: none; pointer-events: auto; }
 .barra-cta .btn { flex: 1; background: var(--grad); border-color: transparent; color: #04211d; min-height: 48px; }
-.whats-flutuante { width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border-radius: 12px; background: #1f8f4e; color: #fff; }
-.whats-flutuante[hidden] { display: none; }
-.whats-flutuante .ic { width: 22px; height: 22px; }
 @media (min-width: 720px) { .barra-cta { left: auto; right: 20px; bottom: 20px; width: 380px; } }
 
 /* ---------- Dores ---------- */
@@ -1569,3 +1566,20 @@ li.falha .a-estado .ic:last-of-type { display: block; color: #dc2626; animation:
 .analise-revelar.a-encher .cat-barra i { transition-duration: 1.4s; transition-delay: calc(var(--i, 0) * 80ms); }
 .a-cabeca { background: #fff; }
 @media (max-width: 679px) { .a-cabeca-titulo h2 { font-size: 15.5px; } .a-cabeca { gap: 10px; grid-template-columns: 108px 1fr; } .a-cabeca .mostrador.ao-vivo { width: 108px; } }
+
+/* ===== Botão fixo do WhatsApp (canto inferior direito) ===== */
+.whats-fixo { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 35; width: 58px; height: 58px; border-radius: 50%;
+  display: grid; place-items: center; background: #25d366; color: #fff; box-shadow: 0 6px 18px rgba(16, 24, 40, .28); transition: bottom .2s, transform .15s;
+  animation: whats-entra .4s ease-out 1.2s both; -webkit-tap-highlight-color: transparent; }
+.whats-fixo[hidden] { display: none; }
+.whats-fixo svg { width: 32px; height: 32px; }
+.whats-fixo:hover { transform: scale(1.06); }
+.whats-fixo::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #25d366; animation: whats-onda 2.4s ease-out 2s 3; opacity: 0; pointer-events: none; }
+@keyframes whats-entra { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes whats-onda { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+@media (prefers-reduced-motion: reduce) { .whats-fixo, .whats-fixo::after { animation: none; } }
+/* as barras fixas de baixo deixam o canto direito livre para o botão */
+.barra-cta, .barra-melhorar { right: 86px !important; }
+@media (min-width: 720px) { .barra-cta, .barra-melhorar { right: 92px !important; } .whats-fixo { right: 22px; bottom: 22px; } }
+/* espaço no fim da página para o botão do WhatsApp não tapar o último conteúdo */
+body:has(.whats-fixo:not([hidden])) { padding-bottom: 80px; }

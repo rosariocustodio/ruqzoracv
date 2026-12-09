@@ -63,7 +63,12 @@ try {
     assert.ok(!(await p.$eval('.barra-cta', (e) => e.classList.contains('visivel'))), 'no topo não tapa o exemplo');
     await p.$eval('#avaliacoes', (e) => e.scrollIntoView());
     await p.waitForSelector('.barra-cta.visivel');
-    assert.match(await p.getAttribute('.whats-flutuante', 'href'), /^https:\/\/wa\.me\/258840000000/);
+    // botão verde fixo do WhatsApp no canto inferior direito, sem tapar a barra "Criar o meu CV"
+    assert.ok(await p.isVisible('.whats-fixo'), 'botão fixo do WhatsApp visível');
+    assert.match(await p.getAttribute('.whats-fixo', 'href'), /^https:\/\/wa\.me\/258840000000/);
+    const [wf, bc] = await p.evaluate(() => ['.whats-fixo', '.barra-cta .btn'].map((q) => document.querySelector(q).getBoundingClientRect().toJSON()));
+    assert.ok(wf.left >= bc.right, 'o botão do WhatsApp não tapa o botão "Criar o meu CV"');
+    assert.ok(wf.right <= await p.evaluate(() => innerWidth) && wf.bottom > 0, 'no canto, dentro do ecrã');
     await p.evaluate(() => window.scrollTo(0, 0));
     // a página nunca desliza para o lado no telemóvel
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal da página');

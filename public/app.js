@@ -203,8 +203,28 @@ function atualizarWhatsApp() {
   // links gerais ("Falar connosco"): mensagem de dúvida, não "Prefiro que façam por mim"
   const duvida = linkWhatsApp('Olá! Vim do site CVCerto e tenho uma dúvida.');
   $$('[data-whatsapp-duvida]').forEach((a) => { a.hidden = !duvida; if (duvida) a.href = duvida; });
-  const flut = $('.whats-flutuante');
-  if (flut && link) flut.href = linkWhatsApp('Olá! Vim do site CVCerto e tenho uma dúvida.');
+}
+
+/** Botão fixo do WhatsApp: sobe quando há uma barra/botão fixo no fundo do ecrã (nunca os tapa). */
+function posicionarWhats() {
+  const w = $('.whats-fixo');
+  if (!w || w.hidden) return;
+  const alto = window.innerHeight;
+  let subir = 0;
+  $$('.barra-baixo, [data-escolher-estilo]').forEach((el) => {
+    if (!el.offsetParent) return; // escondido
+    const r = el.getBoundingClientRect();
+    if (r.top < alto && r.bottom > alto - 90 && r.right > window.innerWidth - 90) subir = Math.max(subir, alto - r.top);
+  });
+  w.style.bottom = subir ? `${Math.round(subir + 12)}px` : '';
+}
+function ligarWhatsFixo() {
+  let pedido = 0;
+  const agendar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; posicionarWhats(); }); };
+  ['scroll', 'resize', 'hashchange', 'popstate'].forEach((e) => window.addEventListener(e, agendar, { passive: true }));
+  document.addEventListener('click', () => setTimeout(agendar, 60), true);
+  setInterval(agendar, 1000);
+  agendar();
 }
 
 /** Barra fixa "Criar o meu CV" + WhatsApp: só aparece depois de passar o topo, para não tapar o exemplo. */
@@ -2409,13 +2429,14 @@ if (pago() && !E.demo) {
 // cada toque num botão de WhatsApp conta (painel do dono + Meta), uma vez por tipo e por CV
 document.addEventListener('click', (ev) => {
   const a = ev.target.closest('a[href^="https://wa.me/"]');
-  if (a) registarEvento(tipoWhats(a.href));
+  if (a) registarEvento(a.dataset.tipoWhats || tipoWhats(a.href));
 }, true);
 iniciarPixel({ demo: E.demo });
 iniciarClarity({ demo: E.demo });
 ligarEventos();
 ligarExemplo();
 ligarWhatsFlutuante();
+ligarWhatsFixo();
 desenharPrecos();
 atualizarTopo();
 mostrarEcra();
