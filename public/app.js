@@ -1133,24 +1133,57 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
   const caixa = $('#resultado-diagnostico');
   const d = E.diagnostico;
   $('#exemplo-relatorio').hidden = Boolean(analiseVisivel || erro);
+  // com o resultado no ecrã, o envio sai: a nota fica logo no topo (sem descer para a ver)
+  $('.analise-envio').hidden = Boolean(analiseVisivel && d?.antes && !erro);
   if ((!d?.antes || !analiseVisivel) && !erro) { caixa.hidden = true; caixa.innerHTML = ''; return; }
   caixa.hidden = false;
   if (erro) { caixa.innerHTML = aviso('atencao', esc(erro)); return; }
   const { antes, depois } = d;
-  const categorias = antes.categorias.map((c) => `
-    <details class="cat" ${c.pct < 100 ? 'open' : ''}>
-      <summary><span>${esc(c.nome)}</span><span class="cat-pct nota-${corNota(c.pct)}">${c.pct}%</span></summary>
+  const cor = corNota(antes.nota);
+  const veredito = { fraca: 'Precisa de atenção', media: 'Pode melhorar', boa: 'Bom CV' }[cor];
+  const manchete = {
+    fraca: 'O teu CV pode estar a fazer-te perder oportunidades',
+    media: 'O teu CV tem uma boa base, mas ainda perde pontos importantes',
+    boa: 'O teu CV está bom e pode ficar ainda melhor',
+  }[cor];
+  const categorias = antes.categorias.map((c, i) => {
+    const falham = c.itens.filter((x) => !x.ok).length;
+    return `
+    <details class="cat" style="--pct:${c.pct}%;--i:${i}" ${c.pct < 100 ? 'open' : ''}>
+      <summary>
+        <span class="cat-icone nota-${corNota(c.pct)}">${ic(c.pct === 100 ? 'check' : 'alerta')}</span>
+        <span class="cat-info"><span class="cat-nome">${esc(c.nome)}</span>
+          <span class="cat-sub">${falham ? `${falham} ${falham === 1 ? 'ponto a melhorar' : 'pontos a melhorar'}` : 'Tudo certo'}</span></span>
+        <span class="cat-pct nota-${corNota(c.pct)}">${c.pct}%</span>
+        <span class="cat-barra nota-${corNota(c.pct)}"><i></i></span>
+      </summary>
       <ul>${c.itens.map((x) => `<li class="${x.ok ? 'ok' : 'falha'}">${ic(x.ok ? 'check' : 'fechar')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>
-    </details>`).join('');
+    </details>`;
+  }).join('');
+  const sobe = depois.nota > antes.nota;
   caixa.innerHTML = `
     <div class="analise">
-      <div class="analise-topo">
-        ${htmlMostrador(animar ? 0 : antes.nota, 'principal')}
-        <div><h2>A nota do teu CV</h2><p>${esc(antes.resumo)}</p>
-          <p class="analise-conta">${antes.verificacoes} verificações · <strong>${antes.problemas} ${antes.problemas === 1 ? 'ponto a melhorar' : 'pontos a melhorar'}</strong></p></div>
-      </div>
-      <button class="btn btn-grande btn-bloco btn-melhorar" data-organizar>${ic('ia')}Melhorar o meu CV${ic('seta')}</button>
+      <section class="analise-topo nota-heroi heroi-${cor}">
+        <div class="nota-heroi-mostrador">
+          ${htmlMostrador(animar ? 0 : antes.nota, 'principal')}
+          <span class="nota-veredito nota-${cor}">${veredito}</span>
+        </div>
+        <div class="nota-heroi-texto">
+          <p class="sobretitulo">A nota do teu CV</p>
+          <h2>${manchete}</h2>
+          <p>${esc(antes.resumo)}</p>
+          <p class="analise-conta">${ic('check')}${antes.verificacoes} verificações · <strong>${antes.problemas} ${antes.problemas === 1 ? 'ponto a melhorar' : 'pontos a melhorar'}</strong></p>
+        </div>
+        ${sobe ? `<div class="nota-potencial">
+          <div class="pot-linha"><span>Agora</span><span class="pot-barra nota-${cor}"><i style="--v:${antes.nota}%"></i></span><b>${antes.nota}</b></div>
+          <div class="pot-linha"><span>Organizado</span><span class="pot-barra nota-${corNota(depois.nota)}"><i style="--v:${depois.nota}%"></i></span><b>${depois.nota}</b></div>
+          <p>E sobe ainda mais quando completares o que falta.</p>
+        </div>` : ''}
+        <button class="btn btn-grande btn-bloco btn-melhorar" data-organizar>${ic('ia')}Melhorar o meu CV${ic('seta')}</button>
+        <p class="nota-gratis">Grátis para ver como fica · sem inventar nada</p>
+      </section>
       ${htmlDores(antes)}
+      <h3 class="sec-titulo">A nota por partes</h3>
       <div class="categorias">${categorias}</div>
       <h3 class="ad-titulo">Antes e depois</h3>
       <div class="ad-abas" role="tablist">
@@ -1163,13 +1196,14 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
           <button class="btn btn-sec ad-ampliar" data-ampliar>${ic('olho')}Ver o CV em grande</button></div>
       </div>
       <p class="nota mesma-nota">${ic('info')}A nota é calculada por regras fixas: o mesmo CV tem sempre a mesma nota.</p>
-      <p class="nota ad-nota">${depois.nota > antes.nota ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas${CONFIG.ia ? ', e depois do pagamento a IA melhora a escrita' : ''}.</p>
+      <p class="nota ad-nota">${sobe ? `Só por organizar o que já lá está num modelo profissional, a nota sobe de ${antes.nota} para ${depois.nota}. ` : ''}O que ainda falta completas nas perguntas${CONFIG.ia ? ', e depois do pagamento a IA melhora a escrita' : ''}.</p>
     </div>
     <p class="dica">Já organizámos o teu CV com o que lá está, sem inventar nada. Confirmas o que encontrámos e respondes só ao que falta.</p>
     <div class="barra-melhorar"><button class="btn" data-organizar>${ic('ia')}Melhorar o meu CV${ic('seta')}</button></div>
     <div class="navegacao acoes-fim" style="flex-direction:column">
       <button class="btn btn-grande" data-organizar>Melhorar o meu CV${ic('seta')}</button>
       <a class="btn btn-whats" target="_blank" rel="noopener" ${linkWhatsApp() ? `href="${esc(linkWhatsApp())}"` : 'hidden'}>${ic('conversa')}Prefiro que façam por mim</a>
+      <button class="btn btn-suave" data-outro-cv>${ic('ficheiro')}Analisar outro CV</button>
     </div>`;
   // "depois": o mesmo conteúdo, já organizado no modelo recomendado (imagem com marca de água)
   const R = E.importado || lerCV(E.texto || '').R;
@@ -1178,17 +1212,14 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
   const desenharDepois = () => desenharPrevia($('#previa-depois'), htmlCV(cv, { modelo: modeloRecomendado(R), cor: E.cor }), 2, { marcaAgua: true });
   $('.mostrador.principal', caixa).dataset.nota = String(antes.nota);
   if (!animar) { requestAnimationFrame(desenharDepois); ligarBarraMelhorar(caixa); return; }
-  // Revelação: primeiro só o mostrador, com a nota a subir à vista; o resto aparece depois, uma parte de cada vez.
-  // O CV "depois" só é desenhado no fim: desenhá-lo pesa e faria a nota saltar em vez de subir.
-  const itens = [$('.analise-topo > :not(.mostrador)', caixa), ...caixa.querySelectorAll('.analise > :not(.analise-topo)'), ...caixa.querySelectorAll(':scope > :not(.analise):not(.barra-melhorar)')];
-  itens.forEach((el, i) => { el.classList.add('revelar-item'); el.style.setProperty('--i', String(Math.min(i, 8))); });
+  // Revelação (pedido do dono: "efeito uau", nunca só o ponteiro sozinho): o cartão da nota aparece
+  // inteiro; a nota sobe enquanto as barras de cada parte enchem ao mesmo tempo; no fim, o veredito
+  // salta, o cartão brilha e o botão chama. O CV "depois" só é desenhado no fim (pesa e travaria a animação).
   caixa.classList.add('analise-revelar');
+  requestAnimationFrame(() => requestAnimationFrame(() => caixa.classList.add('a-encher')));
   animarNota($('.mostrador.principal', caixa), antes.nota).then(() => {
     caixa.classList.add('revelada');
-    setTimeout(() => {
-      caixa.classList.remove('analise-revelar', 'revelada');
-      itens.forEach((el) => el.classList.remove('revelar-item'));
-    }, 1400);
+    setTimeout(() => caixa.classList.remove('analise-revelar', 'revelada', 'a-encher'), 1600);
     requestAnimationFrame(desenharDepois);
     ligarBarraMelhorar(caixa);
   });
@@ -1243,11 +1274,11 @@ function verEmGrande(html, titulo, maxPaginas, marcaAgua) {
 /** O que está a prejudicar o CV (os pontos que falham, por ordem de peso) e porque é que isso importa. */
 function htmlDores(a) {
   const falhas = a.categorias.flatMap((c) => c.itens).filter((x) => !x.ok).sort((x, y) => y.peso - x.peso).slice(0, 3);
-  if (!falhas.length) return `<div class="dores-cv ok"><strong>O teu CV está bem organizado.</strong><p>Num modelo profissional${CONFIG.ia ? ', com a escrita melhorada pela IA,' : ''} fica ainda mais forte.</p></div>`;
+  if (!falhas.length) return `<div class="dores-cv ok"><strong>${ic('check')}O teu CV está bem organizado</strong><p>Num modelo profissional${CONFIG.ia ? ', com a escrita melhorada pela IA,' : ''} fica ainda mais forte.</p></div>`;
   return `<div class="dores-cv">
-    <strong>O que está a prejudicar o teu CV</strong>
-    <ul>${falhas.map((x) => `<li>${ic('alerta')}<span>${esc(x.texto)}</span></li>`).join('')}</ul>
-    <p>Muitas empresas já usam sistemas automáticos e IA para filtrar CVs antes de uma pessoa os ler. Depois, quem recruta decide em poucos segundos. Pontos como estes podem fazer o teu CV ficar de fora sem ninguém saber o que vales.</p>
+    <strong>${falhas.length === 1 ? 'O que está' : `As ${falhas.length} coisas que estão`} a prejudicar o teu CV</strong>
+    <ol>${falhas.map((x, i) => `<li><b>${i + 1}</b><span>${esc(x.texto)}</span></li>`).join('')}</ol>
+    <p class="dores-porque">${ic('info')}<span>Muitas empresas já usam sistemas automáticos e IA para filtrar CVs antes de uma pessoa os ler. Depois, quem recruta decide em poucos segundos. Pontos como estes podem fazer o teu CV ficar de fora sem ninguém saber o que vales.</span></p>
   </div>`;
 }
 
@@ -1315,12 +1346,13 @@ async function pedirDiagnostico() {
   guardar();
   analiseVisivel = true;
   $('#exemplo-relatorio').hidden = true;
+  $('.analise-envio').hidden = true;
   await mostrarAAnalisar(antes.categorias.flatMap((c) => c.itens));
   // o ecrã "A analisar…" sai suavemente antes de a nota aparecer
   $('.a-analisar')?.classList.add('sair');
   await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 80 : 280));
   desenharDiagnostico('', { animar: true });
-  $('#resultado-diagnostico').scrollIntoView({ block: 'start' });
+  scrollTo({ top: 0 });
 }
 
 /** Leva o CV lido para as perguntas, já preenchidas: a pessoa confirma ("Está certo ✓") ou corrige. */
@@ -2110,6 +2142,11 @@ function ligarEventos() {
   $('#resultado-diagnostico').addEventListener('click', (ev) => {
     if (ev.target.closest('[data-organizar]')) return organizarImportado();
     if (ev.target.closest('[data-ampliar]')) return verCVEmGrande();
+    if (ev.target.closest('[data-outro-cv]')) {
+      analiseVisivel = false;
+      desenharMelhorar();
+      return scrollTo({ top: 0, behavior: 'smooth' });
+    }
     const aba = ev.target.closest('[data-ad]');
     if (!aba) return;
     // "Antes" / "Depois": a mesma folha grande, troca o que se vê

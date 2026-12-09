@@ -573,23 +573,28 @@ try {
     await q.click('.heroi a[href="#melhorar"]');
     await q.waitForSelector('#ecra-melhorar >> text=Quanto vale o teu CV?');
     await q.setInputFiles('#ficheiro-cv', pdfAntigo);
-    await q.waitForSelector('#estado-ficheiro .aviso.ok', { timeout: 20000 });
+    await q.waitForSelector('#estado-ficheiro .aviso.ok', { state: 'attached', timeout: 20000 });
     assert.match(await q.inputValue('#texto-cv'), /Banco Exemplo/);
     // a análise começa sozinha: primeiro as verificações a aparecer…
     await q.waitForSelector('.a-analisar >> text=A analisar o teu CV');
-    // …depois a nota sobe à vista, sozinha no ecrã: o resto (e o CV "depois") só aparece quando ela chega ao fim
+    // …depois o cartão da nota aparece INTEIRO (pedido do dono: nunca só o ponteiro): a nota sobe e as barras
+    // de cada parte enchem ao mesmo tempo; o envio do ficheiro sai, para a nota ficar logo no topo
     await q.waitForSelector('#resultado-diagnostico.analise-revelar .mostrador.principal', { timeout: 15000 });
-    await q.waitForTimeout(700);
+    await q.waitForTimeout(900);
     const aSubir = await q.evaluate(() => ({
       n: Number(document.querySelector('.mostrador.principal .analise-nota').textContent),
       final: Number(document.querySelector('.mostrador.principal').dataset.nota),
-      cats: getComputedStyle(document.querySelector('.categorias')).opacity,
-      texto: getComputedStyle(document.querySelector('.analise-topo h2').parentElement).opacity,
+      texto: getComputedStyle(document.querySelector('.analise-topo h2')).opacity,
+      barra: document.querySelector('.cat-barra i').getBoundingClientRect().width,
+      envio: document.querySelector('.analise-envio').hidden,
+      topo: document.querySelector('.nota-heroi').getBoundingClientRect().top,
       cv: Boolean(document.querySelector('#previa-depois canvas')),
     }));
     assert.ok(aSubir.n < aSubir.final, `a nota ainda está a subir (${aSubir.n} → ${aSubir.final})`);
-    assert.equal(aSubir.cats, '0', 'enquanto a nota sobe, o resto ainda não aparece');
-    assert.equal(aSubir.texto, '0', 'enquanto a nota sobe, só o mostrador está à vista');
+    assert.equal(aSubir.texto, '1', 'o texto da nota aparece logo, não só o ponteiro');
+    assert.ok(aSubir.barra > 0, 'as barras das partes já estão a encher');
+    assert.equal(aSubir.envio, true, 'o envio do ficheiro sai quando aparece a nota');
+    assert.ok(aSubir.topo < 260, `a nota fica no topo do ecrã (${aSubir.topo})`);
     assert.equal(aSubir.cv, false, 'o CV só é desenhado depois (não trava a animação)');
     await q.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 15000 });
     await q.waitForFunction(() => !document.querySelector('#resultado-diagnostico.analise-revelar'), null, { timeout: 5000 });
