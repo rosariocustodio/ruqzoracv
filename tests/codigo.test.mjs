@@ -74,3 +74,17 @@ test('conta de amostra: só o dono (senha) recebe o token de demonstração, que
   const v = await lerResposta(await validar(post('/api/validar', { token: d.token })));
   assert.equal(v.carta, true);
 });
+
+test('funil: só o dono vê os números do percurso, somados pelos dias pedidos', async () => {
+  const { default: evento } = await import('../servidor/rotas/evento.mjs');
+  for (const etapa of ['whats_feito', 'whats_feito', 'analisou_cv']) {
+    assert.equal((await evento(post('/api/evento', { etapa }))).status, 200);
+  }
+  assert.equal((await evento(post('/api/evento', { etapa: 'inventado' }))).status, 400);
+  assert.equal((await codigo(post('/api/codigo', { acao: 'funil', senha: 'errada' }))).status, 401);
+  const r = await lerResposta(await codigo(post('/api/codigo', { acao: 'funil', senha: SENHA, dias: 7 })));
+  assert.equal(r.dias, 7);
+  assert.equal(r.totais.whats_feito, 2);
+  assert.equal(r.totais.analisou_cv, 1);
+  assert.equal(r.totais.pagou, 0);
+});

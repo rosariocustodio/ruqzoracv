@@ -200,6 +200,9 @@ function atualizarWhatsApp() {
   const link = linkWhatsApp();
   $$('[data-whatsapp]').forEach((a) => { a.hidden = !link; if (link) a.href = link; });
   $$('[data-whatsapp-nota]').forEach((n) => { n.hidden = !link; });
+  // links gerais ("Falar connosco"): mensagem de dúvida, não "Prefiro que façam por mim"
+  const duvida = linkWhatsApp('Olá! Vim do site CVCerto e tenho uma dúvida.');
+  $$('[data-whatsapp-duvida]').forEach((a) => { a.hidden = !duvida; if (duvida) a.href = duvida; });
   const flut = $('.whats-flutuante');
   if (flut && link) flut.href = linkWhatsApp('Olá! Vim do site CVCerto e tenho uma dúvida.');
 }
@@ -871,9 +874,23 @@ function registarEvento(etapa) {
   eventoMeta(etapa);
 }
 
+/** Que botão de WhatsApp foi tocado (pela mensagem já escrita). */
+function tipoWhats(href) {
+  let t = '';
+  try { t = new URL(href).searchParams.get('text') || ''; } catch { /* nada */ }
+  if (/Prefiro que façam/i.test(t)) return 'whats_feito';
+  if (/quero terminar mais tarde/i.test(t)) return 'whats_lembrete';
+  if (/por e-Mola/i.test(t)) return 'whats_comprovativo';
+  if (/não reconheceu/i.test(t)) return 'whats_problema_pagamento';
+  if (/Fiz o meu CV no CVCerto e tenho uma dúvida/i.test(t)) return 'whats_duvida_cv';
+  return 'whats_duvida';
+}
+
 /** Etapas do percurso → eventos do Pixel da Meta (só valores, nada pessoal). */
 function eventoMeta(etapa) {
   if (E.demo) return;
+  // conversa no WhatsApp = contacto (a Meta passa a saber que o anúncio trouxe mensagens)
+  if (etapa.startsWith('whats_')) return pixel('Contact', { content_name: etapa });
   const valor = (id) => ({ value: Number(planoInfo(id).preco) || 0, currency: angola() ? 'AOA' : 'MZN' });
   if (etapa === 'analisou_cv') pixel('AnalisouCV');
   else if (etapa === 'inicio_perguntas') pixel('ComecouCV');
@@ -2389,6 +2406,11 @@ if (pago() && !E.demo) {
     mostrarEcra();
   });
 }
+// cada toque num botão de WhatsApp conta (painel do dono + Meta), uma vez por tipo e por CV
+document.addEventListener('click', (ev) => {
+  const a = ev.target.closest('a[href^="https://wa.me/"]');
+  if (a) registarEvento(tipoWhats(a.href));
+}, true);
 iniciarPixel({ demo: E.demo });
 iniciarClarity({ demo: E.demo });
 ligarEventos();

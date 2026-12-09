@@ -551,6 +551,23 @@ try {
   await q.pdf({ path: pdfAntigo });
 
   await q.goto(BASE);
+  await passo('WhatsApp: cada toque fica registado (painel e Meta) e "Falar connosco" não diz "façam por mim"', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'] });
+    await c.route('https://wa.me/**', (r) => r.abort());
+    const pg = await c.newPage();
+    const etapas = [];
+    pg.on('request', (r) => { if (r.url().endsWith('/api/evento')) etapas.push(JSON.parse(r.postData()).etapa); });
+    await pg.goto(BASE + '/');
+    const rodape = pg.locator('footer [data-whatsapp-duvida]');
+    await rodape.waitFor({ state: 'attached' });
+    const href = await rodape.getAttribute('href');
+    assert.ok(href && !/Prefiro/.test(decodeURIComponent(href)), 'o link geral é de dúvida');
+    await rodape.click();
+    await pg.waitForTimeout(400);
+    assert.ok(etapas.includes('whats_duvida'), `toque no WhatsApp registado (${etapas})`);
+    await c.close();
+  });
+
   await passo('anúncio da nota grátis: /nota abre o ecrã da nota, com "Colar o texto do CV" e "Criar um do zero" em botões', async () => {
     const c = await navegador.newContext({ ...devices['Pixel 5'] });
     const pg = await c.newPage();

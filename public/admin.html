@@ -19,6 +19,11 @@
     button.sec { background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
     button:disabled { opacity: .5; }
     .planos { display: grid; gap: 8px; }
+    .f-grupo { margin: 14px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #64748b; }
+    .f-linha { display: grid; grid-template-columns: 1fr 90px 44px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f5f9; font-size: 14.5px; }
+    .f-barra { height: 8px; border-radius: 99px; background: #eef2f7; overflow: hidden; }
+    .f-barra i { display: block; height: 100%; background: #2563eb; border-radius: inherit; }
+    .f-linha b { text-align: right; font-variant-numeric: tabular-nums; }
     .planos button { text-align: left; display: flex; justify-content: space-between; }
     .codigo { font-size: 30px; font-weight: 800; letter-spacing: 2px; text-align: center; padding: 16px; background: #ecfdf5; border: 2px dashed #10b981; border-radius: 12px; margin: 6px 0 10px; user-select: all; }
     .linha { display: flex; gap: 8px; flex-wrap: wrap; } .linha > * { flex: 1; }
@@ -70,6 +75,13 @@
       <div class="linha" style="align-items:center"><h2 style="margin:0">Últimos códigos</h2><button class="sec" id="btn-atualizar" style="flex:0 0 auto">Atualizar</button></div>
       <table><tbody id="lista"></tbody></table>
     </section>
+    <section class="cartao" id="funil">
+      <div class="linha" style="align-items:center"><h2 style="margin:0">Percurso dos clientes</h2>
+        <select id="funil-dias" style="flex:0 0 auto;font:inherit;padding:8px;border-radius:8px;border:1px solid #cbd5e1">
+          <option value="1">Hoje</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select></div>
+      <p class="nota" style="margin:8px 0 10px">Quantas pessoas chegaram a cada passo (cada pessoa conta uma vez por passo). Só números, nenhum dado pessoal.</p>
+      <div id="funil-lista"></div>
+    </section>
     <section class="cartao">
       <h2>Conta de amostra (para apresentações)</h2>
       <p class="nota" style="margin:0 0 10px">Abre o site com o CV de exemplo do Pedro Langa já pronto e desbloqueado (CV + Carta), para mostrares tudo sem pagar. Aparece uma barra "Demonstração" com Início, Ver a nota, CV do Pedro e Sair. "Ver a nota" e "Criar o meu CV" começam do zero, como um cliente novo; "CV do Pedro" volta ao exemplo desbloqueado. Ao sair, volta o que estava antes neste aparelho.</p>
@@ -106,12 +118,43 @@
     }
   }
 
+  // o percurso, pela ordem em que acontece, com nomes simples
+  const PASSOS = [
+    ['Ver a nota do CV', [['analisou_cv', 'Analisaram um CV'], ['importou_cv', 'Foram melhorar o CV']]],
+    ['Criar o CV', [['inicio_perguntas', 'Começaram as perguntas'], ['fim_perguntas', 'Terminaram as perguntas'], ['ver_cv', 'Viram o CV pronto'], ['escolheu_modelo', 'Escolheram um estilo'], ['adicionou_foto', 'Puseram foto'], ['sem_foto', 'Continuaram sem foto']]],
+    ['Pagamento', [['ir_pagamento', 'Chegaram ao pagamento'], ['levar_cv2', 'Escolheram CV Profissional'], ['levar_carta', 'Escolheram CV + Carta'], ['metodo_mpesa', 'Escolheram M-Pesa'], ['metodo_emola', 'Escolheram e-Mola'], ['clicou_pagar', 'Abriram a página de pagamento'], ['pagou', 'Pagaram'], ['pagou_codigo', 'Pagaram por código (e-Mola)']]],
+    ['Carta', [['carta_inicio', 'Começaram a carta'], ['carta_pronta', 'Carta pronta']]],
+    ['WhatsApp', [['whats_feito', '"Prefiro que façam por mim"'], ['whats_duvida', 'Dúvida geral'], ['whats_duvida_cv', 'Dúvida no pagamento (com o resumo do CV)'], ['whats_lembrete', 'Pediram lembrete'], ['whats_comprovativo', 'Comprovativo e-Mola'], ['whats_problema_pagamento', 'Problema no pagamento']]],
+  ];
+  async function funil() {
+    const caixa = $('#funil-lista');
+    caixa.textContent = 'A carregar…';
+    try {
+      const { totais } = await pedir({ acao: 'funil', senha, dias: Number($('#funil-dias').value) });
+      const max = Math.max(1, ...Object.values(totais));
+      caixa.innerHTML = '';
+      for (const [grupo, passos] of PASSOS) {
+        const h = document.createElement('p'); h.className = 'f-grupo'; h.textContent = grupo; caixa.appendChild(h);
+        for (const [id, nome] of passos) {
+          const n = totais[id] || 0;
+          const l = document.createElement('div'); l.className = 'f-linha';
+          const a = document.createElement('span'); a.textContent = nome;
+          const barra = document.createElement('span'); barra.className = 'f-barra';
+          const i = document.createElement('i'); i.style.width = `${Math.round((100 * n) / max)}%`; barra.appendChild(i);
+          const b = document.createElement('b'); b.textContent = n;
+          l.append(a, barra, b); caixa.appendChild(l);
+        }
+      }
+    } catch (e) { caixa.textContent = e.message; }
+  }
+
   async function entrar() {
     mostrarErro($('#erro-entrar'), '');
     try {
       await listar();
       try { sessionStorage.setItem('cvcerto-admin', senha); } catch {}
       $('#entrar').hidden = true; $('#painel').hidden = false;
+      funil();
       const cfg = await (await fetch('/api/config')).json();
       $('#planos').innerHTML = '';
       for (const p of cfg.planos) {
@@ -168,6 +211,7 @@
   $('#btn-entrar').addEventListener('click', () => { senha = $('#senha').value; entrar(); });
   $('#senha').addEventListener('keydown', (e) => { if (e.key === 'Enter') { senha = $('#senha').value; entrar(); } });
   $('#btn-atualizar').addEventListener('click', () => listar().catch((e) => alert(e.message)));
+  $('#funil-dias').addEventListener('change', funil);
   $('#btn-sair').addEventListener('click', () => { try { sessionStorage.removeItem('cvcerto-admin'); } catch {} location.reload(); });
   if (senha) entrar();
 </script>

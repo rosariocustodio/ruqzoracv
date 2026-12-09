@@ -27,6 +27,6 @@ export function iniciarPixel({ demo = false } = {}) {
 /** Envia um evento (padrão da Meta ou próprio). Os eventos ficam em fila até a biblioteca chegar. */
 export function pixel(nome, dados = {}, opcoes) {
   if (!ativo || typeof window.fbq !== 'function') return;
-  const padrao = ['ViewContent', 'Lead', 'InitiateCheckout', 'AddPaymentInfo', 'Purchase', 'CompleteRegistration'];
+  const padrao = ['ViewContent', 'Lead', 'InitiateCheckout', 'AddPaymentInfo', 'Purchase', 'CompleteRegistration', 'Contact'];
   try { window.fbq(padrao.includes(nome) ? 'track' : 'trackCustom', nome, dados, opcoes); } catch { /* nada */ }
 }

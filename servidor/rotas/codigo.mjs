@@ -9,6 +9,7 @@ import { PLANOS } from '../planos.mjs';
 import { sessaoValida, criarToken, iguaisSeguro, hashIP, VALIDADE_MS } from '../seguranca.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { json, lerJSON, exigirPOST, respostaErro, ErroHttp, ipDoPedido } from '../http.mjs';
+import { ETAPAS } from './evento.mjs';
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I: não se confundem ao copiar
 const MAX_ERROS_DIA = 20; // tentativas erradas por IP e por dia (senha ou código)
@@ -96,6 +97,18 @@ export default async (req, context) => {
       if (Date.now() - desde > VALIDADE_MS) throw new ErroHttp(410, 'Os 7 dias de acesso deste código terminaram. Para descarregar outra vez, fala connosco pelo WhatsApp.', 'expirado');
       const token = criarToken({ sessao: corpo.sessao, plano: r.plano, pedido: `cod-${codigo}` }, desde);
       return json(200, { pago: true, token, plano: r.plano });
+    }
+
+    // números do percurso dos clientes (só contadores anónimos), para o painel do dono
+    if (corpo.acao === 'funil') {
+      await exigirDono(loja, req, context, corpo.senha);
+      const dias = [1, 7, 30].includes(Number(corpo.dias)) ? Number(corpo.dias) : 7;
+      const datas = Array.from({ length: dias }, (_, i) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+      const chaves = datas.flatMap((d) => ETAPAS.map((e) => `funil:${d}:${e}`));
+      const valores = await loja.lerNumeros(chaves);
+      const totais = Object.fromEntries(ETAPAS.map((e) => [e, 0]));
+      valores.forEach((v, i) => { totais[ETAPAS[i % ETAPAS.length]] += v; });
+      return json(200, { ok: true, dias, totais });
     }
 
     if (corpo.acao === 'demo') {

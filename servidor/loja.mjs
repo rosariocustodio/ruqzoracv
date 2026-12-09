@@ -49,6 +49,11 @@ export const lojaRedis = {
   async lerNumero(chave) {
     return Number(await redis('GET', chave)) || 0;
   },
+  /** Vários contadores num só pedido (MGET). */
+  async lerNumeros(chaves) {
+    if (!chaves.length) return [];
+    return ((await redis('MGET', ...chaves)) || []).map((v) => Number(v) || 0);
+  },
   /** Soma 1 sem passar do limite. Devolve o novo valor, ou null se o limite já foi atingido. */
   async incrementar(chave, limite, ttl) {
     const n = Number(await redis('INCR', chave));
@@ -77,6 +82,7 @@ export function criarLojaMemoria() {
     },
     async membros(chave) { return [...(m.get(chave) || [])]; },
     async lerNumero(chave) { return Number(m.get(chave)) || 0; },
+    async lerNumeros(chaves) { return chaves.map((c) => Number(m.get(c)) || 0); },
     async incrementar(chave, limite) {
       const n = (Number(m.get(chave)) || 0) + 1;
       if (n > limite) return null;
