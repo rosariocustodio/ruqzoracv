@@ -621,11 +621,11 @@ try {
     assert.ok(await q.$eval('#previa-depois', (el) => el.closest('.folha-depois').scrollHeight <= el.closest('.folha-depois').clientHeight + 1), 'CV depois sem cortes');
     // nunca dois botões "Melhorar" iguais no ecrã: a barra fixa (clara) só aparece quando os outros não estão à vista
     const barraVisivel = () => q.$eval('.barra-melhorar', (b) => b.classList.contains('visivel'));
-    await q.$eval('.analise .btn-melhorar', (b) => b.scrollIntoView({ block: 'center' })); await q.waitForTimeout(300);
+    await q.$eval('.analise .btn-melhorar', (b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })); await q.waitForTimeout(300);
     assert.equal(await barraVisivel(), false, 'sem barra quando o botão da nota está à vista');
-    await q.$eval('.ad-palco', (b) => b.scrollIntoView({ block: 'center' })); await q.waitForTimeout(300);
+    await q.$eval('.ad-palco', (b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })); await q.waitForTimeout(300);
     assert.equal(await barraVisivel(), false, 'a barra não tapa o CV');
-    await q.$eval('.acoes-fim', (b) => b.scrollIntoView({ block: 'center' })); await q.waitForTimeout(300);
+    await q.$eval('.acoes-fim', (b) => b.scrollIntoView({ block: 'center', behavior: 'instant' })); await q.waitForTimeout(300);
     assert.equal(await barraVisivel(), false, 'sem barra quando os botões do fim estão à vista');
     assert.notEqual(await q.$eval('.barra-melhorar', (b) => getComputedStyle(b).backgroundColor), 'rgba(7, 17, 31, 0.92)', 'barra clara, não a caixa escura');
     // "Ver o CV em grande": folha A4 no tamanho real, ainda protegida; o "voltar" do telemóvel fecha-a

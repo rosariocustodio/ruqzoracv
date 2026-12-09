@@ -1236,12 +1236,19 @@ function ligarBarraMelhorar(caixa) {
   // (nem por cima do CV: enquanto se lê o CV, o botão não tapa nada)
   const alvos = [$('.btn-melhorar', caixa), $('.ad-palco', caixa), $('.acoes-fim', caixa)].filter(Boolean);
   if (!barra || !alvos.length || !('IntersectionObserver' in window)) return;
-  const vistos = new Set();
-  observadorBarra = new IntersectionObserver((entradas) => {
-    for (const en of entradas) { if (en.isIntersecting) vistos.add(en.target); else vistos.delete(en.target); }
-    barra.classList.toggle('visivel', vistos.size === 0);
-  });
+  // decide sempre a partir das posições ATUAIS (não de avisos antigos): nunca fica presa à vista
+  const atualizar = () => {
+    if (!barra.isConnected) return removeEventListener('scroll', aoRolar);
+    const algumVisto = alvos.some((a) => { const r = a.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight; });
+    barra.classList.toggle('visivel', !algumVisto);
+  };
+  let pedido = 0;
+  const aoRolar = () => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(atualizar); };
+  observadorBarra = new IntersectionObserver(atualizar);
+  observadorBarra.disconnect = ((d) => () => { removeEventListener('scroll', aoRolar); d.call(observadorBarra); })(observadorBarra.disconnect);
   alvos.forEach((a) => observadorBarra.observe(a));
+  addEventListener('scroll', aoRolar, { passive: true });
+  atualizar();
 }
 
 /**
