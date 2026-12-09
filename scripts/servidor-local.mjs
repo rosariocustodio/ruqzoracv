@@ -67,7 +67,7 @@ http.createServer(async (req, res) => {
     return res.end();
   }
   // pastas (ex.: /nota/) abrem o seu index.html, como na Cloudflare/Vercel
-  const pedido = url.pathname.endsWith('/') ? url.pathname + 'index.html' : extname(url.pathname) ? url.pathname : url.pathname + '/index.html';
+  const pedido = /^\/nota\/?$/.test(url.pathname) ? '/index.html' : url.pathname.endsWith('/') ? url.pathname + 'index.html' : extname(url.pathname) ? url.pathname : url.pathname + '/index.html';
   const caminho = normalize(join('public', pedido));
   if (!caminho.startsWith('public')) return res.writeHead(403).end();
   try {

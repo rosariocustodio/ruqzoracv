@@ -1981,7 +1981,8 @@ const ECRAS = ['inicio', 'criar', 'melhorar', 'pagar', 'carta'];
 
 let rotaAtual = '';
 function mostrarEcra() {
-  let rota = location.hash.slice(1) || 'inicio';
+  // cvcerto.site/nota (anúncio da nota grátis) abre logo no ecrã da nota, sem #melhorar no endereço
+  let rota = location.hash.slice(1) || (/^\/nota\/?$/.test(location.pathname) ? 'melhorar' : 'inicio');
   let ancora = null;
   if (!ECRAS.includes(rota)) { ancora = rota; rota = 'inicio'; }
   if (rota === 'carta' && !cvTemConteudo()) rota = 'criar';

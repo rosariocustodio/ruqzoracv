@@ -22,6 +22,8 @@ export default {
       if (!rota) return new Response(JSON.stringify({ erro: 'Não encontrado.' }), { status: 404, headers: { 'content-type': 'application/json; charset=utf-8' } });
       return rota(req, { ip: req.headers.get('cf-connecting-ip') || '', waitUntil: (p) => ctx.waitUntil(p) });
     }
+    // /nota (anúncio "nota grátis"): a mesma página, que abre logo no ecrã da nota
+    if (/^\/nota\/?$/.test(pathname)) return env.ASSETS.fetch(new Request(new URL('/', req.url), req));
     return env.ASSETS.fetch(req);
   },
 };

@@ -555,9 +555,10 @@ try {
     const c = await navegador.newContext({ ...devices['Pixel 5'] });
     const pg = await c.newPage();
     await pg.goto(BASE + '/nota?utm_source=meta');
-    await pg.waitForFunction(() => location.hash === '#melhorar');
-    assert.ok(pg.url().includes('utm_source=meta'), 'a origem do anúncio não se perde');
     await pg.waitForSelector('#ecra-melhorar:not([hidden]) #zona-ficheiro');
+    assert.equal(new URL(pg.url()).pathname, '/nota', 'o endereço fica /nota, sem #melhorar');
+    assert.equal(new URL(pg.url()).hash, '');
+    assert.ok(pg.url().includes('utm_source=meta'), 'a origem do anúncio não se perde');
     await pg.click('#ecra-melhorar summary.btn >> text=Colar o texto do CV');
     await pg.waitForSelector('#texto-cv', { state: 'visible' });
     await pg.click('#btn-criar-sem-cv');

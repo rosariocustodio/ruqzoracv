@@ -10,7 +10,7 @@
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api/*", "/nota", "/nota/"],
     "not_found_handling": "none"
   },
   // o domínio oficial ligado ao Worker (a Cloudflare cria os registos DNS e o certificado sozinha)
