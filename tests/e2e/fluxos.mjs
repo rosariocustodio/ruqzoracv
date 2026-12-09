@@ -579,29 +579,34 @@ try {
     assert.match(await q.inputValue('#texto-cv'), /Banco Exemplo/);
     // a análise começa sozinha: primeiro as verificações a aparecer…
     await q.waitForSelector('.a-analisar >> text=A analisar o teu CV');
-    // uma verificação de cada vez: ao fim de 1 s ainda há verificações por mostrar
-    await q.waitForTimeout(1000);
-    const vistas = await q.evaluate(() => [document.querySelectorAll('.a-analisar li.ver').length, document.querySelectorAll('.a-analisar li').length]);
-    assert.ok(vistas[0] >= 1 && vistas[0] < vistas[1], `uma a uma (${vistas[0]} de ${vistas[1]})`);
-    // …depois o cartão da nota aparece INTEIRO (pedido do dono: nunca só o ponteiro): a nota sobe e as barras
-    // de cada parte enchem ao mesmo tempo; o envio do ficheiro sai, para a nota ficar logo no topo
+    // uma verificação de cada vez, e o ponteiro no topo sobe a cada ✓ (pedido do dono: um só momento)
+    await q.waitForTimeout(2500);
+    const aMeio = await q.evaluate(() => ({
+      vistas: document.querySelectorAll('.a-analisar li.ver').length,
+      total: document.querySelectorAll('.a-analisar li').length,
+      n: Number(document.querySelector('.a-analisar .mostrador.ao-vivo .analise-nota').textContent),
+    }));
+    assert.ok(aMeio.vistas >= 1 && aMeio.vistas < aMeio.total, `uma a uma (${aMeio.vistas} de ${aMeio.total})`);
+    assert.ok(aMeio.n > 0, `o ponteiro já começou a subir (${aMeio.n})`);
+    await q.waitForSelector('.a-analisar.concluida', { timeout: 30000 });
+    await q.waitForTimeout(600);
+    const fimAnalise = Number(await q.textContent('.a-analisar .mostrador.ao-vivo .analise-nota'));
+    // depois: o cartão da nota inteiro, já com a nota (não volta a contar do zero), e o envio fora do ecrã
     await q.waitForSelector('#resultado-diagnostico.analise-revelar .mostrador.principal', { timeout: 30000 });
-    await q.waitForTimeout(900);
-    const aSubir = await q.evaluate(() => ({
+    const noCartao = await q.evaluate(() => ({
       n: Number(document.querySelector('.mostrador.principal .analise-nota').textContent),
       final: Number(document.querySelector('.mostrador.principal').dataset.nota),
       texto: getComputedStyle(document.querySelector('.analise-topo h2')).opacity,
-      barra: document.querySelector('.cat-barra i').getBoundingClientRect().width,
       envio: document.querySelector('.analise-envio').hidden,
       topo: document.querySelector('.nota-heroi').getBoundingClientRect().top,
       cv: Boolean(document.querySelector('#previa-depois canvas')),
     }));
-    assert.ok(aSubir.n < aSubir.final, `a nota ainda está a subir (${aSubir.n} → ${aSubir.final})`);
-    assert.equal(aSubir.texto, '1', 'o texto da nota aparece logo, não só o ponteiro');
-    assert.ok(aSubir.barra > 0, 'as barras das partes já estão a encher');
-    assert.equal(aSubir.envio, true, 'o envio do ficheiro sai quando aparece a nota');
-    assert.ok(aSubir.topo < 260, `a nota fica no topo do ecrã (${aSubir.topo})`);
-    assert.equal(aSubir.cv, false, 'o CV só é desenhado depois (não trava a animação)');
+    assert.equal(fimAnalise, noCartao.final, 'o ponteiro da análise acaba na nota real');
+    assert.equal(noCartao.n, noCartao.final, 'o cartão não volta a contar do zero');
+    assert.equal(noCartao.texto, '1');
+    assert.equal(noCartao.envio, true, 'o envio do ficheiro sai quando aparece a nota');
+    assert.ok(noCartao.topo < 260, `a nota fica no topo do ecrã (${noCartao.topo})`);
+    assert.equal(noCartao.cv, false, 'o CV só é desenhado depois (não trava a animação)');
     await q.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 30000 });
     await q.waitForFunction(() => !document.querySelector('#resultado-diagnostico.analise-revelar'), null, { timeout: 5000 });
     assert.equal(await q.$eval('.categorias', (e) => getComputedStyle(e).opacity), '1', 'no fim aparece tudo');
@@ -813,8 +818,8 @@ try {
     await r.waitForSelector('text=Quanto vale o teu CV?');
     await r.setInputFiles('#ficheiro-cv', pdfAntigo);
     await r.waitForSelector('.a-analisar >> text=A analisar o teu CV', { timeout: 30000 });
-    await r.waitForSelector('.mostrador.principal', { timeout: 30000 });
-    const primeiro = Number(await r.textContent('.mostrador.principal .analise-nota'));
+    await r.waitForTimeout(1500);
+    const primeiro = Number(await r.textContent('.a-analisar .mostrador.ao-vivo .analise-nota'));
     await r.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 30000 });
     const final = Number(await r.textContent('.mostrador.principal .analise-nota'));
     assert.ok(primeiro < final, `a nota sobe à vista (${primeiro} → ${final})`);

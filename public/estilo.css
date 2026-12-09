@@ -1552,3 +1552,20 @@ li.falha .a-estado .ic:last-of-type { display: block; color: #dc2626; animation:
 .a-cabeca .a-progresso { margin: 0; }
 #resultado-diagnostico .a-analisar { overflow: visible; }
 .a-cabeca { top: 60px; border-radius: 0; box-shadow: 0 -16px 0 #fff; }
+/* análise ao vivo: o ponteiro no topo sobe a cada ✓ (pedido do dono: um só momento, sem contar duas vezes) */
+.a-cabeca { display: grid; grid-template-columns: 118px 1fr; gap: 14px; align-items: center; }
+.a-cabeca .mostrador.ao-vivo { width: 118px; }
+.a-cabeca .mostrador.ao-vivo path { stroke-width: 17; }
+.a-cabeca .mostrador.ao-vivo .mostrador-valor strong { font-size: 32px; }
+.a-cabeca .mostrador.ao-vivo .mostrador-valor small { font-size: 11px; }
+.a-cabeca-texto { min-width: 0; }
+.a-cabeca-titulo { margin-bottom: 2px; }
+.a-cabeca-titulo .roda { width: 18px; height: 18px; }
+.a-cabeca-titulo h2 { font-size: 17px; }
+.a-conta { margin: 0 0 8px; font-size: 13px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.a-analisar.concluida .mostrador.ao-vivo { animation: nota-salta .6s cubic-bezier(.34, 1.56, .64, 1) both; }
+@media (min-width: 680px) { .a-cabeca { grid-template-columns: 150px 1fr; } .a-cabeca .mostrador.ao-vivo { width: 150px; } .a-cabeca .mostrador.ao-vivo .mostrador-valor strong { font-size: 40px; } }
+/* no resultado, o ponteiro já está na nota: as barras enchem depressa */
+.analise-revelar.a-encher .cat-barra i { transition-duration: 1.4s; transition-delay: calc(var(--i, 0) * 80ms); }
+.a-cabeca { background: #fff; }
+@media (max-width: 679px) { .a-cabeca-titulo h2 { font-size: 15.5px; } .a-cabeca { gap: 10px; grid-template-columns: 108px 1fr; } .a-cabeca .mostrador.ao-vivo { width: 108px; } }

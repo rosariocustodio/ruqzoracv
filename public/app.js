@@ -1281,14 +1281,20 @@ function desenharDiagnostico(erro = '', { animar = false } = {}) {
   // Revelação (pedido do dono: "efeito uau", nunca só o ponteiro sozinho): o cartão da nota aparece
   // inteiro; a nota sobe enquanto as barras de cada parte enchem ao mesmo tempo; no fim, o veredito
   // salta, o cartão brilha e o botão chama. O CV "depois" só é desenhado no fim (pesa e travaria a animação).
+  // (dez. 2026, pedido do dono: o ponteiro já subiu durante a análise, ponto a ponto; aqui não volta a contar)
+  const ponteiro = $('.mostrador.principal', caixa);
+  $('.analise-nota', ponteiro).textContent = antes.nota;
+  $('.mostrador-arco', ponteiro).setAttribute('stroke-dashoffset', String(251.3 * (1 - antes.nota / 100)));
+  ponteiro.className = ponteiro.className.replace(/nota-\w+/, `nota-${corNota(antes.nota)}`);
+  ponteiro.dataset.final = '1';
   caixa.classList.add('analise-revelar');
   requestAnimationFrame(() => requestAnimationFrame(() => caixa.classList.add('a-encher')));
-  animarNota($('.mostrador.principal', caixa), antes.nota).then(() => {
+  setTimeout(() => {
     caixa.classList.add('revelada');
-    setTimeout(() => caixa.classList.remove('analise-revelar', 'revelada', 'a-encher'), 1600);
+    setTimeout(() => caixa.classList.remove('analise-revelar', 'revelada', 'a-encher'), 1800);
     requestAnimationFrame(desenharDepois);
     ligarBarraMelhorar(caixa);
-  });
+  }, 700);
 }
 
 /**
@@ -1355,34 +1361,23 @@ function htmlDores(a) {
   </div>`;
 }
 
-/** A nota sobe de 0 até ao valor real. */
-function animarNota(el, nota) {
+/** Move o ponteiro de `de` para `para`, aos poucos (sem saltos). */
+function moverMostrador(el, de, para, ms) {
+  if (!el) return;
   const arco = $('.mostrador-arco', el);
   const valor = $('.analise-nota', el);
-  const L = 251.3;
-  // Com "reduzir animações" ligado (comum nos Samsung e na poupança de bateria) a nota sobe na mesma,
-  // só mais depressa: é a parte que mostra o trabalho feito, não pode desaparecer.
-  // Pedido do dono: sobe a ritmo regular (nem depressa nem devagar), igual em todos os telemóveis;
-  // com "reduzir animações" só se tiram os movimentos, não o tempo.
-  const reduzir = false;
-  const dur = 3500;
-  let t0 = null;
-  let fim;
-  const pronto = new Promise((r) => { fim = r; });
+  const t0 = performance.now();
   const passo = (t) => {
-    if (t0 === null) t0 = t;
-    const k = dur ? Math.min(1, (t - t0) / dur) : 1;
-    const v = Math.round(nota * (0.5 - 0.5 * Math.cos(Math.PI * k)));
+    const k = Math.min(1, (t - t0) / ms);
+    const v = Math.round(de + (para - de) * (0.5 - 0.5 * Math.cos(Math.PI * k)));
     valor.textContent = v;
-    arco.setAttribute('stroke-dashoffset', String(L * (1 - v / 100)));
+    arco.setAttribute('stroke-dashoffset', String(251.3 * (1 - v / 100)));
     el.className = el.className.replace(/nota-\w+/, `nota-${corNota(v)}`);
     if (k < 1) requestAnimationFrame(passo);
-    else { el.dataset.final = '1'; setTimeout(fim, reduzir ? 150 : 450); }
   };
-  // um instante parado no 0 antes de começar a subir (a pessoa vê de onde parte)
-  setTimeout(() => requestAnimationFrame(passo), reduzir ? 100 : 350);
-  return pronto;
+  requestAnimationFrame(passo);
 }
+
 
 /**
  * Ecrã "A analisar…" (pedido do dono: "um por um, sem pressa"): as verificações aparecem agrupadas
@@ -1394,12 +1389,21 @@ function mostrarAAnalisar(categorias) {
   caixa.hidden = false;
   const total = categorias.reduce((n, c) => n + c.itens.length, 0) || 1;
   const passo = Math.max(280, Math.min(420, 6500 / total));
-  caixa.innerHTML = `<div class="a-analisar"><div class="a-cabeca"><div class="a-cabeca-titulo"><div class="roda"></div><h2>A analisar o teu CV…</h2></div>
-    <div class="a-progresso"><span class="a-barra"><i></i></span><b><span data-a-pct>0</span>%</b></div></div>
+  // o ponteiro fica no topo e sobe a cada ✓ (cada ponto vale o seu peso: no fim dá exatamente a nota)
+  const pesoTotal = categorias.reduce((n, c) => n + c.itens.reduce((m, x) => m + (x.peso || 1), 0), 0) || 1;
+  caixa.innerHTML = `<div class="a-analisar"><div class="a-cabeca">
+      ${htmlMostrador(0, 'ao-vivo')}
+      <div class="a-cabeca-texto"><div class="a-cabeca-titulo"><div class="roda"></div><h2>A analisar o teu CV…</h2></div>
+        <p class="a-conta"><span data-a-feitas>0</span> de ${total} verificações</p>
+        <div class="a-progresso"><span class="a-barra"><i></i></span><b><span data-a-pct>0</span>%</b></div></div></div>
     <div class="a-grupos">${categorias.map((c) => `<section class="a-grupo"><h3>${esc(c.nome)}</h3>
       <ul>${c.itens.map((x) => `<li data-res="${x.ok ? 'ok' : 'falha'}"><span class="a-estado"><span class="mini-roda"></span>${ic('check')}${ic('fechar')}</span><span>${esc(x.texto)}</span></li>`).join('')}</ul></section>`).join('')}</div></div>`;
   scrollTo({ top: 0 });
   const lis = [...caixa.querySelectorAll('.a-analisar li')];
+  const pesos = categorias.flatMap((c) => c.itens.map((x) => (x.ok ? x.peso || 1 : 0)));
+  const ponteiro = $('.mostrador.ao-vivo', caixa);
+  let somado = 0;
+  let notaVista = 0;
   return new Promise((fimTudo) => {
     let i = 0;
     const seguinte = () => {
@@ -1407,7 +1411,8 @@ function mostrarAAnalisar(categorias) {
       if (i >= lis.length) {
         $('.a-analisar h2', caixa).textContent = 'Análise concluída';
         $('.a-analisar', caixa).classList.add('concluida');
-        return setTimeout(fimTudo, 900);
+        if (ponteiro) ponteiro.dataset.final = '1';
+        return setTimeout(fimTudo, 1300);
       }
       const li = lis[i];
       li.closest('.a-grupo').classList.add('ver');
@@ -1416,10 +1421,16 @@ function mostrarAAnalisar(categorias) {
       if (r.bottom > innerHeight - 40) scrollBy({ top: r.bottom - innerHeight + 140, behavior: 'smooth' });
       setTimeout(() => {
         li.classList.add(li.dataset.res);
+        somado += pesos[i];
         i++;
         const pct = Math.round((i / lis.length) * 100);
         $('.a-barra i', caixa).style.width = pct + '%';
         $('[data-a-pct]', caixa).textContent = pct;
+        $('[data-a-feitas]', caixa).textContent = i;
+        // ✓ → o ponteiro sobe aos poucos; ✗ → fica parado (a pessoa vê onde perde pontos)
+        const alvo = Math.round((100 * somado) / pesoTotal);
+        moverMostrador(ponteiro, notaVista, alvo, passo * 0.9);
+        notaVista = alvo;
         setTimeout(seguinte, passo * 0.35);
       }, passo * 0.65);
     };
