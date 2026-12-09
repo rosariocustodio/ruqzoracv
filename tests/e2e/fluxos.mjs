@@ -573,13 +573,19 @@ try {
     await q.click('.heroi a[href="#melhorar"]');
     await q.waitForSelector('#ecra-melhorar >> text=Quanto vale o teu CV?');
     await q.setInputFiles('#ficheiro-cv', pdfAntigo);
-    await q.waitForSelector('#estado-ficheiro .aviso.ok', { state: 'attached', timeout: 20000 });
+    // leitura à vista: o ficheiro, os passos e a percentagem
+    await q.waitForSelector('.a-ler >> text=cv-antigo.pdf');
+    await q.waitForSelector('#estado-ficheiro .aviso.ok', { state: 'attached', timeout: 30000 });
     assert.match(await q.inputValue('#texto-cv'), /Banco Exemplo/);
     // a análise começa sozinha: primeiro as verificações a aparecer…
     await q.waitForSelector('.a-analisar >> text=A analisar o teu CV');
+    // uma verificação de cada vez: ao fim de 1 s ainda há verificações por mostrar
+    await q.waitForTimeout(1000);
+    const vistas = await q.evaluate(() => [document.querySelectorAll('.a-analisar li.ver').length, document.querySelectorAll('.a-analisar li').length]);
+    assert.ok(vistas[0] >= 1 && vistas[0] < vistas[1], `uma a uma (${vistas[0]} de ${vistas[1]})`);
     // …depois o cartão da nota aparece INTEIRO (pedido do dono: nunca só o ponteiro): a nota sobe e as barras
     // de cada parte enchem ao mesmo tempo; o envio do ficheiro sai, para a nota ficar logo no topo
-    await q.waitForSelector('#resultado-diagnostico.analise-revelar .mostrador.principal', { timeout: 15000 });
+    await q.waitForSelector('#resultado-diagnostico.analise-revelar .mostrador.principal', { timeout: 30000 });
     await q.waitForTimeout(900);
     const aSubir = await q.evaluate(() => ({
       n: Number(document.querySelector('.mostrador.principal .analise-nota').textContent),
@@ -596,7 +602,7 @@ try {
     assert.equal(aSubir.envio, true, 'o envio do ficheiro sai quando aparece a nota');
     assert.ok(aSubir.topo < 260, `a nota fica no topo do ecrã (${aSubir.topo})`);
     assert.equal(aSubir.cv, false, 'o CV só é desenhado depois (não trava a animação)');
-    await q.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 15000 });
+    await q.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 30000 });
     await q.waitForFunction(() => !document.querySelector('#resultado-diagnostico.analise-revelar'), null, { timeout: 5000 });
     assert.equal(await q.$eval('.categorias', (e) => getComputedStyle(e).opacity), '1', 'no fim aparece tudo');
     const nota = Number(await q.textContent('.mostrador.principal .analise-nota'));
@@ -806,10 +812,10 @@ try {
     await r.goto(BASE + '/#melhorar');
     await r.waitForSelector('text=Quanto vale o teu CV?');
     await r.setInputFiles('#ficheiro-cv', pdfAntigo);
-    await r.waitForSelector('.a-analisar >> text=A analisar o teu CV', { timeout: 20000 });
-    await r.waitForSelector('.mostrador.principal', { timeout: 15000 });
+    await r.waitForSelector('.a-analisar >> text=A analisar o teu CV', { timeout: 30000 });
+    await r.waitForSelector('.mostrador.principal', { timeout: 30000 });
     const primeiro = Number(await r.textContent('.mostrador.principal .analise-nota'));
-    await r.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 15000 });
+    await r.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 30000 });
     const final = Number(await r.textContent('.mostrador.principal .analise-nota'));
     assert.ok(primeiro < final, `a nota sobe à vista (${primeiro} → ${final})`);
     await c.close();
@@ -824,7 +830,7 @@ try {
     assert.match(await r.textContent('#exemplo-relatorio'), /Exemplo/);
     assert.ok(await r.isHidden('#resultado-diagnostico'));
     await r.setInputFiles('#ficheiro-cv', pdfAntigo);
-    await r.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 20000 });
+    await r.waitForSelector('.mostrador.principal[data-final="1"]', { timeout: 40000 });
     assert.ok(await r.isHidden('#exemplo-relatorio'), 'o exemplo sai quando aparece o resultado verdadeiro');
     // sai e volta a entrar: começa limpo, com um atalho para o último resultado
     await r.goto(BASE + '/#inicio');

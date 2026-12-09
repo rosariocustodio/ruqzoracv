@@ -1500,3 +1500,55 @@ body.sem-scroll { overflow: hidden; }
 }
 @media (min-width: 680px) { .nota-potencial { order: 3; } .nota-heroi .btn-melhorar { order: 4; } .nota-gratis { order: 5; } }
 .dores-cv .dores-porque { color: var(--suave); }
+
+/* ================= Leitura e análise "uma a uma" (pedido do dono: ver que está a funcionar) ================= */
+.a-ler { background: #fff; border: 1px solid var(--linha); border-radius: 18px; padding: 24px 20px; box-shadow: var(--sombra-forte); animation: heroi-entra .45s cubic-bezier(.22, 1, .36, 1) both; }
+.a-ler-ficheiro { display: flex; gap: 14px; align-items: center; margin-bottom: 18px; }
+.a-ler-ficheiro strong { display: block; color: var(--tinta); font-size: 15.5px; word-break: break-all; }
+.a-ler-ficheiro small { display: block; margin-top: 3px; color: var(--primaria); font-weight: 600; font-size: 14px; }
+.a-ler-icone { position: relative; flex: 0 0 54px; height: 64px; border-radius: 10px; display: grid; place-items: center; overflow: hidden;
+  background: var(--primaria-clara); color: var(--primaria); border: 1px solid #c7d7fe; }
+.a-ler-icone .ic { width: 26px; height: 26px; }
+.a-ler-luz { position: absolute; left: 0; right: 0; height: 18px; top: -18px; background: linear-gradient(180deg, transparent, rgba(37, 99, 235, .35), transparent); animation: ler-varre 1.3s ease-in-out infinite; }
+@keyframes ler-varre { to { top: 64px; } }
+.a-ler-barra { height: 10px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
+.a-ler-barra i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--grad); transition: width .6s ease; }
+.a-ler-pct { margin: 8px 0 0; text-align: right; font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.a-ler.lida .a-ler-ficheiro small { color: var(--ok); }
+.a-ler.lida .a-ler-luz { display: none; }
+
+#resultado-diagnostico .a-analisar { text-align: left; padding: 22px 18px; }
+.a-analisar .roda { margin: 0 0 10px; }
+.a-analisar h2 { margin: 0 0 12px; }
+.a-analisar.concluida .roda { animation: none; border-color: var(--ok); }
+.a-progresso { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin-bottom: 14px; }
+.a-progresso b { font-variant-numeric: tabular-nums; color: var(--tinta); min-width: 44px; text-align: right; }
+.a-barra { height: 8px; border-radius: 999px; background: #eef2f7; overflow: hidden; }
+.a-barra i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--grad); transition: width .35s ease; }
+.a-grupos { display: grid; gap: 10px; }
+.a-grupo { display: none; padding: 12px 14px 4px; border: 1px solid var(--linha); border-radius: 12px; background: #fbfcfe; }
+.a-grupo.ver { display: block; animation: q-op .35s ease both; }
+.a-grupo h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.a-analisar .a-grupo li { display: none; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linha); opacity: 1; transform: none; }
+.a-analisar .a-grupo li:last-child { border-bottom: 0; }
+.a-analisar .a-grupo li.ver { display: flex; animation: q-op .3s ease both; }
+.a-estado { flex: 0 0 22px; height: 22px; display: grid; place-items: center; }
+.a-estado .ic { display: none; width: 18px; height: 18px; }
+.mini-roda { width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid #dbe4f0; border-top-color: var(--primaria); animation: rodar .7s linear infinite; }
+li.ok .mini-roda, li.falha .mini-roda { display: none; }
+li.ok .a-estado .ic:first-of-type { display: block; color: #16a34a; animation: veredito-salta .3s ease both; }
+li.falha .a-estado .ic:last-of-type { display: block; color: #dc2626; animation: veredito-salta .3s ease both; }
+.analise-revelar.a-encher .cat-barra i { transition-duration: 3.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .a-ler-luz { animation-duration: 2.4s; }
+  .a-grupo.ver, .a-analisar .a-grupo li.ver { animation: none; }
+  .analise-revelar.a-encher .cat-barra i { transition-duration: 3.2s; transition-delay: 0s; }
+}
+/* título e percentagem ficam sempre à vista enquanto a lista desce */
+.a-cabeca { position: sticky; top: 62px; z-index: 2; margin: -22px -18px 12px; padding: 16px 18px 10px; background: rgba(255, 255, 255, .96); border-radius: 16px 16px 0 0; border-bottom: 1px solid var(--linha); }
+.a-cabeca-titulo { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.a-cabeca-titulo .roda { margin: 0; width: 22px; height: 22px; }
+.a-cabeca-titulo h2 { margin: 0; font-size: 19px; }
+.a-cabeca .a-progresso { margin: 0; }
+#resultado-diagnostico .a-analisar { overflow: visible; }
+.a-cabeca { top: 60px; border-radius: 0; box-shadow: 0 -16px 0 #fff; }

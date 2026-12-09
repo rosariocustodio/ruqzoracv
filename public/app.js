@@ -1061,7 +1061,7 @@ function reduzirFoto(ficheiro) {
 // ======================================================================
 // Melhorar CV antigo: ler ficheiro + diagnóstico grátis
 // ======================================================================
-async function lerFicheiro(f) {
+async function lerFicheiro(f, aoPasso = () => {}) {
   if (f.size > 8 * 1024 * 1024) throw new Error('O ficheiro é demasiado grande (máximo 8 MB).');
   const nome = f.name.toLowerCase();
   if (nome.endsWith('.txt') || f.type === 'text/plain') return f.text();
@@ -1080,7 +1080,9 @@ async function lerFicheiro(f) {
       imagemOriginal = tela.toDataURL('image/jpeg', 0.8);
     } catch { imagemOriginal = ''; }
     const partes = [];
-    for (let i = 1; i <= Math.min(doc.numPages, 8); i++) {
+    const nPag = Math.min(doc.numPages, 8);
+    for (let i = 1; i <= nPag; i++) {
+      aoPasso(nPag === 1 ? 'A ler a página do teu CV…' : `A ler a página ${i} de ${nPag}…`, 20 + Math.round((i / nPag) * 50));
       const pag = await doc.getPage(i);
       const conteudo = await pag.getTextContent();
       partes.push(textoDoPdf(conteudo.items, pag.getViewport({ scale: 1 }).width));
@@ -1091,12 +1093,76 @@ async function lerFicheiro(f) {
   }
   if (nome.endsWith('.docx')) {
     imagemOriginal = '';
+    aoPasso('A ler o documento Word…', 45);
     await carregarScript('/vendor/mammoth.browser.min.js');
     const r = await window.mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
     return r.value.replace(/\n{3,}/g, '\n\n').trim();
   }
   if (nome.endsWith('.doc')) throw new Error('Ficheiros .doc antigos não são suportados. No Word, guarda como .docx ou PDF, ou cola o texto aqui.');
   throw new Error('Formato não suportado. Usa PDF, .docx ou .txt.');
+}
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Volta a mostrar o envio do ficheiro (erro na leitura, texto curto demais…). */
+function restaurarEnvio() {
+  const caixa = $('#resultado-diagnostico');
+  caixa.hidden = true;
+  caixa.innerHTML = '';
+  $('.analise-envio').hidden = false;
+  $('#exemplo-relatorio').hidden = false;
+}
+
+/**
+ * "A ler o teu CV": cartão com o ficheiro, os passos reais um a um e uma barra de progresso.
+ * Pedido do dono: a pessoa tem de VER que está a funcionar — cada passo fica pelo menos ~0,8 s no ecrã,
+ * mesmo quando a leitura é instantânea.
+ */
+function mostrarLeitura(nome) {
+  const caixa = $('#resultado-diagnostico');
+  $('.analise-envio').hidden = true;
+  $('#exemplo-relatorio').hidden = true;
+  caixa.hidden = false;
+  caixa.innerHTML = `<div class="a-ler">
+    <div class="a-ler-ficheiro"><span class="a-ler-icone">${ic('ficheiro')}<i class="a-ler-luz"></i></span>
+      <div><strong>${esc(nome)}</strong><small data-ler-passo>A abrir o ficheiro…</small></div></div>
+    <div class="a-ler-barra"><i></i></div>
+    <p class="a-ler-pct"><span data-ler-pct>0</span>%</p>
+  </div>`;
+  scrollTo({ top: 0 });
+  let fila = esperar(80);
+  let ultimo = 0;
+  const passo = (texto, pct) => {
+    fila = fila.then(async () => {
+      if (!caixa.querySelector('.a-ler')) return;
+      $('[data-ler-passo]', caixa).textContent = texto;
+      $('.a-ler-barra i', caixa).style.width = pct + '%';
+      const de = ultimo; ultimo = pct;
+      const t0 = performance.now();
+      await new Promise((fim) => {
+        const contar = (t) => {
+          const k = Math.min(1, (t - t0) / 450);
+          const el = caixa.querySelector('[data-ler-pct]');
+          if (el) el.textContent = Math.round(de + (pct - de) * k);
+          if (k < 1) requestAnimationFrame(contar); else fim();
+        };
+        requestAnimationFrame(contar);
+      });
+      await esperar(180);
+    });
+  };
+  passo('A abrir o ficheiro…', 12);
+  return {
+    passo,
+    async fim() {
+      passo('A encontrar as secções do CV…', 80);
+      passo('A organizar o que encontrámos…', 94);
+      passo('Leitura concluída', 100);
+      await fila;
+      $('.a-ler', caixa)?.classList.add('lida');
+      await esperar(450);
+    },
+  };
 }
 
 // O resultado só aparece depois de a pessoa enviar o CV NESTA visita ao ecrã (como na Enhancv):
@@ -1296,15 +1362,17 @@ function animarNota(el, nota) {
   const L = 251.3;
   // Com "reduzir animações" ligado (comum nos Samsung e na poupança de bateria) a nota sobe na mesma,
   // só mais depressa: é a parte que mostra o trabalho feito, não pode desaparecer.
-  const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const dur = reduzir ? 800 : 2400;
+  // Pedido do dono: sobe a ritmo regular (nem depressa nem devagar), igual em todos os telemóveis;
+  // com "reduzir animações" só se tiram os movimentos, não o tempo.
+  const reduzir = false;
+  const dur = 3500;
   let t0 = null;
   let fim;
   const pronto = new Promise((r) => { fim = r; });
   const passo = (t) => {
     if (t0 === null) t0 = t;
     const k = dur ? Math.min(1, (t - t0) / dur) : 1;
-    const v = Math.round(nota * (1 - (1 - k) ** 3));
+    const v = Math.round(nota * (0.5 - 0.5 * Math.cos(Math.PI * k)));
     valor.textContent = v;
     arco.setAttribute('stroke-dashoffset', String(L * (1 - v / 100)));
     el.className = el.className.replace(/nota-\w+/, `nota-${corNota(v)}`);
@@ -1316,19 +1384,46 @@ function animarNota(el, nota) {
   return pronto;
 }
 
-/** Ecrã "A analisar…": as verificações aparecem uma a uma (mostra o trabalho real que está a ser feito). */
-function mostrarAAnalisar(itens) {
+/**
+ * Ecrã "A analisar…" (pedido do dono: "um por um, sem pressa"): as verificações aparecem agrupadas
+ * por parte; cada uma começa a rodar e passa a ✓ ou ✗; em cima, a percentagem da análise.
+ * Os mesmos tempos com "reduzir animações" (só sem movimento).
+ */
+function mostrarAAnalisar(categorias) {
   const caixa = $('#resultado-diagnostico');
   caixa.hidden = false;
-  caixa.innerHTML = `<div class="a-analisar"><div class="roda"></div><h2>A analisar o teu CV…</h2>
-    <ul>${itens.map((x) => `<li class="${x.ok ? 'ok' : 'falha'}">${ic(x.ok ? 'check' : 'fechar')}<span>${esc(x.texto)}</span></li>`).join('')}</ul></div>`;
-  caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const total = categorias.reduce((n, c) => n + c.itens.length, 0) || 1;
+  const passo = Math.max(280, Math.min(420, 6500 / total));
+  caixa.innerHTML = `<div class="a-analisar"><div class="a-cabeca"><div class="a-cabeca-titulo"><div class="roda"></div><h2>A analisar o teu CV…</h2></div>
+    <div class="a-progresso"><span class="a-barra"><i></i></span><b><span data-a-pct>0</span>%</b></div></div>
+    <div class="a-grupos">${categorias.map((c) => `<section class="a-grupo"><h3>${esc(c.nome)}</h3>
+      <ul>${c.itens.map((x) => `<li data-res="${x.ok ? 'ok' : 'falha'}"><span class="a-estado"><span class="mini-roda"></span>${ic('check')}${ic('fechar')}</span><span>${esc(x.texto)}</span></li>`).join('')}</ul></section>`).join('')}</div></div>`;
+  scrollTo({ top: 0 });
   const lis = [...caixa.querySelectorAll('.a-analisar li')];
-  const reduzir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const passo = reduzir ? 55 : 90;
-  return new Promise((fim) => {
-    lis.forEach((li, i) => setTimeout(() => li.classList.add('ver'), passo * i));
-    setTimeout(fim, passo * lis.length + 400);
+  return new Promise((fimTudo) => {
+    let i = 0;
+    const seguinte = () => {
+      if (!caixa.querySelector('.a-analisar')) return fimTudo();
+      if (i >= lis.length) {
+        $('.a-analisar h2', caixa).textContent = 'Análise concluída';
+        $('.a-analisar', caixa).classList.add('concluida');
+        return setTimeout(fimTudo, 900);
+      }
+      const li = lis[i];
+      li.closest('.a-grupo').classList.add('ver');
+      li.classList.add('ver');
+      const r = li.getBoundingClientRect();
+      if (r.bottom > innerHeight - 40) scrollBy({ top: r.bottom - innerHeight + 140, behavior: 'smooth' });
+      setTimeout(() => {
+        li.classList.add(li.dataset.res);
+        i++;
+        const pct = Math.round((i / lis.length) * 100);
+        $('.a-barra i', caixa).style.width = pct + '%';
+        $('[data-a-pct]', caixa).textContent = pct;
+        setTimeout(seguinte, passo * 0.35);
+      }, passo * 0.65);
+    };
+    setTimeout(seguinte, 400);
   });
 }
 
@@ -1341,6 +1436,7 @@ async function pedirDiagnostico() {
   E.texto = texto.slice(0, 20000);
   if (texto.length < 80) {
     guardar();
+    restaurarEnvio();
     toast('Envia o teu CV em PDF ou Word, ou cola um pouco mais de texto (nome, experiência, formação…).', 'erro');
     return;
   }
@@ -1354,10 +1450,10 @@ async function pedirDiagnostico() {
   analiseVisivel = true;
   $('#exemplo-relatorio').hidden = true;
   $('.analise-envio').hidden = true;
-  await mostrarAAnalisar(antes.categorias.flatMap((c) => c.itens));
+  await mostrarAAnalisar(antes.categorias);
   // o ecrã "A analisar…" sai suavemente antes de a nota aparecer
   $('.a-analisar')?.classList.add('sair');
-  await new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 80 : 280));
+  await esperar(300);
   desenharDiagnostico('', { animar: true });
   scrollTo({ top: 0 });
 }
@@ -2125,9 +2221,11 @@ function ligarEventos() {
     ev.target.value = '';
     if (!ficheiro) return;
     const estado = $('#estado-ficheiro');
-    estado.innerHTML = aviso('info', 'A ler o ficheiro…');
+    estado.innerHTML = '';
+    const leitura = mostrarLeitura(ficheiro.name);
     try {
-      const texto = await lerFicheiro(ficheiro);
+      const texto = await lerFicheiro(ficheiro, leitura.passo);
+      await leitura.fim();
       E.texto = texto.slice(0, 20000);
       E.diagnostico = null;
       guardar();
@@ -2135,6 +2233,7 @@ function ligarEventos() {
       estado.innerHTML = aviso('ok', `Ficheiro lido: ${esc(ficheiro.name)}`);
       await pedirDiagnostico();
     } catch (e) {
+      restaurarEnvio();
       estado.innerHTML = aviso('erro', esc(e.message || 'Não foi possível ler o ficheiro.'));
     }
   });
