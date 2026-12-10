@@ -117,8 +117,13 @@ function areaDoCargo(cargo, R) {
   return R.area in AREAS ? R.area : null;
 }
 
-/** Modelo de CV que combina com a área profissional escolhida. */
+/** Modelo de CV recomendado: o ATS Moderno para quem quer sobretudo passar nos sistemas automáticos; senão, o da área. */
 export function modeloRecomendado(R) {
+  return R?.foco === 'ats' ? 'atsmoderno' : modeloDaArea(R);
+}
+
+/** Modelo de CV que combina com a área profissional escolhida. */
+function modeloDaArea(R) {
   // modelos validados da Curriculum Certo, cada um para a área indicada pelo dono
   const mapa = { administracao: 'petroleo', financas: 'azul', vendas: 'terracota', hotelaria: 'terracota', educacao_saude: 'ardosia', logistica: 'telha', tecnico: 'telha', informatica: 'verdeagua' };
   return mapa[R?.area] || 'azul';
@@ -150,12 +155,15 @@ export function modelosParaEscolher(R) {
   const fixos = MODELOS_FIXOS.filter(existe);
   const fixosComDesign = fixos.filter((id) => !ats.has(id));
   const fixosAts = fixos.filter((id) => ats.has(id));
-  const rec = modeloRecomendado(R);
+  const rec = modeloDaArea(R);
   const inicio = [...new Set([rec, ...fixosComDesign])].filter(existe);
   const area = [...new Set([...(PREFERENCIA_POR_AREA[R?.area] || []), ...PREFERENCIA_GERAL, ...MODELOS.map((m) => m.id)])]
     .filter((id) => existe(id) && !ats.has(id) && !inicio.includes(id));
   const vagas = MAX_ESTILOS - inicio.length - fixosAts.length;
-  return [...inicio, ...area.slice(0, Math.max(0, vagas)), ...fixosAts];
+  const lista = [...inicio, ...area.slice(0, Math.max(0, vagas)), ...fixosAts];
+  // quem quer sobretudo passar nos sistemas automáticos vê primeiro o ATS (recomendado); os outros 4 continuam lá
+  if (R?.foco === 'ats' && fixosAts.length) return [...fixosAts, ...lista.filter((id) => !fixosAts.includes(id))].slice(0, MAX_ESTILOS);
+  return lista;
 }
 
 /** Resumo do que foi montado (para o ecrã de conclusão). */
@@ -240,6 +248,18 @@ function experiencias(R) {
 // ---------------------------------------------------------------- perguntas
 // tipo: opcoes (escolha única, avança logo) | multi | texto | foto | fim
 const P = {
+  temCV: {
+    tipo: 'opcoes', pergunta: () => 'Já tens um CV feito?',
+    ajuda: 'Se já tens, envia-o (PDF ou Word): lemos o teu CV e preenchemos quase tudo por ti. Se não tens, começamos do zero, é rápido.',
+    opcoes: () => [{ v: 'Sim', t: 'Sim, já tenho um CV' }, { v: 'Não', t: 'Não, quero começar do zero' }],
+    get: (R) => R.temCV, set: (R, v) => { R.temCV = v; },
+  },
+  foco: {
+    tipo: 'opcoes', pergunta: () => 'O que é mais importante para ti no CV?',
+    ajuda: 'Muitas empresas já usam programas que leem os CVs antes de uma pessoa. Conforme a tua resposta, mostramos primeiro o estilo mais indicado.',
+    opcoes: () => [{ v: 'recrutadores', t: 'Impressionar quem lê o CV' }, { v: 'ats', t: 'Passar nos sistemas automáticos das empresas' }, { v: 'ambos', t: 'As duas coisas' }],
+    get: (R) => R.foco, set: (R, v) => { R.foco = v; },
+  },
   nome: { tipo: 'texto', pergunta: () => 'Qual é o teu nome completo?', ajuda: 'Escreve como está no teu BI: é o nome que aparece no topo do CV.', ph: 'ex.: Maria João Cossa', obrigatorio: true, get: (R) => R.nome, set: (R, v) => { R.nome = v; } },
   genero: { tipo: 'opcoes', pergunta: () => 'Escrevemos o teu CV no masculino ou no feminino?', ajuda: 'Assim os cargos ficam certos (ex.: Vendedor / Vendedora).', opcoes: () => ['Masculino', 'Feminino'], get: (R) => R.genero, set: (R, v) => { R.genero = v; } },
   area: {
@@ -371,7 +391,12 @@ export function sequencia(R) {
   const add = (id, i) => s.push({ id, i });
   // Começa pelo que é fácil e motivador (o trabalho que procura, quase tudo de tocar);
   // o nome e os contactos só vêm depois, quando a pessoa já viu o CV a ganhar forma.
-  ['area', 'genero', 'objetivo', 'nivel'].forEach((id) => add(id));
+  // 1.ª pergunta: quem já tem um CV vai enviá-lo (lemos e preenchemos quase tudo). Não aparece a quem já
+  // vem de um CV lido, nem a quem já tinha começado as perguntas antes de ela existir.
+  if (!(R._import || []).length && (R.temCV || !R.area)) add('temCV');
+  ['area', 'genero', 'objetivo'].forEach((id) => add(id));
+  if (!(R._import || []).length && (R.foco || !R.nivel)) add('foco');
+  add('nivel');
   if (NIVEIS[R.nivel]?.seccao || NIVEIS[R.nivel]?.curso) add('curso');
   ['escola', 'anoForm', 'temExp'].forEach((id) => add(id));
   if (R.temExp === 'Sim') {
@@ -596,6 +621,14 @@ export function criarAssistente(ctx) {
   function aplicar(v) {
     const { passo } = atual();
     P[passo.id].set?.(A().R, v, passo.i);
+    if (passo.id === 'temCV') ctx.evento?.(v === 'Sim' ? 'tem_cv_sim' : 'tem_cv_nao');
+    if (passo.id === 'foco') ctx.evento?.(`foco_${v}`);
+    if (passo.id === 'temCV' && v === 'Sim') {
+      // já tem CV: vai enviá-lo; o site lê-o e preenche as respostas
+      ctx.guardar();
+      location.hash = '#melhorar';
+      return;
+    }
     ctx.mudouCV();
     avancar(passo);
   }
@@ -910,7 +943,7 @@ export function criarAssistente(ctx) {
   }
 
   const SECCOES = {
-    area: 'Objetivo', genero: 'Objetivo', objetivo: 'Objetivo',
+    temCV: 'Objetivo', area: 'Objetivo', genero: 'Objetivo', objetivo: 'Objetivo', foco: 'Objetivo',
     nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
     temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', periodo: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
     competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas', nivelLingua: 'Idiomas',

@@ -89,13 +89,17 @@ try {
     await p.click('.heroi >> text=Criar o meu CV');
     const responder = async (texto) => { await p.fill('#assist-texto', texto); await p.click('[data-continuar-texto]'); };
     const escolher = (op) => p.click(`[data-escolha="${op}"]`);
-    // começa pelo trabalho que procura (sem pedir logo o nome), com uma mensagem de boas-vindas
-    assert.match(await p.textContent('.assist-pergunta'), /Em que área queres trabalhar/);
+    // 1.ª pergunta: já tem um CV? (quem tem vai enviá-lo); depois o trabalho que procura, sem pedir logo o nome
+    assert.match(await p.textContent('.assist-pergunta'), /Já tens um CV feito\?/);
     assert.match(await p.textContent('.incentivo'), /5 minutos/);
     assert.equal(await p.$('#assist-texto'), null, 'a 1.ª pergunta é só tocar');
+    await escolher('Não');
+    assert.match(await p.textContent('.assist-pergunta'), /Em que área queres trabalhar/);
     await escolher('vendas');
     await escolher('Feminino');
     await escolher('Vendedora');
+    assert.match(await p.textContent('.assist-pergunta'), /O que é mais importante para ti no CV\?/);
+    await escolher('ambos');
     await escolher('12.ª classe');
     await escolher('Letras');
     await p.click('[data-saltar]'); // escola
@@ -380,9 +384,11 @@ try {
     await pg.click('.heroi >> text=Criar o meu CV');
     const escolher = (op) => pg.click(`[data-escolha="${op}"]`);
     const pergunta = () => pg.textContent('.assist-pergunta');
+    await escolher('Não'); // não tem CV
     await escolher('vendas');
     await escolher('Masculino');
     await escolher('Vendedor');
+    await escolher('recrutadores');
     await escolher('12.ª classe');
     await escolher('Letras');
     await pg.click('[data-saltar]'); // escola
@@ -427,6 +433,7 @@ try {
     await pg.click('[data-inicio]');
     await pg.waitForSelector('#ecra-inicio:not([hidden])');
     await pg.click('.heroi >> text=Criar o meu CV');
+    await pg.click('[data-escolha="Não"]'); // não tem CV
     await pg.click('[data-escolha="vendas"]');
     assert.match(await pergunta(), /masculino ou no feminino/);
     // botão "Voltar" no ecrã
@@ -465,6 +472,7 @@ try {
     await pg.goto(BASE + '/#criar');
     await pg.waitForTimeout(500); // deixa chegar o /api/config com o país
     const r = async (t) => { await pg.fill('#assist-texto', t); await pg.click('[data-continuar-texto]'); };
+    await pg.click('[data-escolha="Não"]'); // não tem CV
     await pg.click('[data-escolha="vendas"]');
     await pg.click('[data-escolha="Feminino"]');
     await pg.click('[data-escolha="Vendedora"]');
@@ -540,7 +548,11 @@ try {
     })));
     await pg.goto(BASE + '/#criar');
     await pg.reload();
-    await pg.waitForSelector('.assist-pergunta >> text=Em que área queres trabalhar?');
+    await pg.waitForSelector('.assist-pergunta >> text=Já tens um CV feito?');
+    // quem já tem CV vai enviá-lo (o site lê e preenche as respostas)
+    await pg.click('[data-escolha="Sim"]');
+    await pg.waitForFunction(() => location.hash === '#melhorar');
+    await pg.waitForSelector('#ecra-melhorar:not([hidden])');
     await c.close();
   });
 
@@ -584,6 +596,8 @@ try {
     await pg.waitForSelector('#texto-cv', { state: 'visible' });
     await pg.click('#btn-criar-sem-cv');
     await pg.waitForFunction(() => location.hash === '#criar');
+    // "Não tens um CV?" já respondeu a "Já tens um CV?": começa logo pela área
+    await pg.waitForSelector('.assist-pergunta >> text=Em que área queres trabalhar?');
     // o Clarity nunca vê o que a pessoa escreve: tudo mascarado menos a página de vendas
     assert.equal(await pg.getAttribute('body', 'data-clarity-mask'), 'true');
     assert.equal(await pg.getAttribute('#ecra-inicio', 'data-clarity-unmask'), 'true');

@@ -159,10 +159,32 @@ test('assistente: 5 estilos para escolher, o recomendado primeiro e os fixos (Az
 
 test('assistente: começa pelo trabalho que procura; o nome e os contactos só depois das competências', () => {
   const s = ids({ ...respostasNovas(), temExp: 'Não' });
-  assert.deepEqual(s.slice(0, 3), ['area', 'genero', 'objetivo'], 'não pede o nome logo ao início');
+  assert.deepEqual(s.slice(0, 5), ['temCV', 'area', 'genero', 'objetivo', 'foco'], 'não pede o nome logo ao início');
   assert.ok(s.indexOf('nome') > s.indexOf('competencias'), 'nome depois das competências');
   assert.deepEqual(s.slice(s.indexOf('nome'), s.indexOf('nome') + 4), ['nome', 'telefone', 'email', 'cidade']);
   assert.ok(s.indexOf('nascimento') > s.indexOf('cidade'), 'dados pessoais opcionais no fim');
+});
+
+test('assistente: "Já tens um CV?" e "O que é mais importante?" no início; quem quer passar nos sistemas automáticos vê o ATS primeiro', async () => {
+  const { modelosParaEscolher, modeloRecomendado, MAX_ESTILOS } = await import('../public/assistente.js');
+  // quem vem de um CV lido não volta a ser perguntado
+  const lido = ids({ ...respostasNovas(), _import: ['nome'], area: 'vendas' });
+  assert.ok(!lido.includes('temCV') && !lido.includes('foco'));
+  // quem já tinha começado antes de as perguntas existirem não volta para trás
+  const antigo = ids({ ...respostasNovas(), area: 'vendas', nivel: '12.ª classe' });
+  assert.equal(antigo[0], 'area');
+  assert.ok(!antigo.includes('foco'));
+  // ATS primeiro (e recomendado), sem repetir, 5 estilos
+  const ats = modelosParaEscolher({ area: 'vendas', foco: 'ats' });
+  assert.equal(ats[0], 'atsmoderno');
+  assert.equal(modeloRecomendado({ area: 'vendas', foco: 'ats' }), 'atsmoderno');
+  assert.equal(new Set(ats).size, MAX_ESTILOS);
+  assert.ok(ats.includes('azul'), 'o Azul Executivo continua lá');
+  // as outras respostas não mudam nada
+  for (const foco of ['recrutadores', 'ambos', undefined]) {
+    assert.deepEqual(modelosParaEscolher({ area: 'vendas', foco }), modelosParaEscolher({ area: 'vendas' }));
+    assert.equal(modeloRecomendado({ area: 'vendas', foco }), 'terracota');
+  }
 });
 
 test('assistente: quem nunca trabalhou responde a atividades e disponibilidade (só o que escolheu vai para o CV)', async () => {

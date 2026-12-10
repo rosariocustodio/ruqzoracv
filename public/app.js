@@ -2426,6 +2426,16 @@ if (pago() && !E.demo) {
     mostrarEcra();
   });
 }
+// "Não tens um CV? Criar um do zero": já respondeu à 1.ª pergunta do "Criar" ("Já tens um CV?" → Não)
+document.addEventListener('click', (ev) => {
+  if (!ev.target.closest('#btn-criar-sem-cv')) return;
+  const a = E.assist;
+  if (!a || a.modo === 'melhorar' || (a.R._import || []).length || a.R.area || (a.pos | 0) > 0) return;
+  a.R.temCV = 'Não';
+  a.pos = 1;
+  registarEvento('tem_cv_nao');
+  guardar();
+}, true);
 // cada toque num botão de WhatsApp conta (painel do dono + Meta), uma vez por tipo e por CV
 document.addEventListener('click', (ev) => {
   const a = ev.target.closest('a[href^="https://wa.me/"]');
