@@ -51,10 +51,10 @@ try {
 
   await passo('página de vendas mostra título, preços e exemplo', async () => {
     await p.waitForSelector('#previa-exemplo .cv');
-    assert.match(await p.textContent('h1'), /quererem conhecer-te/);
+    assert.match(await p.textContent('h1'), /currículo profissional do zero/);
     // o preço só aparece depois da "mágica" (CV pronto), nunca na página de vendas
     assert.doesNotMatch(await p.textContent('#ecra-inicio'), /\d+\s*MT\b/, 'sem preços na página de vendas');
-    assert.match(await p.textContent('.selo-heroi'), /Moçambique e Angola/);
+    assert.match(await p.textContent('.selo-heroi'), /Currículo pronto em 5 minutos/);
     assert.ok(await p.$('#previa-exemplo .cv'));
     assert.ok(await p.isVisible('[data-whatsapp]'));
     // avaliações reais: 4 cartões, primeiro nome + cidade, sem números de telefone
