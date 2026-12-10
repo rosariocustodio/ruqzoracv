@@ -130,10 +130,12 @@ function modeloDaArea(R) {
 }
 
 /**
- * Os estilos que o cliente vê para escolher: 5.
- *  - FIXOS (sempre lá, MODELOS_FIXOS em cv.js): Azul Executivo e ATS Moderno (este sempre em último);
- *  - os outros 3 mudam com a área: primeiro o recomendado, depois os que achamos que vendem melhor nessa área.
- * Ordem: recomendado · Azul Executivo · 2 da área · ATS Moderno (se o recomendado for o Azul, entram 3 da área).
+ * Os estilos que o cliente vê para escolher: 8 (pedido do dono, dez. 2026), conforme a resposta a
+ * "O que é mais importante para ti no CV?" (R.foco):
+ *  - recrutadores: 8 com design (sem ATS): recomendado da área · Azul Executivo · os da área · os gerais;
+ *  - ats: os 3 ATS primeiro (ATS Moderno recomendado) + 5 com design (também levam texto real no PDF);
+ *  - ambos (e quem não respondeu): 6 com design + ATS Moderno + ATS Clássico.
+ * O Azul Executivo (MODELOS_FIXOS em cv.js) está sempre entre os com design.
  */
 const PREFERENCIA_POR_AREA = {
   // azul = Azul Executivo · petroleo = Petróleo e Cobre · ardosia = Ardósia com Oval · terracota = Terracota
@@ -148,22 +150,27 @@ const PREFERENCIA_POR_AREA = {
   informatica: ['verdeagua', 'minimalista', 'moderno', 'carvao'],
 };
 const PREFERENCIA_GERAL = ['carvao', 'petroleo', 'terracota', 'verdeagua', 'telha', 'ardosia', 'moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
-export const MAX_ESTILOS = 5;
+export const MAX_ESTILOS = 8;
 export function modelosParaEscolher(R) {
   const existe = (id) => MODELOS.some((m) => m.id === id);
-  const ats = new Set(MODELOS.filter((m) => m.ats).map((m) => m.id));
+  const ehAts = (id) => MODELOS.some((m) => m.id === id && m.ats);
   const fixos = MODELOS_FIXOS.filter(existe);
-  const fixosComDesign = fixos.filter((id) => !ats.has(id));
-  const fixosAts = fixos.filter((id) => ats.has(id));
-  const rec = modeloDaArea(R);
-  const inicio = [...new Set([rec, ...fixosComDesign])].filter(existe);
-  const area = [...new Set([...(PREFERENCIA_POR_AREA[R?.area] || []), ...PREFERENCIA_GERAL, ...MODELOS.map((m) => m.id)])]
-    .filter((id) => existe(id) && !ats.has(id) && !inicio.includes(id));
-  const vagas = MAX_ESTILOS - inicio.length - fixosAts.length;
-  const lista = [...inicio, ...area.slice(0, Math.max(0, vagas)), ...fixosAts];
-  // quem quer sobretudo passar nos sistemas automáticos vê primeiro o ATS (recomendado); os outros 4 continuam lá
-  if (R?.foco === 'ats' && fixosAts.length) return [...fixosAts, ...lista.filter((id) => !fixosAts.includes(id))].slice(0, MAX_ESTILOS);
-  return lista;
+  // com design: o recomendado da área, o(s) fixo(s), os preferidos da área e depois os gerais
+  const design = [...new Set([modeloDaArea(R), ...fixos.filter((id) => !ehAts(id)), ...(PREFERENCIA_POR_AREA[R?.area] || []), ...PREFERENCIA_GERAL, ...MODELOS.map((m) => m.id)])]
+    .filter((id) => existe(id) && !ehAts(id));
+  // ATS: o fixo (ATS Moderno) primeiro, depois os outros pela ordem de MODELOS
+  const ats = [...new Set([...fixos.filter(ehAts), ...MODELOS.filter((m) => m.ats).map((m) => m.id)])];
+  if (R?.foco === 'recrutadores') return design.slice(0, MAX_ESTILOS);
+  if (R?.foco === 'ats') return [...ats, ...design].slice(0, MAX_ESTILOS);
+  return [...design.slice(0, MAX_ESTILOS - 2), ...ats.slice(0, 2)];
+}
+
+/** Frase por cima dos estilos: mostra que o site ouviu o que a pessoa pediu. */
+export function fraseEstilos(R) {
+  if (R?.foco === 'ats') return 'Os 3 primeiros são os mais seguros para os sistemas automáticos das empresas. Os outros têm mais design e também levam texto que os sistemas conseguem ler.';
+  if (R?.foco === 'recrutadores') return 'Escolhemos estes estilos para impressionar quem lê o teu CV.';
+  if (R?.foco === 'ambos') return 'Estilos para impressionar quem lê e para passar nos sistemas automáticos das empresas.';
+  return 'O primeiro é o recomendado para a tua área.';
 }
 
 /** Resumo do que foi montado (para o ecrã de conclusão). */
@@ -751,7 +758,7 @@ export function criarAssistente(ctx) {
 
   const artigoNome = () => (A().R.genero === 'Feminino' ? 'da' : A().R.genero === 'Masculino' ? 'do' : '');
   let temporizadores = [];
-  let indiceSlide = 0;
+  let indiceSlide = 0; // o estilo à vista na vista em grande
 
   // 0) Modo "melhorar": o que lemos no CV, numa só página, para confirmar de uma vez.
   function htmlConfirmar() {
@@ -812,35 +819,91 @@ export function criarAssistente(ctx) {
       </div>`;
   }
 
-  // 3) Escolher o estilo: um de cada vez, em grande, a deslizar com o dedo; o recomendado primeiro.
-  const SETA_ESQ = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
-  const SETA_DIR = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-
+  // 3) Escolher o estilo: todos numa grelha (2 por linha no telemóvel, 4 no computador), com o CV da pessoa
+  //    em cada um; ao tocar, abre em grande, a deslizar para os outros, com "Escolher este estilo".
   function htmlEscolher(ids) {
     const nomes = Object.fromEntries(MODELOS.map((m) => [m.id, m]));
+    const selo = A().R.foco === 'ats' ? 'Recomendado para os sistemas' : 'Recomendado para a tua área';
     return `
       <div class="assist-fim escolher">
         <p class="sobretitulo">Último passo</p>
         <h2>Escolhe o estilo do teu CV</h2>
-        <p class="nota" style="margin:4px 0 0"><span class="so-toque">Desliza para o lado</span><span class="so-rato">Usa as setas</span> para veres o teu CV nos ${ids.length} estilos.</p>
-        <div class="carrossel-caixa">
-        <button type="button" class="carrossel-seta" data-seta-estilo="-1" aria-label="Estilo anterior" disabled>${SETA_ESQ}</button>
-        <button type="button" class="carrossel-seta dir" data-seta-estilo="1" aria-label="Estilo seguinte">${SETA_DIR}</button>
-        <div class="carrossel" id="carrossel">
-          ${ids.map((id, i) => `
-            <div class="slide" data-slide="${i}">
-              <div class="slide-topo"><strong>${esc(nomes[id]?.nome || id)}</strong>${i === 0 ? '<span class="selo-rec">Recomendado para a tua área</span>' : `<span class="slide-desc">${esc(nomes[id]?.descricao || '')}</span>`}</div>
-              <div class="slide-papel"><div class="previa" data-estilo="${id}"></div></div>
-            </div>`).join('')}
+        <p class="estilos-frase">${esc(fraseEstilos(A().R))}</p>
+        <div class="estilos-todos">
+          <p class="nota" style="margin:2px 0 0">O teu CV em ${ids.length} estilos. <span class="so-toque">Toca</span><span class="so-rato">Clica</span> num estilo para o veres em grande.</p>
+          <div class="estilos-grelha">
+            ${ids.map((id, i) => `
+              <button type="button" class="estilo-cartao ${i === 0 ? 'rec' : ''}" data-ver-estilo="${i}" aria-label="Ver o estilo ${esc(nomes[id]?.nome || id)}">
+                ${i === 0 ? `<span class="selo-rec">Recomendado</span>` : nomes[id]?.ats ? '<span class="selo-ats">Lido pelos sistemas</span>' : ''}
+                <span class="estilo-papel"><span class="previa" data-estilo="${id}"></span></span>
+                <strong class="estilo-nome">${esc(nomes[id]?.nome || id)}</strong>
+              </button>`).join('')}
+          </div>
         </div>
+        <div class="estilo-ampliado" hidden>
+          <button type="button" class="btn btn-suave btn-peq" data-ver-todos>${ic('voltar')}Ver todos os estilos</button>
+          <div class="carrossel" id="carrossel">
+            ${ids.map((id, i) => `
+              <div class="slide" data-slide="${i}">
+                <div class="slide-topo"><strong>${esc(nomes[id]?.nome || id)}</strong>${i === 0 ? `<span class="selo-rec">${selo}</span>` : `<span class="slide-desc">${esc(nomes[id]?.descricao || '')}</span>`}</div>
+                <div class="slide-papel"><div class="previa" data-estilo-grande="${id}"></div></div>
+              </div>`).join('')}
+          </div>
+          <div class="pontos">${ids.map((_, i) => `<button type="button" data-ponto-estilo="${i}" aria-label="Estilo ${i + 1}" class="${i === 0 ? 'ativo' : ''}"></button>`).join('')}</div>
+          <button class="btn btn-grande btn-bloco" data-escolher-estilo>Escolher este estilo${ic('seta')}</button>
         </div>
-        <div class="pontos">${ids.map((_, i) => `<button type="button" data-ponto-estilo="${i}" aria-label="Estilo ${i + 1}" class="${i === 0 ? 'ativo' : ''}"></button>`).join('')}</div>
-        <button class="btn btn-grande btn-bloco" data-escolher-estilo>Escolher este estilo${ic('seta')}</button>
       </div>`;
   }
 
   function desenharEstilos(raiz) {
     for (const alvo of raiz.querySelectorAll('[data-estilo]')) ctx.mostrarPreviaEstilo?.(alvo, alvo.dataset.estilo);
+  }
+
+  /** Desenha em grande o estilo i e, aos poucos, os outros (só quando a pessoa abre a vista em grande). */
+  let filaGrande = [];
+  function desenharGrande(i) {
+    filaGrande.forEach(clearTimeout);
+    filaGrande = [];
+    const slides = [...caixa.querySelectorAll('[data-estilo-grande]')];
+    const ordem = [i, ...slides.map((_, k) => k).filter((k) => k !== i).sort((a, b) => Math.abs(a - i) - Math.abs(b - i))];
+    ordem.forEach((k, n) => {
+      filaGrande.push(setTimeout(() => {
+        const alvo = slides[k];
+        if (!alvo?.isConnected || alvo.dataset.feito) return;
+        alvo.dataset.feito = '1';
+        ctx.mostrarPreviaEstilo?.(alvo, alvo.dataset.estiloGrande);
+      }, n === 0 ? 0 : 250 + n * 180));
+    });
+  }
+
+  const ampliadoAberto = () => Boolean(caixa?.querySelector('.estilo-ampliado:not([hidden])'));
+  function abrirEstilo(i) {
+    const esc_ = caixa.querySelector('.escolher');
+    if (!esc_) return;
+    esc_.querySelector('.estilos-todos').hidden = true;
+    esc_.querySelector('.estilo-ampliado').hidden = false;
+    esc_.classList.add('em-grande');
+    const c = caixa.querySelector('#carrossel');
+    const alvo = c.querySelectorAll('.slide')[i];
+    c.scrollTo({ left: alvo.offsetLeft - (c.clientWidth - alvo.offsetWidth) / 2, behavior: 'instant' });
+    marcarSlide(i);
+    desenharGrande(i);
+    try { history.pushState({ cvcerto: 'estilo-grande' }, '', location.hash || '#criar'); } catch { /* sem histórico */ }
+    caixa.scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+  function fecharEstilo() {
+    const esc_ = caixa?.querySelector('.escolher');
+    if (!esc_) return;
+    filaGrande.forEach(clearTimeout);
+    esc_.querySelector('.estilo-ampliado').hidden = true;
+    esc_.querySelector('.estilos-todos').hidden = false;
+    esc_.classList.remove('em-grande');
+    const cartao = esc_.querySelector(`[data-ver-estilo="${indiceSlide}"]`);
+    (cartao || caixa).scrollIntoView({ behavior: 'instant', block: 'center' });
+  }
+  function marcarSlide(i) {
+    indiceSlide = i;
+    caixa.querySelectorAll('.estilo-ampliado .pontos button').forEach((p, k) => p.classList.toggle('ativo', k === i));
   }
 
   function ligarCarrossel() {
@@ -852,27 +915,14 @@ export function criarAssistente(ctx) {
       const centro = c.scrollLeft + c.clientWidth / 2;
       let melhor = 0;
       slides.forEach((sl, i) => { if (Math.abs(sl.offsetLeft + sl.offsetWidth / 2 - centro) < Math.abs(slides[melhor].offsetLeft + slides[melhor].offsetWidth / 2 - centro)) melhor = i; });
-      if (melhor !== indiceSlide) {
-        indiceSlide = melhor;
-        caixa.querySelectorAll('.pontos button').forEach((p, i) => p.classList.toggle('ativo', i === melhor));
-      }
-      atualizarSetas();
+      if (melhor !== indiceSlide) marcarSlide(melhor);
     }, { passive: true });
-    // No computador não há dedo para deslizar: setas dos lados e pontos clicáveis.
     const irPara = (i) => {
       const slides = [...c.querySelectorAll('.slide')];
       const alvo = slides[Math.max(0, Math.min(slides.length - 1, i))];
       if (alvo) c.scrollTo({ left: alvo.offsetLeft - (c.clientWidth - alvo.offsetWidth) / 2, behavior: 'smooth' });
     };
-    const atualizarSetas = () => {
-      const n = c.querySelectorAll('.slide').length;
-      const [ant, seg] = caixa.querySelectorAll('[data-seta-estilo]');
-      if (ant) ant.disabled = c.scrollLeft < 8;
-      if (seg) seg.disabled = c.scrollLeft + c.clientWidth > c.scrollWidth - 8 || indiceSlide >= n - 1;
-    };
-    caixa.querySelectorAll('[data-seta-estilo]').forEach((b) => b.addEventListener('click', () => irPara(indiceSlide + Number(b.dataset.setaEstilo))));
     caixa.querySelectorAll('[data-ponto-estilo]').forEach((b) => b.addEventListener('click', () => irPara(Number(b.dataset.pontoEstilo))));
-    atualizarSetas();
   }
 
   // A foto é pedida DEPOIS de a pessoa ver o CV bonito (com a silhueta "A tua foto aqui"),
@@ -1162,6 +1212,12 @@ export function criarAssistente(ctx) {
       ctx.guardar();
       return desenhar();
     }
+    if (b.dataset.verEstilo !== undefined) return abrirEstilo(Number(b.dataset.verEstilo));
+    if (b.hasAttribute('data-ver-todos')) {
+      if (history.state?.cvcerto === 'estilo-grande') history.back(); // o popstate fecha
+      else fecharEstilo();
+      return;
+    }
     if (b.hasAttribute('data-escolher-estilo')) {
       const ids = modelosParaEscolher(A().R);
       ctx.escolherModelo?.(ids[indiceSlide] || ids[0]);
@@ -1218,6 +1274,7 @@ export function criarAssistente(ctx) {
 
   /** Botão "voltar" do telemóvel: volta uma pergunta (só se já estávamos nas perguntas). */
   function aoVoltarNoTelemovel() {
+    if (ampliadoAberto()) { fecharEstilo(); return true; }
     if (!A()?.ativo || !caixa?.isConnected) return false;
     if (A().pos <= 0 && !(melhorar() && A().etapa !== 'confirmar')) return false;
     voltar();

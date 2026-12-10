@@ -157,25 +157,37 @@ try {
     assert.equal(await p.$('#previa-final .cv'), null, 'o CV ainda não deve estar visível');
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
     await p.click('[data-fim="revelar"]');
-    // A preparar os estilos → escolher o estilo (carrossel, no máximo 5, recomendado primeiro)
-    await p.waitForSelector('text=A preparar o teu CV em 5 estilos');
-    await p.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 }); // o carrossel aparece depois da preparação
-    await p.waitForSelector('#carrossel .slide', { timeout: 15000 });
-    await p.waitForSelector('#carrossel [data-estilo="azul"] canvas.previa-imagem', { timeout: 15000 });
-    const slides = await p.$$eval('#carrossel .slide-topo strong', (e) => e.map((x) => x.textContent));
-    assert.equal(slides.length, 5, '5 estilos para escolher');
+    // A preparar os estilos → todos numa grelha (8, conforme "o que é mais importante"; recomendado primeiro)
+    await p.waitForSelector('text=A preparar o teu CV em 8 estilos');
+    await p.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 }); // a grelha aparece depois da preparação
+    await p.waitForSelector('.estilos-grelha [data-estilo="azul"] canvas.previa-imagem', { timeout: 15000 });
+    const slides = await p.$$eval('.estilos-grelha .estilo-nome', (e) => e.map((x) => x.textContent));
+    assert.equal(slides.length, 8, '8 estilos para escolher');
     assert.equal(slides[0], 'Terracota', 'recomendado para vendas (comércio) aparece primeiro');
-    assert.ok(slides.includes('Azul Executivo'), 'o Azul Executivo é fixo');
-    assert.equal(slides[4], 'ATS Moderno', 'o 5.º estilo é sempre o CV simples para sistemas automáticos (ATS), também fixo');
+    assert.ok(slides.includes('Azul Executivo'), 'o Azul Executivo está sempre lá');
+    assert.deepEqual(slides.slice(6), ['ATS Moderno', 'ATS Clássico'], '"as duas coisas": 6 com design + 2 para sistemas automáticos');
+    assert.match(await p.textContent('.estilos-frase'), /impressionar quem lê e para passar nos sistemas automáticos/);
+    // telemóvel: 2 por linha
+    const tops = await p.$$eval('.estilo-cartao', (e) => e.slice(0, 3).map((x) => Math.round(x.getBoundingClientRect().top)));
+    assert.ok(tops[0] === tops[1] && tops[2] > tops[1], '2 estilos por linha no telemóvel');
     const iModerno = slides.indexOf('Azul Executivo');
-    assert.ok(await p.isVisible('#carrossel .selo-rec'));
+    assert.ok(await p.isVisible('.estilos-grelha .selo-rec'));
     assert.equal(await p.$('#previa-final'), null, 'ainda sem preço antes de escolher');
     assert.equal(await p.$('.desbloquear'), null, 'o preço só aparece depois de escolher');
-    assert.equal(await p.$('#carrossel .cv'), null, 'estilos também protegidos (imagem)');
-    await p.screenshot({ path: `${PASTA}/2c-escolher.png` });
-    // desliza até ao Azul Executivo e escolhe-o
-    await p.$eval('#carrossel', (c, i) => c.scrollTo({ left: c.querySelectorAll('.slide')[i].offsetLeft - 18 }), iModerno);
+    assert.equal(await p.$('.escolher .cv'), null, 'estilos também protegidos (imagem)');
+    assert.ok(!(await p.isVisible('[data-escolher-estilo]')), 'o botão de escolher só aparece na vista em grande');
+    await p.screenshot({ path: `${PASTA}/2c-escolher.png`, fullPage: true });
+    // toca no Azul Executivo: abre em grande (com o desenho grande) e o "voltar" do telemóvel volta à grelha
+    await p.click(`[data-ver-estilo="${iModerno}"]`);
+    await p.waitForSelector(`#carrossel [data-estilo-grande="azul"] canvas.previa-imagem`, { timeout: 15000 });
+    assert.ok(await p.isVisible('[data-escolher-estilo]'));
+    assert.ok(!(await p.isVisible('.estilos-grelha')));
     await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos button')[i]?.classList.contains('ativo'), iModerno);
+    await p.goBack();
+    await p.waitForSelector('.estilos-grelha', { state: 'visible' });
+    assert.ok(await p.isVisible('#ecra-criar'), 'continua no site');
+    await p.click(`[data-ver-estilo="${iModerno}"]`);
+    await p.waitForSelector('[data-escolher-estilo]', { state: 'visible' });
     await p.click('[data-escolher-estilo]');
     // O estilo escolhido em grande, com o preço e o pedido com o nome da cliente
     await p.waitForSelector('#previa-final canvas.previa-imagem');
@@ -205,9 +217,9 @@ try {
     assert.equal(est.cv.pessoal.foto, '', 'a silhueta nunca entra no CV');
     // "Mudar de estilo" volta ao carrossel; escolhe o Azul Executivo outra vez
     await p.click('[data-fim="trocar"]');
-    await p.waitForSelector('#carrossel [data-estilo="azul"] canvas.previa-imagem');
-    await p.$eval('#carrossel', (c, i) => c.scrollTo({ left: c.querySelectorAll('.slide')[i].offsetLeft - 18 }), iModerno);
-    await p.waitForFunction((i) => document.querySelectorAll('.escolher .pontos button')[i]?.classList.contains('ativo'), iModerno);
+    await p.waitForSelector('.estilos-grelha [data-estilo="azul"] canvas.previa-imagem');
+    await p.click(`[data-ver-estilo="${iModerno}"]`);
+    await p.waitForSelector('[data-escolher-estilo]', { state: 'visible' });
     await p.click('[data-escolher-estilo]');
     await p.waitForSelector('#previa-final canvas.previa-imagem');
     assert.match(await p.textContent('.revelado-topo'), /Azul Executivo/);
@@ -745,7 +757,8 @@ try {
     assert.match(cv.pessoal.titulo, /Assistente Administrativa/, 'no feminino (corrigido para Feminino)');
     await q.click('[data-fim="revelar"]');
     await q.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 });
-    assert.equal(await q.textContent('#carrossel .slide-topo strong'), 'Petróleo e Cobre', 'administração → Petróleo e Cobre');
+    assert.equal(await q.textContent('.estilos-grelha .estilo-nome'), 'Petróleo e Cobre', 'administração → Petróleo e Cobre');
+    await q.click('[data-ver-estilo="0"]');
     await q.click('[data-escolher-estilo]');
     await q.waitForSelector('.desbloquear');
   });
@@ -885,27 +898,33 @@ try {
     await c.close();
   });
 } finally {
-  await passo('computador: escolher o estilo com as setas e os pontos (sem deslizar com o dedo)', async () => {
+  await passo('computador: os estilos todos numa grelha (4 por linha, sem setas) e, ao clicar, em grande', async () => {
     const c = await navegador.newContext({ viewport: { width: 1366, height: 800 } });
     await c.addInitScript(() => {
       if (sessionStorage.getItem('f')) return;
       sessionStorage.setItem('f', '1');
-      localStorage.setItem('ruqzora-cv:v1', JSON.stringify({ sessao: 'setasSetasSetasSetas1234', origem: 'criar', assist: { R: { nome: 'Ana Teste', genero: 'Feminino', area: 'vendas', objetivo: 'Vendedora', telefone: '84 000 0001', temExp: 'Não', nivel: '12.ª classe' }, pos: 999, ativo: true, fase: 'escolher' } }));
+      localStorage.setItem('ruqzora-cv:v1', JSON.stringify({ sessao: 'setasSetasSetasSetas1234', origem: 'criar', assist: { R: { nome: 'Ana Teste', genero: 'Feminino', area: 'vendas', objetivo: 'Vendedora', foco: 'ats', telefone: '84 000 0001', temExp: 'Não', nivel: '12.ª classe' }, pos: 999, ativo: true, fase: 'escolher' } }));
     });
     const pg = await c.newPage();
     await pg.goto(BASE + '/#criar');
-    await pg.waitForSelector('#carrossel .slide');
-    assert.ok(await pg.isVisible('[data-seta-estilo="1"]'), 'seta "seguinte" visível no computador');
-    assert.match(await pg.textContent('.escolher .nota'), /Usa as setas/);
-    const ativo = () => pg.$$eval('.pontos button', (e) => e.findIndex((x) => x.classList.contains('ativo')));
-    await pg.click('[data-seta-estilo="1"]');
-    await pg.waitForFunction(() => document.querySelectorAll('.pontos button')[1]?.classList.contains('ativo'));
-    await pg.click('[data-ponto-estilo="4"]');
+    await pg.waitForSelector('.estilos-grelha .estilo-cartao');
+    assert.equal(await pg.$('[data-seta-estilo]'), null, 'sem setas');
+    const nomes = await pg.$$eval('.estilo-nome', (e) => e.map((x) => x.textContent));
+    assert.deepEqual(nomes.slice(0, 3), ['ATS Moderno', 'ATS Clássico', 'ATS Organizado'], 'sistemas automáticos: os 3 ATS primeiro');
+    assert.match(await pg.textContent('.estilos-frase'), /3 primeiros são os mais seguros/);
+    assert.match(await pg.textContent('.estilos-grelha .selo-rec'), /Recomendado/);
+    const tops = await pg.$$eval('.estilo-cartao', (e) => e.slice(0, 5).map((x) => Math.round(x.getBoundingClientRect().top)));
+    assert.ok(tops[0] === tops[3] && tops[4] > tops[3], '4 por linha no computador');
+    await pg.click('[data-ver-estilo="4"]');
     await pg.waitForFunction(() => document.querySelectorAll('.pontos button')[4]?.classList.contains('ativo'));
-    await pg.waitForFunction(() => document.querySelector('[data-seta-estilo="1"]').disabled, null, { timeout: 5000 });
-    await pg.click('[data-seta-estilo="-1"]');
-    await pg.waitForFunction(() => document.querySelectorAll('.pontos button')[3]?.classList.contains('ativo'));
-    assert.equal(await ativo(), 3);
+    await pg.click('[data-ponto-estilo="6"]');
+    await pg.waitForFunction(() => document.querySelectorAll('.pontos button')[6]?.classList.contains('ativo'));
+    await pg.click('[data-ver-todos]');
+    await pg.waitForSelector('.estilos-grelha', { state: 'visible' });
+    await pg.click('[data-ver-estilo="1"]');
+    await pg.click('[data-escolher-estilo]');
+    await pg.waitForSelector('.desbloquear');
+    assert.match(await pg.textContent('.revelado-topo'), /ATS Clássico/);
     await c.close();
   });
 

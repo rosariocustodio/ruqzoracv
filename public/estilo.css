@@ -1583,3 +1583,20 @@ li.falha .a-estado .ic:last-of-type { display: block; color: #dc2626; animation:
 @media (min-width: 720px) { .barra-cta, .barra-melhorar { right: 92px !important; } .whats-fixo { right: 22px; bottom: 22px; } }
 /* espaço no fim da página para o botão do WhatsApp não tapar o último conteúdo */
 body:has(.whats-fixo:not([hidden])) { padding-bottom: 80px; }
+
+/* ===== Escolher o estilo: grelha com todos + vista em grande (pedido do dono, dez. 2026) ===== */
+.estilos-frase { margin: 6px 0 0; color: var(--tinta); font-size: 15px; line-height: 1.5; background: #f1f5ff; border: 1px solid #dbe5ff; border-radius: 12px; padding: 10px 12px; }
+.estilos-grelha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 6px; }
+@media (min-width: 720px) { .estilos-grelha { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; } }
+.estilo-cartao { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 8px 8px 10px; background: #fff; border: 2px solid var(--linha); border-radius: 14px;
+  cursor: pointer; text-align: left; font: inherit; color: inherit; transition: border-color .15s, transform .15s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
+.estilo-cartao:hover, .estilo-cartao:focus-visible { border-color: var(--primaria); box-shadow: 0 8px 22px -10px rgba(37, 99, 235, .45); transform: translateY(-2px); outline: none; }
+.estilo-cartao.rec { border-color: var(--acento); }
+.estilo-papel { display: block; background: #eef1f5; border-radius: 8px; padding: 5px; }
+.estilo-papel .previa { display: block; }
+.estilo-nome { font-size: 13.5px; line-height: 1.25; color: var(--tinta); padding: 0 2px; }
+.estilo-cartao .selo-rec, .estilo-cartao .selo-ats { position: absolute; top: -9px; left: 8px; z-index: 2; font-size: 10.5px; padding: 2px 8px; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+.selo-ats { background: #f1f5f9; color: #334155; font-weight: 700; border-radius: 999px; border: 1px solid #e2e8f0; }
+.estilo-cartao .estilo-papel { margin-top: 6px; }
+.estilo-ampliado [data-ver-todos] { margin: 10px 0 4px; }
+.escolher.em-grande .estilos-frase { display: none; }

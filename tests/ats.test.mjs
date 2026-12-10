@@ -47,12 +47,11 @@ for (const id of ATS) {
   });
 }
 
-test('carrossel: 5 estilos, o 5.º é sempre o ATS Moderno', () => {
+test('estilos para escolher: os ATS só aparecem a quem não pediu "impressionar"', () => {
   for (const area of ['vendas', 'administracao', 'tecnico', 'informatica', 'educacao_saude', undefined]) {
-    const ids = modelosParaEscolher({ area });
-    assert.equal(ids.length, 5);
-    assert.equal(ids[4], 'atsmoderno', String(area));
-    assert.equal(ids.filter((x) => x.startsWith('ats')).length, 1, 'só um ATS entre os 5');
+    assert.equal(modelosParaEscolher({ area, foco: 'recrutadores' }).filter((x) => x.startsWith('ats')).length, 0, String(area));
+    assert.equal(modelosParaEscolher({ area, foco: 'ats' })[0], 'atsmoderno', String(area));
+    assert.equal(modelosParaEscolher({ area }).filter((x) => x.startsWith('ats')).length, 2, String(area));
   }
 });
 

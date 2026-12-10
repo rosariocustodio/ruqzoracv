@@ -132,29 +132,38 @@ test('assistente: datas do trabalho num ecrã; nacionalidade e Português já es
   assert.equal(compilarCV({ ...respostasNovas() }).pessoal.nacionalidade, '');
 });
 
-test('assistente: 5 estilos para escolher, o recomendado primeiro e os fixos (Azul Executivo e ATS Moderno) sempre lá', async () => {
-  const { modelosParaEscolher, MAX_ESTILOS } = await import('../public/assistente.js');
-  const { MODELOS_FIXOS } = await import('../public/cv.js');
-  assert.equal(MAX_ESTILOS, 5);
+test('assistente: 8 estilos para escolher, conforme o que é mais importante (impressionar / sistemas automáticos / os dois)', async () => {
+  const { modelosParaEscolher, fraseEstilos, MAX_ESTILOS } = await import('../public/assistente.js');
+  const { MODELOS, MODELOS_FIXOS } = await import('../public/cv.js');
+  const ats = new Set(MODELOS.filter((m) => m.ats).map((m) => m.id));
+  assert.equal(MAX_ESTILOS, 8);
   assert.deepEqual(MODELOS_FIXOS, ['azul', 'atsmoderno']);
-  const fin = modelosParaEscolher({ area: 'financas' });
-  assert.equal(fin[0], 'azul', 'Azul Executivo recomendado para finanças');
-  assert.ok(fin.length <= 5);
-  assert.equal(new Set(fin).size, fin.length, 'sem repetidos');
+  assert.equal(modelosParaEscolher({ area: 'financas' })[0], 'azul', 'Azul Executivo recomendado para finanças');
   assert.equal(modelosParaEscolher({ area: 'tecnico' })[0], 'telha', 'Telha e Linho para técnicos');
   assert.equal(modelosParaEscolher({ area: 'educacao_saude' })[0], 'ardosia', 'Ardósia com Oval para saúde');
   assert.equal(modelosParaEscolher({ area: 'vendas' })[0], 'terracota', 'Terracota para comércio');
   assert.equal(modelosParaEscolher({ area: 'administracao' })[0], 'petroleo', 'Petróleo e Cobre para administração');
+  // o exemplo combinado com o dono (Vendas, impressionar)
+  assert.deepEqual(modelosParaEscolher({ area: 'vendas', foco: 'recrutadores' }), ['terracota', 'azul', 'verdeagua', 'moderno', 'petroleo', 'carvao', 'telha', 'ardosia']);
   const vistos = new Set();
   for (const area of ['vendas', 'hotelaria', 'educacao_saude', 'financas', 'tecnico', 'informatica', 'administracao', 'logistica', undefined]) {
-    const ids = modelosParaEscolher({ area });
-    assert.equal(ids.length, 5, String(area));
-    assert.equal(new Set(ids).size, 5, `${area}: sem repetidos`);
-    assert.ok(ids.includes('azul'), `${area}: Azul Executivo é fixo`);
-    assert.equal(ids[4], 'atsmoderno', `${area}: ATS Moderno é fixo e fica em último`);
-    ids.forEach((x) => vistos.add(x));
+    for (const foco of ['recrutadores', 'ats', 'ambos', undefined]) {
+      const ids = modelosParaEscolher({ area, foco });
+      const n = `${area}/${foco}`;
+      assert.equal(ids.length, 8, n);
+      assert.equal(new Set(ids).size, 8, `${n}: sem repetidos`);
+      assert.ok(ids.includes('azul'), `${n}: o Azul Executivo está sempre lá`);
+      const nAts = ids.filter((x) => ats.has(x)).length;
+      if (foco === 'recrutadores') assert.equal(nAts, 0, `${n}: impressionar = só estilos com design`);
+      if (foco === 'ats') assert.deepEqual(ids.slice(0, 3), ['atsmoderno', 'atsclassico', 'atsorganizado'], `${n}: os 3 ATS primeiro`);
+      if (foco === 'ats') assert.equal(nAts, 3);
+      if (foco === 'ambos' || foco === undefined) assert.deepEqual(ids.slice(6), ['atsmoderno', 'atsclassico'], `${n}: 6 com design + 2 ATS`);
+      ids.forEach((x) => vistos.add(x));
+    }
   }
-  assert.ok(vistos.size > 5, 'os outros lugares mudam com a área');
+  assert.ok(vistos.size > 8, 'os estilos mudam com a área');
+  assert.match(fraseEstilos({ foco: 'ats' }), /3 primeiros são os mais seguros/);
+  assert.match(fraseEstilos({ foco: 'recrutadores' }), /impressionar/);
 });
 
 test('assistente: começa pelo trabalho que procura; o nome e os contactos só depois das competências', () => {
@@ -180,9 +189,9 @@ test('assistente: "Já tens um CV?" e "O que é mais importante?" no início; qu
   assert.equal(modeloRecomendado({ area: 'vendas', foco: 'ats' }), 'atsmoderno');
   assert.equal(new Set(ats).size, MAX_ESTILOS);
   assert.ok(ats.includes('azul'), 'o Azul Executivo continua lá');
-  // as outras respostas não mudam nada
+  // nas outras respostas o recomendado é o da área
   for (const foco of ['recrutadores', 'ambos', undefined]) {
-    assert.deepEqual(modelosParaEscolher({ area: 'vendas', foco }), modelosParaEscolher({ area: 'vendas' }));
+    assert.equal(modelosParaEscolher({ area: 'vendas', foco })[0], 'terracota');
     assert.equal(modeloRecomendado({ area: 'vendas', foco }), 'terracota');
   }
 });
