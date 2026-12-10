@@ -92,8 +92,8 @@ test('webhook: produto com ID diferente é reconhecido pelo valor (149/199 MT), 
   assert.equal(planoPorValor(199, 'MZN'), 'carta');
   assert.equal(planoPorValor(249, 'MZN'), null, 'o preço antigo já não conta');
   // Angola: os mesmos produtos com o preço em kwanzas
-  assert.equal(planoPorValor(2800, 'AOA'), 'cv2');
-  assert.equal(planoPorValor(3500, 'AOA'), 'carta');
+  assert.equal(planoPorValor(2100, 'AOA'), 'cv2');
+  assert.equal(planoPorValor(2800, 'AOA'), 'carta');
   assert.equal(planoPorValor(199, 'AOA'), null);
   assert.equal(planoPorValor(2800, 'USD'), null);
   const antes = process.env.PRODUCT_CV2; delete process.env.PRODUCT_CV2;
@@ -388,7 +388,7 @@ test('config: em Angola os preços vêm em kwanzas e sem e-Mola; em Moçambique 
   const ao = await lerResposta(await config(new Request('http://local/api/config', { headers: { 'x-vercel-ip-country': 'AO' } })));
   assert.equal(ao.moeda, 'Kz');
   assert.equal(ao.emola, null);
-  assert.deepEqual(ao.planos.map((p) => p.preco), [2800, 3500]);
+  assert.deepEqual(ao.planos.map((p) => p.preco), [2100, 2800]);
   assert.match(ao.planos[0].checkout, /checkout\.escalepay\.com/, 'os mesmos links de pagamento');
   const mz = await lerResposta(await config(new Request('http://local/api/config', { headers: { 'x-vercel-ip-country': 'MZ' } })));
   assert.equal(mz.moeda, 'MT');

@@ -7,8 +7,8 @@
 // pagamentos antigos desse produto continuem a funcionar.
 export const PLANOS = {
   cv1: { id: 'cv1', nome: 'CV 1 página', preco: 149, paginas: 1, carta: false, nivel: 1, variavel: 'PRODUCT_CV1', venda: false },
-  cv2: { id: 'cv2', nome: 'CV Profissional', preco: 149, paginas: 2, carta: false, nivel: 2, variavel: 'PRODUCT_CV2', padrao: '3676943', venda: true, precoAO: 2800 },
-  carta: { id: 'carta', nome: 'CV + Carta de candidatura', preco: 199, paginas: 2, carta: true, nivel: 3, variavel: 'PRODUCT_CARTA', padrao: '4274951', venda: true, precoAO: 3500 },
+  cv2: { id: 'cv2', nome: 'CV Profissional', preco: 149, paginas: 2, carta: false, nivel: 2, variavel: 'PRODUCT_CV2', padrao: '3676943', venda: true, precoAO: 2100 },
+  carta: { id: 'carta', nome: 'CV + Carta de candidatura', preco: 199, paginas: 2, carta: true, nivel: 3, variavel: 'PRODUCT_CARTA', padrao: '4274951', venda: true, precoAO: 2800 },
 };
 
 // MODO DE TESTE (pedido do dono, antes do lançamento): ninguém paga — o botão "Desbloquear grátis"

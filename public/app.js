@@ -24,7 +24,7 @@ const vantagens = (id) => ({
 }[id] || []);
 
 let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '', ia: false, moeda: 'MT' };
-/** Preço com a moeda do visitante: "149 MT" em Moçambique, "2 800 Kz" em Angola. */
+/** Preço com a moeda do visitante: "149 MT" em Moçambique, "2 100 Kz" em Angola. */
 const moeda = () => CONFIG.moeda || 'MT';
 const valorPreco = (n) => (Number(n) >= 1000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : String(n ?? ''));
 const precoTxt = (n) => `${valorPreco(n)} ${moeda()}`;

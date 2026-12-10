@@ -491,8 +491,8 @@ try {
     await pg.goto(BASE + '/#pagar');
     await pg.reload();
     await pg.waitForSelector('#btn-levar >> text=CV Profissional');
+    assert.match(await pg.textContent('#planos-escolha'), /2 100\s*Kz/);
     assert.match(await pg.textContent('#planos-escolha'), /2 800\s*Kz/);
-    assert.match(await pg.textContent('#planos-escolha'), /3 500\s*Kz/);
     assert.match(await pg.textContent('#planos-escolha'), /só mais 700 Kz/);
     assert.doesNotMatch(await pg.textContent('#ecra-pagar'), /\bMT\b/, 'nada em meticais');
     await pg.click('#btn-levar');
