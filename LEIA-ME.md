@@ -59,8 +59,8 @@ Precisas de: conta no GitHub, conta na Vercel, conta na EscalePay, conta Google 
 
 | Produto | Preço | Variável na Vercel |
 |---|---|---|
-| CV Profissional | 199 MT | `PRODUCT_CV2` |
-| CV + Carta de candidatura | 249 MT | `PRODUCT_CARTA` |
+| CV Profissional | 149 MT | `PRODUCT_CV2` |
+| CV + Carta de candidatura | 199 MT | `PRODUCT_CARTA` |
 
 (O antigo "CV 1 página" de 149 MT já não está à venda. Se já o tinhas criado, podes desativá-lo na EscalePay e deixar `PRODUCT_CV1` vazio. Se alguém já o tiver pago, o site continua a aceitar esse pagamento.)
 

@@ -14,8 +14,8 @@ import { mesmoNomeCorrigido } from './nome.js';
 // ======================================================================
 const CHAVE = 'ruqzora-cv:v1';
 const PLANOS_PADRAO = [
-  { id: 'cv2', nome: 'CV Profissional', preco: 199, paginas: 2, carta: false, checkout: '' },
-  { id: 'carta', nome: 'CV + Carta de candidatura', preco: 249, paginas: 2, carta: true, checkout: '' },
+  { id: 'cv2', nome: 'CV Profissional', preco: 149, paginas: 2, carta: false, checkout: '' },
+  { id: 'carta', nome: 'CV + Carta de candidatura', preco: 199, paginas: 2, carta: true, checkout: '' },
 ];
 const vantagens = (id) => ({
   cv1: ['CV de 1 página em PDF (A4)'],
@@ -24,7 +24,7 @@ const vantagens = (id) => ({
 }[id] || []);
 
 let CONFIG = { planos: PLANOS_PADRAO, whatsapp: '', pais: '', ia: false, moeda: 'MT' };
-/** Preço com a moeda do visitante: "199 MT" em Moçambique, "2 800 Kz" em Angola. */
+/** Preço com a moeda do visitante: "149 MT" em Moçambique, "2 800 Kz" em Angola. */
 const moeda = () => CONFIG.moeda || 'MT';
 const valorPreco = (n) => (Number(n) >= 1000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') : String(n ?? ''));
 const precoTxt = (n) => `${valorPreco(n)} ${moeda()}`;

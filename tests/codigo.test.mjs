@@ -25,7 +25,7 @@ test('códigos: só o dono gera (senha), o cliente usa uma vez e recebe acesso a
   assert.equal((await pedir({ acao: 'gerar', senha: 'errada', plano: 'carta' })).status, 401);
   const g = await pedir({ acao: 'gerar', senha: SENHA, plano: 'carta' });
   assert.equal(g.ok, true);
-  assert.equal(g.preco, 249);
+  assert.equal(g.preco, 199);
   const u = await pedir({ acao: 'usar', codigo: g.codigo.toLowerCase(), sessao: 'sessaoClienteA123456789' });
   assert.equal(u.pago, true);
   assert.equal(u.plano, 'carta');

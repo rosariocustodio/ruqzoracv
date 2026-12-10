@@ -178,9 +178,8 @@ try {
     assert.match(await p.textContent('.revelado-topo'), /Azul Executivo/, 'o estilo escolhido');
     assert.match(await p.textContent('.desbloquear'), /Desbloquear o CV da Ana/);
     assert.match(await p.textContent('.desbloquear'), /CV Profissional/);
-    assert.match(await p.textContent('.desbloquear'), /199 MT/, 'um só preço para o CV');
-    assert.match(await p.textContent('.desbloquear'), /CV \+ Carta: 249 MT/, 'oferta da carta');
-    assert.doesNotMatch(await p.textContent('.desbloquear'), /149/, 'o plano de 149 MT já não está à venda');
+    assert.match(await p.textContent('.desbloquear'), /149 MT/, 'um só preço para o CV');
+    assert.match(await p.textContent('.desbloquear'), /CV \+ Carta: 199 MT/, 'oferta da carta');
     assert.match(await p.textContent('.desbloquear'), /guardado neste telemóvel/);
     assert.equal(await p.$('#previa-final .cv'), null, 'sem CV em texto antes de pagar');
     assert.equal(await p.$eval('#previa-final', (e) => getComputedStyle(e).userSelect), 'none');
@@ -246,8 +245,8 @@ try {
 
   await passo('pagar: link de checkout com utm_content e confirmação automática pelo webhook', async () => {
     await p.waitForSelector('#planos-escolha .plano-op');
-    // 2 opções (CV 199, CV + Carta 249 recomendada), "Feito à mão" pelo WhatsApp, avaliações reais e garantias
-    assert.deepEqual(await p.$$eval('#planos-escolha .plano-op .valor', (e) => e.map((x) => parseInt(x.textContent, 10))), [199, 249]);
+    // 2 opções (CV 149, CV + Carta 199 recomendada), "Feito à mão" pelo WhatsApp, avaliações reais e garantias
+    assert.deepEqual(await p.$$eval('#planos-escolha .plano-op .valor', (e) => e.map((x) => parseInt(x.textContent, 10))), [149, 199]);
     assert.match(await p.textContent('#planos-escolha .com-selo'), /Recomendado[\s\S]*só mais 50 MT/);
     assert.match(await p.getAttribute('#plano-mao', 'href'), /^https:\/\/wa\.me\//);
     assert.equal((await p.$$('#avaliacoes-pagar .avaliacao')).length, 2);
@@ -926,7 +925,7 @@ try {
     await pg.click('#btn-levar');
     await pg.click('[data-metodo=emola]');
     await pg.waitForSelector('#emola:not([hidden])');
-    assert.match(await pg.textContent('#emola'), /199 MT/);
+    assert.match(await pg.textContent('#emola'), /149 MT/);
     assert.match(await pg.textContent('#emola'), /87 176 8651/);
     assert.match(await pg.getAttribute('#emola-wa', 'href'), /wa\.me\/258840000000/);
     assert.match(await pg.textContent('#plano-mao'), /dúvida/, 'o "feito à mão" já não aparece no ecrã de pagamento');

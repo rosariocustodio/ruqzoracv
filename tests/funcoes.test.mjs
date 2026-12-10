@@ -78,17 +78,19 @@ test('webhook: outros eventos e produtos desconhecidos são ignorados com 200', 
   const r = await webhook(pedidoWebhook(evento({ event: 'payment_refused' })));
   assert.equal(r.status, 200);
   assert.match((await lerResposta(r)).ignorado, /evento/);
-  const r2 = await lerResposta(await webhook(pedidoWebhook(evento({ product: { id: '999' } }))));
+  const r2 = await lerResposta(await webhook(pedidoWebhook(evento({ product: { id: '999' }, payment: { amount: 123, currency: 'MZN', method: 'mpesa' } }))));
   assert.equal(r2.ignorado, 'produto desconhecido');
 });
 
-test('webhook: produto com ID diferente é reconhecido pelo valor (199/249 MT), nunca noutra moeda', async () => {
-  const r = await lerResposta(await webhook(pedidoWebhook(evento({ order_id: 'PORVALOR', product: { id: '777' }, payment: { amount: 249, currency: 'MZN', method: 'mpesa' } }))));
+test('webhook: produto com ID diferente é reconhecido pelo valor (149/199 MT), nunca noutra moeda', async () => {
+  const r = await lerResposta(await webhook(pedidoWebhook(evento({ order_id: 'PORVALOR', product: { id: '777' }, payment: { amount: 199, currency: 'MZN', method: 'mpesa' } }))));
   assert.equal(r.duplicado, false);
   const r2 = await lerResposta(await webhook(pedidoWebhook(evento({ order_id: 'PORVALOR2', product: { id: '777' }, payment: { amount: 249, currency: 'AOA', method: 'x' } }))));
   assert.equal(r2.ignorado, 'produto desconhecido');
   const { linkCheckout, planoPorValor } = await import('../servidor/planos.mjs');
-  assert.equal(planoPorValor(199, 'MZN'), 'cv2');
+  assert.equal(planoPorValor(149, 'MZN'), 'cv2');
+  assert.equal(planoPorValor(199, 'MZN'), 'carta');
+  assert.equal(planoPorValor(249, 'MZN'), null, 'o preço antigo já não conta');
   // Angola: os mesmos produtos com o preço em kwanzas
   assert.equal(planoPorValor(2800, 'AOA'), 'cv2');
   assert.equal(planoPorValor(3500, 'AOA'), 'carta');
@@ -226,7 +228,7 @@ test('diagnóstico: 2 por IP por dia, e o texto é cortado aos 12 000 caracteres
 // ---------- config ----------
 test('config: devolve preços e links sem segredos', async () => {
   const r = await lerResposta(await config(new Request('http://local/api/config')));
-  assert.deepEqual(r.planos.map((p) => p.preco), [199, 249], 'à venda: CV Profissional e CV + Carta');
+  assert.deepEqual(r.planos.map((p) => p.preco), [149, 199], 'à venda: CV Profissional e CV + Carta');
   assert.deepEqual(r.planos.map((p) => p.id), ['cv2', 'carta']);
   assert.equal(r.planos[0].checkout, 'https://checkout.escalepay.com/1002');
   const texto = JSON.stringify(r);
@@ -390,7 +392,7 @@ test('config: em Angola os preços vêm em kwanzas e sem e-Mola; em Moçambique 
   assert.match(ao.planos[0].checkout, /checkout\.escalepay\.com/, 'os mesmos links de pagamento');
   const mz = await lerResposta(await config(new Request('http://local/api/config', { headers: { 'x-vercel-ip-country': 'MZ' } })));
   assert.equal(mz.moeda, 'MT');
-  assert.deepEqual(mz.planos.map((p) => p.preco), [199, 249]);
+  assert.deepEqual(mz.planos.map((p) => p.preco), [149, 199]);
   assert.ok(mz.emola);
   assert.deepEqual(ao.planos.map((p) => p.checkout), mz.planos.map((p) => p.checkout));
 });
