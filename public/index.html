@@ -53,6 +53,12 @@
               <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Fazes tudo no telemóvel, sem computador</li>
               <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>PDF pronto a enviar por e-mail ou WhatsApp</li>
             </ul>
+            <div class="antes-depois-curto" id="antes-depois">
+              <p class="ad-titulo">A mesma experiência, escrita de forma profissional</p>
+              <div class="ad-linha antes"><span class="rotulo">Antes</span><p>“trabalhei na loja, fazia atendimento e tratava do caixa”</p></div>
+              <div class="ad-linha depois"><span class="rotulo">No teu CV</span><ul><li>Atendi clientes e esclareci dúvidas sobre produtos</li><li>Registei vendas e fiz o fecho do caixa</li></ul></div>
+              <p class="ad-nota">Tocas no que fazias e o CV mostra-o assim. Não inventamos nada.</p>
+            </div>
           </div>
           <figure class="exemplo">
             <div class="brilho" aria-hidden="true"></div>
@@ -73,7 +79,7 @@
               <div class="pontos" aria-hidden="true"><i class="ativo"></i><i></i></div>
               <button class="ex-seta" data-ex-seta="1" aria-label="Seguinte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
-            <figcaption><span class="so-toque">Desliza para ver a carta →<br></span>Modelo Azul Executivo e carta de candidatura (pessoa fictícia)</figcaption>
+            <figcaption><span class="so-toque">Desliza para ver a carta →<br></span><span class="ex-toque">Toca para ver em grande · </span>Modelo Azul Executivo e carta de candidatura (pessoa fictícia)</figcaption>
           </figure>
         </div>
       </div>
@@ -131,16 +137,6 @@
             <li><span class="passo-num">02</span><div><strong>Vês o teu CV e escolhes o estilo</strong><p>O teu CV aparece já pronto, com os teus dados, em vários estilos profissionais. Escolhes o que mais gostas. Até aqui, não pagas nada.</p></div></li>
             <li><span class="passo-num">03</span><div><strong>Desbloqueias e descarregas</strong><p>Só no fim, se gostares do resultado, desbloqueias o teu CV. <span data-so-ia hidden>A IA melhora a escrita, </span>Revês, ajustas o que quiseres e descarregas o PDF.</p></div></li>
           </ol>
-        </section>
-
-        <section class="seccao" data-so-ia hidden>
-          <p class="sobretitulo">A escrita faz a diferença</p>
-          <h2>A mesma experiência, escrita para impressionar</h2>
-          <div class="antes-depois">
-            <div class="frase antes"><span class="rotulo">Antes</span><p>“trabalhei na loja, fazia atendimento dos clientes e tratava das vendas e do caixa”</p></div>
-            <div class="frase depois"><span class="rotulo">Depois</span><p>“Atendi clientes em loja, desde o aconselhamento até à finalização da venda, e fui responsável pelo caixa.”</p></div>
-          </div>
-          <p class="nota">A IA reescreve o que tu dizes, de forma profissional. Não inventa empresas, cargos, datas, números nem diplomas.</p>
         </section>
 
         <section class="seccao" id="sem-risco">
@@ -261,23 +257,18 @@
             <div>
               <p class="sobretitulo">Falta só um passo</p>
               <h2 id="pagar-titulo">O teu CV está pronto</h2>
-              <p class="checkout-sub">Escolhe o que queres levar. Pagas uma vez, sem mensalidades.</p>
             </div>
           </div>
-          <div class="planos-escolha" id="planos-escolha"></div>
-          <a class="plano-mao" id="plano-mao" hidden target="_blank" rel="noopener">
-            <span><strong>Tens alguma dúvida sobre o teu CV?</strong><small>Fala connosco no WhatsApp. A mensagem já leva o resumo do teu CV.</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
+          <!-- o plano já foi escolhido no ecrã do CV ("Desbloquear" ou "Também quero a carta"): aqui só o resumo -->
+          <div id="planos-escolha"></div>
           <div id="aviso-paginas"></div>
-          <button type="button" class="btn btn-grande btn-levar" id="btn-levar">Levar</button>
         </div>
-        <div class="cartao pagamento" id="cartao-pagamento" hidden>
-          <div class="pagamento-cabeca"><h2>Pagar com segurança</h2></div>
+        <div class="cartao pagamento" id="cartao-pagamento">
           <div class="escolha-metodo" id="escolha-metodo" hidden>
-            <p class="escolha-titulo">Como queres pagar?</p>
+            <h2 class="escolha-titulo">Como queres pagar?</h2>
             <div class="escolha-botoes" role="radiogroup" aria-label="Forma de pagamento">
-              <a class="metodo-op mpesa" data-metodo="mpesa" role="radio" aria-checked="false" target="_blank" rel="noopener"><span class="metodo mpesa">M-Pesa</span><small>Pagamento automático</small></a>
-              <button type="button" class="metodo-op emola" data-metodo="emola" role="radio" aria-checked="false"><span class="metodo emola">e-Mola</span><small>Transferência + código</small></button>
+              <a class="metodo-op mpesa" data-metodo="mpesa" role="radio" aria-checked="false" target="_blank" rel="noopener"><img src="/img/logo-mpesa.webp" alt="M-Pesa" width="95" height="80"><small>Pagamento automático</small></a>
+              <button type="button" class="metodo-op emola" data-metodo="emola" role="radio" aria-checked="false"><img src="/img/logo-emola.webp" alt="e-Mola" width="75" height="80"><small>Transferência + código</small></button>
             </div>
           </div>
           <div id="via-mpesa">
@@ -286,15 +277,15 @@
           <input type="tel" id="telefone-pagamento" inputmode="tel" autocomplete="tel" placeholder="84 123 4567">
           <p class="dica">Escreve <strong>exatamente o mesmo número</strong> que vais usar no pagamento. É assim que reconhecemos que pagaste.</p>
           <div class="navegacao" style="flex-direction:column">
+            <button class="btn btn-grande btn-bloco" id="btn-ja-paguei">Já paguei, verificar</button>
             <a class="btn btn-grande btn-pagar" id="btn-pagar" target="_blank" rel="noopener">Pagar</a>
-            <button class="btn btn-sec" id="btn-ja-paguei">Já paguei, verificar</button>
           </div>
           </div>
           <div class="emola" id="emola" hidden>
             <ol class="emola-passos">
-              <li>Envia <strong id="emola-valor"></strong> por e-Mola para <strong id="emola-numero"></strong> (<span id="emola-nome"></span>).</li>
-              <li>Manda-nos o comprovativo pelo WhatsApp. <a class="btn btn-sec btn-peq" id="emola-wa" target="_blank" rel="noopener">Enviar comprovativo</a></li>
-              <li>Recebes um código de desbloqueio. Escreve-o aqui:</li>
+              <li><span>Envia <strong id="emola-valor"></strong> por e-Mola para <strong id="emola-numero"></strong> (<span id="emola-nome"></span>).</span> <button type="button" class="btn btn-sec btn-peq" id="emola-copiar">Copiar número</button></li>
+              <li><span>Manda-nos o comprovativo pelo WhatsApp.</span> <a class="btn btn-verde-whats btn-peq" id="emola-wa" target="_blank" rel="noopener">Enviar comprovativo</a></li>
+              <li><span>Recebes um código de desbloqueio. Escreve-o aqui:</span></li>
             </ol>
             <div class="codigo-linha">
               <input id="codigo-desbloqueio" placeholder="CV-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de desbloqueio">
@@ -307,6 +298,7 @@
             <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Podes voltar a editar e a descarregar durante 7 dias</span></li>
             <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span>Se não gostares, ajustamos sem custo pelo WhatsApp</span></li>
           </ul>
+          <p class="ajuda-pagar"><a id="ajuda-pagar" data-whatsapp-duvida target="_blank" rel="noopener" hidden>Precisas de ajuda? Fala connosco</a></p>
         </div>
         <div class="avaliacoes avaliacoes-pagar" id="avaliacoes-pagar"></div>
         <p class="lembrete" id="lembrete-whatsapp" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg><span>Ainda não estás pronto? O teu CV fica guardado neste telemóvel. <a target="_blank" rel="noopener">Pede-nos um lembrete no WhatsApp</a></span></p>

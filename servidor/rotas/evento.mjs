@@ -4,7 +4,7 @@
 import { obterLoja } from '../loja.mjs';
 import { json, lerJSON, exigirPOST, respostaErro, ErroHttp } from '../http.mjs';
 
-export const ETAPAS = ['analisou_cv', 'importou_cv', 'inicio_perguntas', 'fim_perguntas', 'ver_cv', 'escolheu_modelo', 'adicionou_foto', 'sem_foto', 'ir_pagamento', 'carta_inicio', 'carta_pronta', 'clicou_pagar', 'pagou', 'pagou_codigo', 'metodo_mpesa', 'metodo_emola', 'carta_estilo_cv', 'carta_estilo_tradicional', 'levar_cv2', 'levar_carta',
+export const ETAPAS = ['analisou_cv', 'importou_cv', 'inicio_perguntas', 'fim_perguntas', 'ver_cv', 'escolheu_modelo', 'adicionou_foto', 'sem_foto', 'ir_pagamento', 'carta_inicio', 'carta_pronta', 'clicou_pagar', 'pagou', 'pagou_codigo', 'metodo_mpesa', 'metodo_emola', 'emola_copiou', 'exemplo_cv_grande', 'exemplo_carta_grande', 'carta_estilo_cv', 'carta_estilo_tradicional', 'levar_cv2', 'levar_carta',
   // início do "Criar": já tem CV? e o que é mais importante (recrutadores / sistemas automáticos)
   'tem_cv_sim', 'tem_cv_nao', 'foco_recrutadores', 'foco_ats', 'foco_ambos',
   // toques no WhatsApp (o dono recebia mensagens sem saber de onde vinham)

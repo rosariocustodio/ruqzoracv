@@ -1582,7 +1582,8 @@ li.falha .a-estado .ic:last-of-type { display: block; color: #dc2626; animation:
 .barra-cta, .barra-melhorar { right: 86px !important; }
 @media (min-width: 720px) { .barra-cta, .barra-melhorar { right: 92px !important; } .whats-fixo { right: 22px; bottom: 22px; } }
 /* espaço no fim da página para o botão do WhatsApp não tapar o último conteúdo */
-body:has(.whats-fixo:not([hidden])) { padding-bottom: 80px; }
+body.com-whats { padding-bottom: 80px; }
+.whats-fixo.fora { display: none !important; }
 
 /* ===== Escolher o estilo: grelha com todos + vista em grande (pedido do dono, dez. 2026) ===== */
 .estilos-frase { margin: 6px 0 0; color: var(--tinta); font-size: 15px; line-height: 1.5; background: #f1f5ff; border: 1px solid #dbe5ff; border-radius: 12px; padding: 10px 12px; }
@@ -1600,3 +1601,69 @@ body:has(.whats-fixo:not([hidden])) { padding-bottom: 80px; }
 .estilo-cartao .estilo-papel { margin-top: 6px; }
 .estilo-ampliado [data-ver-todos] { margin: 10px 0 4px; }
 .escolher.em-grande .estilos-frase { display: none; }
+
+/* ===== Pagamento simples (pedido do dono, dez. 2026): o plano já vem escolhido; logo "Como queres pagar?" ===== */
+.resumo-compra { border: 2px solid var(--primaria); border-radius: 14px; padding: 14px 16px; background: #fff; margin-top: 14px; }
+.resumo-compra-cabeca { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.resumo-compra .plano-nome { font-size: 17px; color: var(--tinta); }
+.resumo-compra .valor { font-size: 24px; font-weight: 800; white-space: nowrap; color: var(--tinta); letter-spacing: -.02em; }
+.resumo-compra .valor small { font-size: 13px; font-weight: 700; color: var(--suave); }
+.resumo-compra .plano-lista { margin: 8px 0 0; }
+#cartao-pagamento .escolha-titulo { font-size: 20px; font-weight: 800; margin: 0 0 12px; }
+.metodo-op { gap: 8px; padding: 12px 8px 10px; border-width: 2px; border-color: #cbd5e1; color: var(--tinta); box-shadow: 0 2px 8px -4px rgba(15, 23, 42, .25); transition: transform .12s, box-shadow .12s, border-color .12s; }
+.metodo-op img { display: block; height: 72px; width: auto; border-radius: 12px; }
+.metodo-op small { font-size: 13px; font-weight: 600; color: var(--tinta); }
+.metodo-op:hover { transform: translateY(-1px); box-shadow: 0 8px 18px -8px rgba(15, 23, 42, .35); }
+.metodo-op.mpesa[aria-checked="true"] { border-color: #e60000; box-shadow: 0 0 0 4px rgba(230, 0, 0, .14); }
+.metodo-op.emola[aria-checked="true"] { border-color: #f37021; box-shadow: 0 0 0 4px rgba(243, 112, 33, .16); }
+.emola-passos { padding-left: 22px; font-size: 15px; }
+.emola-passos li { margin-bottom: 12px; }
+.emola-passos li > span { display: block; }
+.btn-verde-whats { background: #25d366 !important; border-color: #25d366 !important; color: #fff !important; box-shadow: 0 6px 16px -8px rgba(37, 211, 102, .6); }
+#emola .codigo-linha input { border-width: 2px; border-color: #94a3b8; }
+.ajuda-pagar { text-align: center; margin: 14px 0 0; font-size: 14px; }
+.ajuda-pagar a { color: var(--suave); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===== Ecrã do CV pronto: botões bem visíveis ===== */
+.revelado .btn-quero-carta { border: 2px solid var(--primaria) !important; color: var(--primaria-2) !important; font-weight: 700; }
+.botao-mini { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--primaria-2); background: #fff; border: 1.5px solid var(--primaria); border-radius: 999px; padding: 6px 12px; cursor: pointer; text-transform: none; letter-spacing: 0; text-decoration: none; }
+.botao-mini:hover { background: #eff6ff; }
+.revelado-topo .sobretitulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.previa-cabeca { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* ===== Pedir detalhes (pedido do dono, Clarity) ===== */
+.aviso-detalhes { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 14px; line-height: 1.45; }
+.aviso-detalhes .ic { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+.aviso-suave { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; color: #92400e; font-size: 13.5px; font-weight: 500; }
+.aviso-suave[hidden] { display: none; }
+.aviso-suave .ic { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+small.aviso-suave { display: block; }
+
+/* ===== Antes e depois, curto, no topo da página (pedido do dono, Clarity) ===== */
+.antes-depois-curto { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--linha-forte); }
+.antes-depois-curto .ad-titulo { margin: 0 0 10px; font-weight: 800; font-size: 15px; color: var(--tinta); }
+.antes-depois-curto .ad-linha { display: grid; grid-template-columns: 78px 1fr; gap: 10px; align-items: start; padding: 8px 0; }
+.antes-depois-curto .ad-linha + .ad-linha { border-top: 1px dashed var(--linha-forte); }
+.antes-depois-curto .rotulo { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; text-align: center; }
+.antes-depois-curto .antes .rotulo { background: #fee2e2; color: #991b1b; }
+.antes-depois-curto .depois .rotulo { background: #dcfce7; color: #166534; }
+.antes-depois-curto p, .antes-depois-curto ul { margin: 0; font-size: 14.5px; color: var(--tinta); line-height: 1.45; }
+.antes-depois-curto .antes p { color: var(--suave); font-style: italic; }
+.antes-depois-curto ul { padding-left: 18px; font-weight: 600; }
+.antes-depois-curto .ad-nota { margin-top: 6px; font-size: 13px; color: var(--suave); }
+
+/* ===== Nada parece clicável sem o ser (pedido do dono, Clarity: dead clicks) ===== */
+.papel.abre-grande { cursor: zoom-in; }
+.papel.abre-grande:focus-visible { outline: 3px solid var(--primaria); outline-offset: 3px; }
+.ex-toque { font-weight: 600; color: var(--primaria-2); }
+/* etiqueta do topo: texto com ponto, não um "botão" */
+.selo-heroi { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
+/* cartões só de leitura: sem caixa nem sombra de botão */
+.dor { background: none; border: 0; border-left: 3px solid #f59e0b; border-radius: 0; box-shadow: none; padding: 4px 0 4px 14px; }
+.passos li { background: none !important; box-shadow: none !important; border: 0 !important; border-top: 1px solid var(--linha) !important; border-radius: 0 !important; padding: 16px 0 !important; }
+.exemplo-rel-lista li { background: none; padding-left: 22px; }
+.exemplo-rel-lista li::before { left: 4px; }
+.exemplo-rel-lista li.falha::before { left: 7px; }
+.exemplo-rel-cartao { cursor: pointer; }
+#zona-ficheiro.chamar { animation: chamar-zona 1.2s ease-out 1; }
+@keyframes chamar-zona { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 6px rgba(37, 99, 235, .25); } }

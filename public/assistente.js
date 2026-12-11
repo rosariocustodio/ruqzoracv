@@ -151,6 +151,9 @@ const PREFERENCIA_POR_AREA = {
 };
 const PREFERENCIA_GERAL = ['carvao', 'petroleo', 'terracota', 'verdeagua', 'telha', 'ardosia', 'moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
 export const MAX_ESTILOS = 8;
+/** Pedido do dono (Clarity): logo no início, pedir detalhes. Sem prometer IA: as tarefas escolhem-se e já
+ *  vêm escritas de forma profissional (a IA só aparece com IA_ATIVA). */
+export const AVISO_DETALHES = 'Quanto mais detalhes deres, melhor fica o teu CV. Em cada trabalho, marca todas as tarefas que fazias: as frases já estão escritas de forma profissional.';
 export function modelosParaEscolher(R) {
   const existe = (id) => MODELOS.some((m) => m.id === id);
   const ehAts = (id) => MODELOS.some((m) => m.id === id && m.ats);
@@ -325,7 +328,7 @@ const P = {
     get: (R, i) => exp(R, i).fim, set: (R, v, i) => { exp(R, i).fim = v; },
   },
   tarefas: {
-    tipo: 'multi', outro: true, max: 5,
+    tipo: 'multi', outro: true, max: 5, phOutro: 'Ex.: atendia clientes, organizava o stock e fazia o fecho da caixa', avisoPoucas: true,
     pergunta: () => 'O que fazias nesse trabalho?', ajuda: 'Escolhe só o que fazias mesmo (até 5). É isto que mostra ao recrutador que sabes fazer o trabalho.',
     opcoes: (R, i) => AREAS[areaDoCargo(exp(R, i).cargo, R)]?.tarefas || [],
     get: (R, i) => exp(R, i).tarefas, set: (R, v, i) => { exp(R, i).tarefas = v; },
@@ -708,7 +711,8 @@ export function criarAssistente(ctx) {
       <div class="op-grelha op-multi ${curtas(ops) ? 'curtas' : ''}">
         ${ops.map((o) => `<button class="op ${sel.includes(o) ? 'ativa' : ''}" role="checkbox" aria-checked="${sel.includes(o)}" data-alternar="${esc(o)}"><span>${esc(o)}</span><i class="op-marca"></i></button>`).join('')}
       </div>
-      ${def.outro ? `<div class="op-texto"><input type="text" id="assist-texto" maxlength="140" placeholder="Acrescentar outra"><button class="btn btn-sec" data-adicionar>Adicionar</button></div>` : ''}
+      ${def.outro ? `<div class="op-texto"><input type="text" id="assist-texto" maxlength="140" placeholder="${esc(def.phOutro || 'Acrescentar outra')}"><button class="btn btn-sec" data-adicionar>Adicionar</button></div>` : ''}
+      ${def.avisoPoucas && sel.join(' ').trim().length < 20 ? `<p class="aviso-suave">${ic('alerta')}<span>Acrescenta um pouco mais para o teu CV ficar mais forte.</span></p>` : ''}
       <p class="contagem">${sel.length ? `${sel.length} selecionado${sel.length === 1 ? '' : 's'}` : 'Nenhum selecionado'}${def.max ? ` · máximo ${def.max}` : ''}</p>
       <button class="btn btn-bloco btn-grande" data-continuar-multi ${sel.length ? '' : 'disabled'}>Continuar${ic('seta')}</button>`;
   }
@@ -962,11 +966,11 @@ export function criarAssistente(ctx) {
     return `
       <div class="assist-fim revelado">
         <div class="revelado-topo">
-          <p class="sobretitulo">Estilo ${esc(ctx.nomeModelo?.() || '')} · <button class="ligacao" data-fim="trocar">Mudar de estilo</button></p>
+          <p class="sobretitulo"><span>Estilo ${esc(ctx.nomeModelo?.() || '')}</span><button class="botao-mini" data-fim="trocar">Mudar de estilo</button></p>
           <h2>${nome && de ? `O CV ${de} ${nome} está pronto` : 'O teu CV está pronto'}</h2>
         </div>
         <div class="previa-caixa">
-          <div class="previa-cabeca"><span>O teu CV</span><button class="ligacao" style="font-size:13px" data-fim="ver">Ver em ecrã inteiro</button></div>
+          <div class="previa-cabeca"><span>O teu CV</span><button class="botao-mini" data-fim="ver">Ver em grande</button></div>
           <div class="previa" id="previa-final"></div>
         </div>
         ${htmlCartaoFoto()}
@@ -1093,7 +1097,8 @@ export function criarAssistente(ctx) {
       <div class="melhorar-info">${problemaDe(passo, R) ? `<span class="resolve">${ic('alerta')}${esc(problemaDe(passo, R))}</span>` : '<span></span>'}${nota ? `<span class="nota-viva">Nota: <b>${nota.nota}</b>/100</span>` : ''}</div>`
       : `<div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>Parte ${iSec + 1} de ${ordem.length}</span></div>
       <div class="assist-barra"><i style="width:${pct}%"></i></div>
-      ${introImport || incentivo ? `<p class="incentivo">${ic('check')}<span>${introImport || incentivo}</span></p>` : ''}`;
+      ${introImport || incentivo ? `<p class="incentivo">${ic('check')}<span>${introImport || incentivo}</span></p>` : ''}
+      ${A().pos === 0 && !introImport ? `<p class="aviso-detalhes">${ic('lapis')}<span>${esc(AVISO_DETALHES)}</span></p>` : ''}`;
     caixa.innerHTML = `
       ${topo}
       ${doCV ? `<div class="do-cv">${ic('ficheiro')}<div><small>Encontrado no teu CV</small><strong>${esc(resumoValor(def, valorAtual))}</strong></div></div>` : ''}

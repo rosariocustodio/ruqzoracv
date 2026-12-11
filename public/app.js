@@ -113,7 +113,6 @@ function tokenExpirado() {
 /** Pedido do dono: o acesso pago dura 7 dias; depois tudo recomeça (o CV continua guardado). */
 function acessoTerminou() {
   Object.assign(E, { token: '', planoPago: '', aguardar: null, nomeFixo: '', usosRestantes: null, sessao: novaSessao(), expirou: true });
-  pagamentoAberto = false;
   guardar();
 }
 
@@ -208,7 +207,13 @@ function atualizarWhatsApp() {
 /** Botão fixo do WhatsApp: sobe quando há uma barra/botão fixo no fundo do ecrã (nunca os tapa). */
 function posicionarWhats() {
   const w = $('.whats-fixo');
-  if (!w || w.hidden) return;
+  if (!w) return;
+  // pedido do dono (Clarity, dez. 2026): o botão verde só na página inicial; nos outros ecrãs distraía
+  // (no pagamento há o link pequeno "Precisas de ajuda? Fala connosco")
+  const soInicio = !$('#ecra-inicio').hidden;
+  w.classList.toggle('fora', !soInicio);
+  document.body.classList.toggle('com-whats', soInicio && !w.hidden);
+  if (w.hidden || !soInicio) return;
   const alto = window.innerHeight;
   let subir = 0;
   $$('.barra-baixo, [data-escolher-estilo]').forEach((el) => {
@@ -541,6 +546,28 @@ function ligarExemplo() {
   c.addEventListener('scroll', () => marcar(Math.round(c.scrollLeft / Math.max(1, c.clientWidth))), { passive: true });
   $$('.ex-aba').forEach((b) => b.addEventListener('click', () => ir(Number(b.dataset.ex))));
   $$('.ex-seta').forEach((b) => b.addEventListener('click', () => ir(Math.max(0, Math.min(1, Math.round(c.scrollLeft / c.clientWidth) + Number(b.dataset.exSeta))))));
+  // pedido do dono (Clarity: muitos toques no exemplo sem resposta): tocar no CV ou na carta abre-os em grande
+  $$('#ex-carrossel .papel').forEach((papel, k) => {
+    papel.classList.add('abre-grande');
+    papel.setAttribute('role', 'button');
+    papel.setAttribute('tabindex', '0');
+    papel.setAttribute('aria-label', k === 0 ? 'Ver o CV de exemplo em grande' : 'Ver a carta de exemplo em grande');
+    const abrir = () => {
+      registarEvento(k === 0 ? 'exemplo_cv_grande' : 'exemplo_carta_grande');
+      verEmGrande(k === 0 ? htmlCV(EXEMPLO, { modelo: 'azul', cor: CORES[0] })
+        : htmlCarta(EXEMPLO, CARTA_EXEMPLO, { modelo: 'azul', aCombinar: true, cor: CORES[0], data: 'Maputo, 6 de novembro de 2026' }),
+      k === 0 ? 'CV de exemplo (pessoa fictícia)' : 'Carta de exemplo (pessoa fictícia)', 1, false);
+    };
+    papel.addEventListener('click', abrir);
+    papel.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); abrir(); } });
+  });
+  // página da nota: tocar no relatório de exemplo leva ao "Escolher ficheiro"
+  const rel = $('#exemplo-relatorio .exemplo-rel-cartao');
+  if (rel) rel.addEventListener('click', () => {
+    const zona = $('#zona-ficheiro');
+    zona.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    zona.classList.remove('chamar'); void zona.offsetWidth; zona.classList.add('chamar');
+  });
 }
 
 function desenharPrecos() {
@@ -583,7 +610,7 @@ const LISTAS = {
       ['local', 'Cidade', 'ex.: Beira'],
       ['inicio', 'Início', 'ex.: 03/2021'],
       ['fim', 'Fim', 'ex.: 2023 ou Atual'],
-      ['tarefas', 'O que fazias (uma tarefa por linha)', 'ex.: Atendia clientes\nOrganizava o stock', 'linhas'],
+      ['tarefas', 'O que fazias (uma tarefa por linha)', 'Ex.: atendia clientes, organizava o stock e fazia o fecho da caixa', 'linhas'],
     ],
   },
   formacao: {
@@ -638,10 +665,19 @@ function campoTexto(caminho, rotulo, valor, { tipo = 'text', ph = '', ajuda = ''
     <input type="${tipo}" data-c="${esc(caminho)}" value="${esc(valor)}" placeholder="${esc(ph)}" maxlength="200"></label>`;
 }
 
-function campoArea(caminho, rotulo, valor, { ph = '', tipoDado = '', linhas = 5, max = 2000 } = {}) {
+function campoArea(caminho, rotulo, valor, { ph = '', tipoDado = '', linhas = 5, max = 2000, avisoCurto = false } = {}) {
+  // aviso suave (não bloqueia): descrição vazia ou com menos de 20 letras
+  const curto = avisoCurto ? `<small class="aviso-suave" data-aviso-curto ${String(valor).trim().length >= 20 ? 'hidden' : ''}>${esc(AVISO_CURTO)}</small>` : '';
   return `<label class="campo">${esc(rotulo)}
-    <textarea data-c="${esc(caminho)}" ${tipoDado ? `data-tipo="${tipoDado}"` : ''} rows="${linhas}" placeholder="${esc(ph)}" maxlength="${max}">${esc(valor)}</textarea></label>`;
+    <textarea data-c="${esc(caminho)}" ${tipoDado ? `data-tipo="${tipoDado}"` : ''} ${avisoCurto ? 'data-com-aviso' : ''} rows="${linhas}" placeholder="${esc(ph)}" maxlength="${max}">${esc(valor)}</textarea>${curto}</label>`;
 }
+export const AVISO_CURTO = 'Acrescenta um pouco mais para o teu CV ficar mais forte.';
+document.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (!t.matches?.('textarea[data-com-aviso]')) return;
+  const a = t.parentElement.querySelector('[data-aviso-curto]');
+  if (a) a.hidden = t.value.trim().length >= 20;
+});
 
 function htmlLista(chave) {
   const def = LISTAS[chave];
@@ -657,7 +693,7 @@ function htmlLista(chave) {
       <div class="grelha-2">
       ${def.campos.map(([k, rotulo, ph, tipo]) => {
         const caminho = `${chave}.${i}.${k}`;
-        if (tipo === 'linhas') return `<div style="grid-column:1/-1">${campoArea(caminho, rotulo, (item[k] || []).join('\n'), { ph, tipoDado: 'linhas', linhas: 4 })}</div>`;
+        if (tipo === 'linhas') return `<div style="grid-column:1/-1">${campoArea(caminho, rotulo, (item[k] || []).join('\n'), { ph, tipoDado: 'linhas', linhas: 4, avisoCurto: k === 'tarefas' })}</div>`;
         if (tipo === 'nivel') return `<label class="campo">${esc(rotulo)}<select data-c="${caminho}">${NIVEIS.map((n) => `<option value="${esc(n)}" ${item[k] === n ? 'selected' : ''}>${n || 'Escolher…'}</option>`).join('')}</select></label>`;
         return campoTexto(caminho, rotulo, item[k], { ph });
       }).join('')}
@@ -850,6 +886,8 @@ const assistente = criarAssistente({
       return;
     }
     if (acao === 'pagar') {
+      // "Desbloquear o CV" = só o CV (a carta tem o seu próprio botão, e o pagamento já não pergunta o plano)
+      if (!pago()) E.plano = 'cv2';
       sugerirPlano();
       registarEvento('ir_pagamento');
       guardar();
@@ -1016,8 +1054,7 @@ async function aoClicarFormulario(ev) {
   } else if (acao === 'outra-pessoa') {
     if (!confirm(`O CV de ${E.nomeFixo} já foi descarregado. Para fazer este CV para outra pessoa é preciso um novo pagamento. Continuar?`)) return;
     Object.assign(E, { token: '', planoPago: '', aguardar: null, nomeFixo: '', usosRestantes: null, sessao: novaSessao(), expirou: false, funil: {} });
-    pagamentoAberto = false;
-    guardar();
+      guardar();
     location.hash = '#pagar';
   } else if (acao === 'pdf') {
     await descarregarCV();
@@ -1534,25 +1571,14 @@ function desenharPagar() {
   if (pago()) {
     $('#planos-escolha').innerHTML = aviso('ok', `Pagamento confirmado — ${esc(planoInfo(E.planoPago).nome)}. <a href="#criar">Ir para o meu CV</a>`);
   } else {
-    const base = CONFIG.planos.find((p) => !p.carta);
-    $('#planos-escolha').innerHTML = (E.expirou ? aviso('info', esc(MSG_TERMINOU)) : '') + CONFIG.planos.map((p) => {
-      const extra = p.carta && base ? p.preco - base.preco : 0;
-      return `
-      <label class="plano-op ${E.plano === p.id ? 'ativa' : ''} ${p.carta ? 'com-selo' : ''}">
-        ${p.carta ? '<span class="selo-plano">Recomendado</span>' : ''}
-        <input type="radio" name="plano" value="${esc(p.id)}" ${E.plano === p.id ? 'checked' : ''}>
-        <strong class="plano-nome">${esc(p.nome)}</strong>
-        <span class="valor">${esc(valorPreco(p.preco))}<small> ${esc(moeda())}</small>${extra > 0 ? `<em>só mais ${esc(precoTxt(extra))}</em>` : ''}</span>
-        <ul class="plano-lista">${vantagens(p.id).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
-      </label>`;
-    }).join('');
+    // pedido do dono (dez. 2026): o plano já foi escolhido no ecrã do CV ("Desbloquear" ou "Também quero
+    // a carta"); aqui não se escolhe outra vez — só o resumo do que vai levar, e logo "Como queres pagar?"
+    $('#planos-escolha').innerHTML = (E.expirou ? aviso('info', esc(MSG_TERMINOU)) : '') + `
+      <div class="resumo-compra">
+        <div class="resumo-compra-cabeca"><strong class="plano-nome">${esc(info.nome)}</strong><span class="valor">${esc(valorPreco(info.preco))}<small> ${esc(moeda())}</small></span></div>
+        <ul class="plano-lista">${vantagens(info.id).map((v) => `<li>${ic('check')}<span>${esc(v)}</span></li>`).join('')}</ul>
+      </div>`;
   }
-  // "Feito à mão" saiu daqui (pedido do dono: concorria com o CV já pronto). Quem tiver dúvidas fala connosco
-  // e a mensagem já leva o resumo do CV, para não ser preciso perguntar tudo outra vez.
-  const mao = $('#plano-mao');
-  const waMao = linkWhatsApp(`Olá! Fiz o meu CV no CVCerto e tenho uma dúvida.\n\n${textoResumoCV(E.cv)}`);
-  mao.hidden = !waMao || pago();
-  if (waMao) mao.href = waMao;
   const lembrete = $('#lembrete-whatsapp');
   const waLembrete = linkWhatsApp('Olá! Fiz o meu CV no CVCerto e quero terminar mais tarde. Podem lembrar-me?');
   lembrete.hidden = !waLembrete || pago();
@@ -1595,12 +1621,7 @@ function desenharPagar() {
   }
   $('#btn-pagar').hidden = pago();
   $('#btn-ja-paguei').hidden = pago() || teste;
-  // Pedido do dono: primeiro escolhe-se o plano e carrega-se em "Levar"; só depois aparece como pagar.
-  if (E.aguardar || pago()) pagamentoAberto = true;
-  const levar = $('#btn-levar');
-  levar.hidden = pago() || pagamentoAberto;
-  levar.innerHTML = `Levar ${esc(info.nome)}`;
-  $('#cartao-pagamento').hidden = pago() || !pagamentoAberto;
+  $('#cartao-pagamento').hidden = pago();
   // Escolha da forma de pagamento (pedido do dono): M-Pesa paga-se na página da EscalePay;
   // e-Mola é uma transferência para o número do dono + código. Só se mostra o que a pessoa escolheu.
   const comEscolha = Boolean(CONFIG.emola) && !teste && !pago();
@@ -1616,14 +1637,18 @@ function desenharPagar() {
   $('#mpesa-info').hidden = true;
   // Angola também: o pagamento reconhece-se pela sessão (e, em reserva, pelo telefone do CV)
   ['#telefone-pagamento', 'label[for="telefone-pagamento"]', '#telefone-pagamento + .dica'].forEach((s) => { const el = $(s); if (el && (comEscolha || angola())) el.hidden = true; });
-  if (comEscolha) { botao.classList.add('btn-sec'); botao.classList.remove('btn-grande', 'btn-pagar'); botao.textContent = 'Abrir outra vez a página de pagamento'; }
-  else { botao.classList.remove('btn-sec'); botao.classList.add('btn-grande', 'btn-pagar'); }
+  if (comEscolha) { botao.classList.add('btn-sec'); botao.classList.remove('btn-pagar'); botao.textContent = 'Abrir outra vez a página de pagamento'; }
+  else { botao.classList.remove('btn-sec'); botao.classList.add('btn-pagar'); }
+  // com escolha, o principal é "Já paguei" (a página de pagamento já abriu ao tocar no M-Pesa); sem escolha
+  // (Angola), o principal é "Pagar" e "Já paguei" fica por baixo
+  const jaPaguei = $('#btn-ja-paguei');
+  jaPaguei.classList.toggle('btn-sec', !comEscolha);
+  jaPaguei.parentElement.style.flexDirection = comEscolha ? 'column' : 'column-reverse';
   desenharEmola(info);
   // "À espera da confirmação…" é só do M-Pesa (no e-Mola a pessoa usa o código)
   if (E.aguardar && !pago() && E.metodo !== 'emola') mostrarEstadoPagamento('espera');
   else if (E.metodo === 'emola' && $('#estado-pagamento .roda')) mostrarEstadoPagamento('');
 }
-let pagamentoAberto = false;
 
 /** Resumo do CV em texto simples (para a mensagem do WhatsApp; sem foto nem BI). */
 function textoResumoCV(cv) {
@@ -2174,6 +2199,7 @@ function mostrarEcra() {
 
   for (const id of ECRAS) $('#ecra-' + id).hidden = id !== rota;
   fecharJanela();
+  posicionarWhats();
   if (rota === 'inicio') {
     desenharExemplo();
     if (ancora) document.getElementById(ancora)?.scrollIntoView();
@@ -2305,22 +2331,14 @@ function ligarEventos() {
   });
 
   // pagar
-  $('#planos-escolha').addEventListener('change', (ev) => {
-    if (ev.target.name !== 'plano' || pago()) return;
-    E.plano = ev.target.value;
-    if (E.aguardar) E.aguardar.plano = E.plano;
-    guardar();
-    desenharPagar();
-  });
   $('#telefone-pagamento').addEventListener('input', (ev) => { E.telefone = ev.target.value.trim(); guardar(); });
   $('#btn-pagar').addEventListener('click', aoClicarPagar);
   $('#btn-ja-paguei').addEventListener('click', () => verificarPagamento(true));
   $('#btn-codigo').addEventListener('click', usarCodigo);
-  $('#btn-levar').addEventListener('click', () => {
-    pagamentoAberto = true;
-    registarEvento('levar_' + E.plano);
-    desenharPagar();
-    $('#cartao-pagamento').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('#emola-copiar').addEventListener('click', async () => {
+    const n = String(CONFIG.emola?.numero || '');
+    try { await navigator.clipboard.writeText(n); toast('Número copiado: ' + $('#emola-numero').textContent, 'ok'); } catch { toast('Número: ' + $('#emola-numero').textContent); }
+    registarEvento('emola_copiou');
   });
   $$('[data-metodo]').forEach((b) => b.addEventListener('click', () => {
     E.metodo = b.dataset.metodo;

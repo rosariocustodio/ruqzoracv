@@ -76,6 +76,15 @@ try {
     assert.ok(await p.$('#previa-exemplo .cv-azul'), 'CV de exemplo no modelo Azul Executivo');
     assert.ok(await p.$('#previa-exemplo-carta .cv-carta-azul'), 'carta de exemplo igual ao CV (Azul Executivo)');
     assert.ok(await p.$('#previa-exemplo-carta .assin-rubrica'), 'carta de exemplo com assinatura');
+    // "Antes e depois" curto, logo a seguir às vantagens e antes do exemplo; sem falar de IA
+    assert.ok(await p.isVisible('#antes-depois'), '"Antes e depois" visível');
+    assert.ok(await p.evaluate(() => document.querySelector('#antes-depois').getBoundingClientRect().top < document.querySelector('.exemplo').getBoundingClientRect().top), 'antes do exemplo de CV');
+    assert.doesNotMatch(await p.textContent('#antes-depois'), /\bIA\b|inteligência artificial/i);
+    // dead clicks (Clarity): tocar no exemplo abre-o em grande; "voltar" fecha
+    await p.click('#ex-carrossel .papel >> nth=0');
+    await p.waitForSelector('.ver-grande #previa-grande .cv');
+    await p.goBack();
+    await p.waitForSelector('.ver-grande', { state: 'detached' });
     // IA escondida (IA_ATIVA desligado): nada na página fala da IA
     assert.equal((await (await fetch(`${BASE}/api/config`)).json()).ia, false, 'IA desligada por defeito');
     assert.ok(await p.evaluate(() => ![...document.querySelectorAll('details')].some((d) => !d.hidden && /A IA inventa/.test(d.textContent))), 'pergunta da IA escondida');
@@ -92,6 +101,9 @@ try {
     // 1.ª pergunta: já tem um CV? (quem tem vai enviá-lo); depois o trabalho que procura, sem pedir logo o nome
     assert.match(await p.textContent('.assist-pergunta'), /Já tens um CV feito\?/);
     assert.match(await p.textContent('.incentivo'), /5 minutos/);
+    assert.match(await p.textContent('.aviso-detalhes'), /Quanto mais detalhes deres, melhor fica o teu CV/);
+    assert.doesNotMatch(await p.textContent('.aviso-detalhes'), /inteligência artificial|\bIA\b/, 'sem prometer IA (está desligada)');
+    assert.ok(!(await p.isVisible('.whats-fixo')), 'o botão verde do WhatsApp só aparece na página inicial');
     assert.equal(await p.$('#assist-texto'), null, 'a 1.ª pergunta é só tocar');
     await escolher('Não');
     assert.match(await p.textContent('.assist-pergunta'), /Em que área queres trabalhar/);
@@ -111,7 +123,10 @@ try {
     await p.selectOption('#periodo-inicio', '2021');
     await p.selectOption('#periodo-fim', 'Atual');
     await p.click('[data-continuar-periodo]');
+    assert.match(await p.getAttribute('#assist-texto', 'placeholder'), /Ex\.: atendia clientes, organizava o stock e fazia o fecho da caixa/);
+    assert.match(await p.textContent('.aviso-suave'), /Acrescenta um pouco mais/, 'aviso suave sem tarefas');
     await p.click('[data-alternar="Registei vendas e fiz o fecho do caixa"]');
+    assert.equal(await p.$('.aviso-suave'), null, 'com uma tarefa a sério o aviso sai');
     await p.fill('#assist-texto', 'Abria e fechava a loja');
     await p.click('[data-adicionar]');
     await p.click('[data-continuar-multi]');
@@ -260,31 +275,28 @@ try {
   });
 
   await passo('pagar: link de checkout com utm_content e confirmação automática pelo webhook', async () => {
-    await p.waitForSelector('#planos-escolha .plano-op');
-    // 2 opções (CV 149, CV + Carta 199 recomendada), "Feito à mão" pelo WhatsApp, avaliações reais e garantias
-    assert.deepEqual(await p.$$eval('#planos-escolha .plano-op .valor', (e) => e.map((x) => parseInt(x.textContent, 10))), [149, 199]);
-    assert.match(await p.textContent('#planos-escolha .com-selo'), /Recomendado[\s\S]*só mais 50 MT/);
-    assert.match(await p.getAttribute('#plano-mao', 'href'), /^https:\/\/wa\.me\//);
+    // pedido do dono: o plano já foi escolhido no ecrã do CV ("Desbloquear"); aqui só o resumo e logo como pagar
+    await p.waitForSelector('#planos-escolha .resumo-compra');
+    assert.match(await p.textContent('#planos-escolha'), /CV Profissional[\s\S]*149\s*MT/);
+    assert.equal(await p.$('#planos-escolha .plano-op'), null, 'sem cartões de planos para escolher outra vez');
+    assert.equal(await p.$('#btn-levar'), null, 'sem o passo "Levar"');
     assert.equal((await p.$$('#avaliacoes-pagar .avaliacao')).length, 2);
     assert.match(await p.textContent('#pagar-titulo'), /Ana, o teu CV está pronto/);
     await p.waitForSelector('#previa-pagar canvas.previa-imagem');
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'sem deslize horizontal');
+    // WhatsApp: no pagamento só o link pequeno "Precisas de ajuda? Fala connosco", sem o botão verde
+    assert.ok(!(await p.isVisible('.whats-fixo')), 'sem o botão verde no pagamento');
+    assert.match(await p.textContent('#ajuda-pagar'), /Precisas de ajuda\? Fala connosco/);
+    assert.match(await p.getAttribute('#ajuda-pagar', 'href'), /^https:\/\/wa\.me\//);
     await p.screenshot({ path: `${PASTA}/3a-checkout.png`, fullPage: true });
-    // pedido do dono: primeiro o plano e o botão "Levar"; só depois aparece como pagar
-    assert.ok(!(await p.isVisible('#cartao-pagamento')), 'antes de "Levar" não aparece nada de pagamento');
-    await p.check('input[name=plano][value=carta]');
-    await p.waitForSelector('#btn-levar >> text=CV + Carta');
-    assert.doesNotMatch(await p.textContent('#btn-levar'), /\d/, 'pedido do dono: os botões não mostram o preço');
-    await p.check('input[name=plano][value=cv2]');
-    await p.waitForSelector('#btn-levar >> text=CV Profissional');
-    await p.click('#btn-levar');
-    await p.waitForSelector('#cartao-pagamento:not([hidden])');
-    assert.ok(!(await p.isVisible('#btn-levar')), 'o botão "Levar" sai depois de carregado');
-    // depois escolhe-se a forma de pagamento: antes disso nem o M-Pesa nem o e-Mola abrem nada
-    assert.ok(await p.isVisible('#escolha-metodo'), 'escolha M-Pesa / e-Mola visível');
-    assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#emola')), 'nada aberto antes de escolher');
+    // "Como queres pagar?" com os logótipos verdadeiros; nada aberto antes de escolher
+    assert.ok(await p.isVisible('#escolha-metodo'), 'escolha M-Pesa / e-Mola visível logo');
+    assert.ok(await p.$('[data-metodo=mpesa] img[src="/img/logo-mpesa.webp"]') && await p.$('[data-metodo=emola] img[src="/img/logo-emola.webp"]'), 'logótipos M-Pesa e e-Mola');
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll('.metodo-op img')].every((i) => i.complete && i.naturalWidth > 0)), 'logótipos carregados');
+    assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#emola')) && !(await p.isVisible('#btn-ja-paguei')), 'nada aberto antes de escolher');
     await p.click('[data-metodo=emola]');
     await p.waitForSelector('#emola:not([hidden])');
+    assert.ok(await p.isVisible('#emola-copiar'), 'botão "Copiar número"');
     assert.ok(!(await p.$('#estado-pagamento .roda')), 'e-Mola: sem "À espera da confirmação"');
     // M-Pesa: tocar no símbolo abre logo a página da EscalePay
     const href = await p.getAttribute('[data-metodo=mpesa]', 'href');
@@ -297,6 +309,7 @@ try {
     // ecrã limpo: no M-Pesa só "Abrir outra vez" e "Já paguei" (sem número nem explicações)
     assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#mpesa-info')), 'sem número nem explicação');
     assert.ok(await p.isVisible('#btn-pagar') && await p.isVisible('#btn-ja-paguei'));
+    assert.ok(!(await p.$eval('#btn-ja-paguei', (b) => b.classList.contains('btn-sec'))), '"Já paguei, verificar" é o botão principal');
     await p.screenshot({ path: `${PASTA}/3-pagar.png`, fullPage: true });
     // pago com OUTRO número: reconhecido pela sessão que vai no link
     await pagar('PEDIDO-A', '258849990000', '1002', await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).sessao));
@@ -510,12 +523,9 @@ try {
     });
     await pg.goto(BASE + '/#pagar');
     await pg.reload();
-    await pg.waitForSelector('#btn-levar >> text=CV Profissional');
-    assert.match(await pg.textContent('#planos-escolha'), /2 100\s*Kz/);
-    assert.match(await pg.textContent('#planos-escolha'), /2 800\s*Kz/);
-    assert.match(await pg.textContent('#planos-escolha'), /só mais 700 Kz/);
+    await pg.waitForSelector('#planos-escolha .resumo-compra');
+    assert.match(await pg.textContent('#planos-escolha'), /CV Profissional[\s\S]*2 100\s*Kz/);
     assert.doesNotMatch(await pg.textContent('#ecra-pagar'), /\bMT\b/, 'nada em meticais');
-    await pg.click('#btn-levar');
     await pg.waitForSelector('#cartao-pagamento:not([hidden])');
     assert.ok(!(await pg.isVisible('#escolha-metodo')), 'sem M-Pesa / e-Mola');
     assert.ok(!(await pg.isVisible('#emola')) && !(await pg.isVisible('#telefone-pagamento')), 'sem e-Mola nem campo do número');
@@ -803,14 +813,12 @@ try {
     await q.waitForSelector('.ver-grande', { state: 'detached' });
     await q.screenshot({ path: `${PASTA}/5b-carta-antes.png`, fullPage: true });
     await q.click('[data-acao-carta="desbloquear"]');
-    await q.waitForSelector('#planos-escolha .plano-op');
-    assert.ok(await q.isChecked('input[name=plano][value=carta]'), 'plano CV + Carta já escolhido');
+    await q.waitForSelector('#planos-escolha .resumo-compra');
+    assert.match(await q.textContent('#planos-escolha'), /CV \+ Carta[\s\S]*199\s*MT/, 'plano CV + Carta já escolhido, sem escolher outra vez');
   });
 
   await passo('melhorar: pagar plano com carta, rever a carta e descarregar o PDF', async () => {
-    await q.waitForSelector('#planos-escolha .plano-op');
-    await q.check('input[name=plano][value=carta]');
-    await q.click('#btn-levar');
+    await q.waitForSelector('#planos-escolha .resumo-compra');
     await q.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
     const [janela] = await Promise.all([q.waitForEvent('popup'), q.click('[data-metodo=mpesa]')]);
     await janela.close();
@@ -955,13 +963,12 @@ try {
     });
     const pg = await c.newPage();
     await pg.goto(BASE + '/#pagar');
-    await pg.click('#btn-levar');
     await pg.click('[data-metodo=emola]');
     await pg.waitForSelector('#emola:not([hidden])');
     assert.match(await pg.textContent('#emola'), /149 MT/);
     assert.match(await pg.textContent('#emola'), /87 176 8651/);
     assert.match(await pg.getAttribute('#emola-wa', 'href'), /wa\.me\/258840000000/);
-    assert.match(await pg.textContent('#plano-mao'), /dúvida/, 'o "feito à mão" já não aparece no ecrã de pagamento');
+    assert.match(await pg.getAttribute('#emola-wa', 'class'), /btn-verde-whats/, 'comprovativo: botão verde do WhatsApp');
     await pg.fill('#codigo-desbloqueio', 'CV-AAAA-BBBB');
     await pg.click('#btn-codigo');
     await pg.waitForSelector('#estado-pagamento >> text=Código não encontrado');
@@ -997,7 +1004,7 @@ try {
     assert.equal(e.token, '', 'o acesso terminou');
     assert.equal(e.cv.pessoal.nome, 'Joana Teste', 'o CV continua guardado');
     assert.notEqual(e.sessao, 'sessaoAntigaAntiga12345', 'sessão nova para o novo pagamento');
-    assert.ok(await pg.isVisible('#btn-levar'), 'pode desbloquear de novo');
+    assert.ok(await pg.isVisible('[data-metodo=mpesa]'), 'pode desbloquear de novo');
     await c.close();
   });
 
