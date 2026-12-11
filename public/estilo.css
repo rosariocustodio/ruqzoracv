@@ -1675,3 +1675,6 @@ small.aviso-suave { display: block; }
 .metodo-escolhido span { color: var(--suave); font-size: 15px; }
 .mudar-metodo { text-align: center; margin: 8px 0 0; }
 .mudar-metodo:has(> [hidden]) { display: none; }
+/* ecrã do CV sem preço nem textos (pedido do dono): só os botões */
+.desbloquear.desbloquear-simples { border: 0; padding: 0; background: none; box-shadow: none; display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.desbloquear.desbloquear-simples .btn { margin: 0; }

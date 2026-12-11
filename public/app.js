@@ -2055,7 +2055,6 @@ function avancarCarta() {
 function desenharCartaPronta(caixa) {
   const t = E.carta.texto;
   const paga = cartaPaga();
-  const cartaPlano = CONFIG.planos.find((p) => p.carta);
   caixa.innerHTML = `
     <p class="sobretitulo">Carta de candidatura</p>
     <h2>A tua carta para ${esc(t.empresa || 'a empresa')} está pronta</h2>
@@ -2074,10 +2073,8 @@ function desenharCartaPronta(caixa) {
         ${CONFIG.ia ? `<button class="btn btn-sec" data-acao-carta="gerar" ${E.usosRestantes === 0 ? 'disabled' : ''}>${ic('ia')}Reescrever com IA</button>` : ''}
       </div>` : pago() ? `
       <p class="nota">A carta está incluída no plano CV + Carta. Para a desbloquear, fala connosco no WhatsApp.</p>` : `
-      <div class="desbloquear">
-        <div class="desbloquear-cabeca"><div><strong>CV + Carta de candidatura</strong><span>A carta e o teu CV, em PDF, sem marcas</span></div><div class="desbloquear-preco">${esc(valorPreco(cartaPlano?.preco ?? ''))} <small>${esc(moeda())}</small></div></div>
+      <div class="desbloquear desbloquear-simples">
         <button class="btn btn-grande btn-bloco" data-acao-carta="desbloquear">${ic('cadeado')}Desbloquear CV + Carta</button>
-        <p class="desbloquear-nota">${ic('lapis')}<span>Depois de pagar, ainda podes ajustar o texto antes de descarregar.</span></p>
       </div>`}
     <div class="navegacao" style="flex-wrap:wrap">
       <button class="btn btn-suave btn-peq" data-acao-carta="refazer">${ic('desfazer')}Mudar as respostas</button>

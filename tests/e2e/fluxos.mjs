@@ -207,11 +207,10 @@ try {
     // O estilo escolhido em grande, com o preço e o pedido com o nome da cliente
     await p.waitForSelector('#previa-final canvas.previa-imagem');
     assert.match(await p.textContent('.revelado-topo'), /Azul Executivo/, 'o estilo escolhido');
-    assert.match(await p.textContent('.desbloquear'), /Desbloquear o CV da Ana/);
-    assert.match(await p.textContent('.desbloquear'), /CV Profissional/);
-    assert.match(await p.textContent('.desbloquear'), /149 MT/, 'um só preço para o CV');
-    assert.match(await p.textContent('.desbloquear'), /CV \+ Carta: 199 MT/, 'oferta da carta');
-    assert.match(await p.textContent('.desbloquear'), /guardado neste telemóvel/);
+    // pedido do dono: no ecrã do CV não há preço nem textos, só botões curtos
+    assert.match(await p.textContent('.desbloquear [data-fim="pagar"]'), /^\s*Desbloquear CV\s*$/);
+    assert.match(await p.textContent('.desbloquear [data-fim="carta"]'), /Juntar carta/);
+    assert.doesNotMatch(await p.textContent('.assist-fim.revelado'), /\d+\s*MT|pagas uma vez|guardado neste telemóvel/, 'sem preço nem textos de pagamento');
     assert.equal(await p.$('#previa-final .cv'), null, 'sem CV em texto antes de pagar');
     assert.equal(await p.$eval('#previa-final', (e) => getComputedStyle(e).userSelect), 'none');
     const tamanho = await p.$eval('#previa-final canvas', (c) => ({ w: c.width, mostrado: c.getBoundingClientRect().width }));
