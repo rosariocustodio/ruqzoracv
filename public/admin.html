@@ -79,7 +79,8 @@
       <div class="linha" style="align-items:center"><h2 style="margin:0">Percurso dos clientes</h2>
         <select id="funil-dias" style="flex:0 0 auto;font:inherit;padding:8px;border-radius:8px;border:1px solid #cbd5e1">
           <option value="1">Hoje</option><option value="7" selected>7 dias</option><option value="30">30 dias</option></select></div>
-      <p class="nota" style="margin:8px 0 10px">Quantas pessoas chegaram a cada passo (cada pessoa conta uma vez por passo). Só números, nenhum dado pessoal.</p>
+      <p class="nota" style="margin:8px 0 10px">Quantos CVs chegaram a cada passo. Cada CV conta uma vez por passo, no telemóvel onde foi feito: a mesma pessoa noutro telemóvel, ou a fazer um CV novo, conta outra vez. Não são visitas ao site (essas vês no Clarity e na Meta). Os teus próprios testes também contam (a conta de amostra não). Dias pela hora de Moçambique. Só números, nenhum dado pessoal.</p>
+      <p class="nota" style="margin:0 0 10px"><b>Pagamentos:</b> o número certo é o de "Pagamentos confirmados", contado pelo servidor quando a EscalePay confirma ou quando um código e-Mola é usado. "Desbloquearam no site" só conta quem voltou ao site depois de pagar.</p>
       <div id="funil-lista"></div>
     </section>
     <section class="cartao">
@@ -121,11 +122,14 @@
   // o percurso, pela ordem em que acontece, com nomes simples
   const PASSOS = [
     ['Ver a nota do CV', [['analisou_cv', 'Analisaram um CV'], ['importou_cv', 'Foram melhorar o CV']]],
-    ['Criar o CV', [['tem_cv_nao', 'Não tinham CV (começaram do zero)'], ['tem_cv_sim', 'Já tinham CV (foram enviá-lo)'], ['foco_recrutadores', 'Querem impressionar quem lê'], ['foco_ats', 'Querem passar nos sistemas automáticos'], ['foco_ambos', 'Querem as duas coisas'], ['inicio_perguntas', 'Começaram as perguntas'], ['fim_perguntas', 'Terminaram as perguntas'], ['ver_cv', 'Viram o CV pronto'], ['escolheu_modelo', 'Escolheram um estilo'], ['adicionou_foto', 'Puseram foto'], ['sem_foto', 'Continuaram sem foto']]],
-    ['Pagamento', [['ir_pagamento', 'Chegaram ao pagamento'], ['levar_cv2', 'Escolheram CV Profissional'], ['levar_carta', 'Escolheram CV + Carta'], ['metodo_mpesa', 'Escolheram M-Pesa'], ['metodo_emola', 'Escolheram e-Mola'], ['emola_copiou', 'Copiaram o número e-Mola'], ['clicou_pagar', 'Abriram a página de pagamento'], ['pagou', 'Pagaram'], ['pagou_codigo', 'Pagaram por código (e-Mola)']]],
+    ['Criar o CV', [['tem_cv_nao', 'Não tinham CV (começaram do zero)'], ['tem_cv_sim', 'Já tinham CV (foram enviá-lo)'], ['inicio_perguntas', 'Começaram as perguntas (responderam à 1.ª)'], ['foco_recrutadores', 'Querem impressionar quem lê'], ['foco_ats', 'Querem passar nos sistemas automáticos'], ['foco_ambos', 'Querem as duas coisas'], ['deu_nome', 'Chegaram ao nome e contactos'], ['fim_perguntas', 'Terminaram as perguntas'], ['ver_cv', 'Viram o CV pronto'], ['escolheu_modelo', 'Escolheram um estilo'], ['adicionou_foto', 'Puseram foto'], ['sem_foto', 'Continuaram sem foto']]],
+    ['Pagamento', [['ir_pagamento', 'Chegaram ao ecrã de pagamento'], ['metodo_mpesa', 'Tocaram em M-Pesa'], ['clicou_pagar', 'Abriram a página da EscalePay'], ['metodo_emola', 'Tocaram em e-Mola'], ['emola_copiou', 'Copiaram o número e-Mola'], ['pagou', 'Desbloquearam o CV no site (voltaram depois de pagar)']]],
+    ['Pagamentos confirmados (contados pelo servidor)', [['pago_escalepay', 'Pagamentos confirmados pela EscalePay (M-Pesa / Angola)'], ['pago_escalepay_cv2', '… dos quais CV Profissional'], ['pago_escalepay_carta', '… dos quais CV + Carta'], ['codigo_usado', 'Códigos e-Mola usados']]],
     ['Carta', [['carta_inicio', 'Começaram a carta'], ['carta_pronta', 'Carta pronta']]],
-    ['WhatsApp', [['whats_feito', '"Prefiro que façam por mim"'], ['whats_botao', 'Botão verde do canto'], ['whats_duvida', 'Dúvida geral (rodapé)'], ['whats_duvida_cv', 'Dúvida no pagamento (com o resumo do CV)'], ['whats_lembrete', 'Pediram lembrete'], ['whats_comprovativo', 'Comprovativo e-Mola'], ['whats_problema_pagamento', 'Problema no pagamento']]],
+    ['WhatsApp', [['whats_feito', '"Prefiro que façam por mim"'], ['whats_botao', 'Botão verde do canto (página inicial)'], ['whats_duvida', 'Dúvida geral (rodapé)'], ['whats_ajuda_pagar', '"Precisas de ajuda?" no pagamento'], ['whats_lembrete', 'Pediram lembrete'], ['whats_comprovativo', 'Comprovativo e-Mola'], ['whats_problema_pagamento', 'Problema no pagamento']]],
   ];
+  // passos de versões antigas do site: só aparecem se ainda houver números deles no período escolhido
+  const ANTIGOS = [['levar_cv2', 'Escolheram CV Profissional (ecrã antigo)'], ['levar_carta', 'Escolheram CV + Carta (ecrã antigo)'], ['pagou_codigo', 'Pagaram por código (contado no telemóvel, antigo)'], ['whats_duvida_cv', 'Dúvida no pagamento (cartão antigo)']];
   async function funil() {
     const caixa = $('#funil-lista');
     caixa.textContent = 'A carregar…';
@@ -133,10 +137,11 @@
       const { totais } = await pedir({ acao: 'funil', senha, dias: Number($('#funil-dias').value) });
       const max = Math.max(1, ...Object.values(totais));
       caixa.innerHTML = '';
-      for (const [grupo, passos] of PASSOS) {
+      for (const [grupo, passos] of [...PASSOS, ...(ANTIGOS.some(([id]) => totais[id]) ? [['Versão antiga do site', ANTIGOS]] : [])]) {
         const h = document.createElement('p'); h.className = 'f-grupo'; h.textContent = grupo; caixa.appendChild(h);
         for (const [id, nome] of passos) {
           const n = totais[id] || 0;
+          if (grupo === 'Versão antiga do site' && !n) continue;
           const l = document.createElement('div'); l.className = 'f-linha';
           const a = document.createElement('span'); a.textContent = nome;
           const barra = document.createElement('span'); barra.className = 'f-barra';

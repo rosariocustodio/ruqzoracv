@@ -648,7 +648,10 @@ export function criarAssistente(ctx) {
     const idx = s.findIndex((p) => p.id === passo.id && p.i === passo.i);
     A().pos = Math.min(idx + 1, s.length - 1);
     mostrarOutro = false;
-    if (passo.id === 'nome') ctx.evento?.('inicio_perguntas');
+    // "Começaram as perguntas" = responderam à 1.ª pergunta a sério (depois de "Já tens um CV?").
+    // Antes só contava ao chegar ao nome, que agora vem quase no fim: o painel mostrava números errados.
+    if (!melhorar() && passo.id !== 'temCV') ctx.evento?.('inicio_perguntas');
+    if (passo.id === 'nome') ctx.evento?.('deu_nome');
     if (melhorar() && passo.id === 'fortes') A().R._perfilRespondido = true;
     if (melhorar() && A().etapa === 'corrigir' && s[A().pos].id === 'final') {
       // terminou de corrigir uma parte: volta ao resumo

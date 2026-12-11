@@ -88,3 +88,11 @@ test('funil: só o dono vê os números do percurso, somados pelos dias pedidos'
   assert.equal(r.totais.analisou_cv, 1);
   assert.equal(r.totais.pagou, 0);
 });
+
+test('painel: "Códigos e-Mola usados" conta cada código uma só vez (pelo servidor)', async () => {
+  const g = await pedir({ acao: 'gerar', senha: SENHA, plano: 'cv2' });
+  for (let i = 0; i < 3; i++) assert.equal((await pedir({ acao: 'usar', codigo: g.codigo, sessao: 'sessaoPainelPainel12345' })).pago, true);
+  const r = await pedir({ acao: 'funil', senha: SENHA, dias: 1 });
+  assert.equal(r.totais.codigo_usado, 1, 'voltar a pedir o acesso não conta como novo pagamento');
+  assert.equal(r.totais.pago_escalepay, 0);
+});

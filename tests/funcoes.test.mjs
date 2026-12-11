@@ -439,3 +439,24 @@ test('pixel: sem eventos automáticos (botões/formulários) e sem Purchase no n
   assert.doesNotMatch(app, /pixel\('Purchase'/);
   assert.match(app, /pixel\('InitiateCheckout'/);
 });
+
+// ---------- painel: números verdadeiros ----------
+test('painel: pagamentos contados pelo servidor (só novos e não-teste) e /api/evento não os aceita de fora', async () => {
+  const { default: rotaEvento, diaMaputo } = await import('../servidor/rotas/evento.mjs');
+  const { obterLoja } = await import('../servidor/loja.mjs');
+  // ninguém consegue inventar pagamentos pelo contador público
+  for (const etapa of ['pago_escalepay', 'codigo_usado', 'pago_escalepay_cv2']) {
+    assert.equal((await rotaEvento(post('/api/evento', { etapa }))).status, 400, etapa);
+  }
+  // o dia é o de Moçambique (UTC+2): 23:30 UTC já é o dia seguinte em Maputo
+  assert.equal(diaMaputo(Date.UTC(2026, 11, 10, 23, 30)), '2026-12-11');
+  assert.equal(diaMaputo(Date.UTC(2026, 11, 10, 21, 59)), '2026-12-10');
+  const dia = diaMaputo();
+  const antes = await obterLoja().lerNumero(`funil:${dia}:pago_escalepay`);
+  const corpo = evento({ order_id: 'PAINEL-1', product: { id: '1003' }, payment: { amount: 199, currency: 'MZN', method: 'mpesa' } });
+  assert.equal((await webhook(pedidoWebhook(corpo))).status, 200);
+  assert.equal((await webhook(pedidoWebhook(corpo))).status, 200); // duplicado: não conta outra vez
+  assert.equal((await webhook(pedidoWebhook({ ...corpo, order_id: 'PAINEL-T', test: true }))).status, 200); // teste: não conta
+  assert.equal(await obterLoja().lerNumero(`funil:${dia}:pago_escalepay`), antes + 1);
+  assert.equal(await obterLoja().lerNumero(`funil:${dia}:pago_escalepay_carta`) >= 1, true);
+});

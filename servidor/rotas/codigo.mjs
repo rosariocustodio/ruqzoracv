@@ -9,7 +9,8 @@ import { PLANOS } from '../planos.mjs';
 import { sessaoValida, criarToken, iguaisSeguro, hashIP, VALIDADE_MS } from '../seguranca.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { json, lerJSON, exigirPOST, respostaErro, ErroHttp, ipDoPedido } from '../http.mjs';
-import { ETAPAS } from './evento.mjs';
+import { ETAPAS as ETAPAS_SITE, ETAPAS_SERVIDOR, diaMaputo, contarNoServidor } from './evento.mjs';
+const ETAPAS = [...ETAPAS_SITE, ...ETAPAS_SERVIDOR];
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O, 1/I: não se confundem ao copiar
 const MAX_ERROS_DIA = 20; // tentativas erradas por IP e por dia (senha ou código)
@@ -88,9 +89,13 @@ export default async (req, context) => {
       }
       const dono = await loja.obter(`cod:recl:${codigo}`);
       if (dono && dono.sessao !== corpo.sessao) throw new ErroHttp(409, 'Este código já foi usado noutro CV.', 'usado');
-      if (!dono && !(await loja.guardarSeNovo(`cod:recl:${codigo}`, { sessao: corpo.sessao, em: Date.now() }, TTL.pagamento))) {
-        const d2 = await loja.obter(`cod:recl:${codigo}`);
-        if (d2?.sessao !== corpo.sessao) throw new ErroHttp(409, 'Este código já foi usado noutro CV.', 'usado');
+      if (!dono) {
+        if (await loja.guardarSeNovo(`cod:recl:${codigo}`, { sessao: corpo.sessao, em: Date.now() }, TTL.pagamento)) {
+          await contarNoServidor(loja, 'codigo_usado'); // só a 1.ª vez que o código é usado
+        } else {
+          const d2 = await loja.obter(`cod:recl:${codigo}`);
+          if (d2?.sessao !== corpo.sessao) throw new ErroHttp(409, 'Este código já foi usado noutro CV.', 'usado');
+        }
       }
       // o acesso dura 7 dias desde que o código foi usado
       const desde = Number(dono?.em) || Date.now();
@@ -103,7 +108,7 @@ export default async (req, context) => {
     if (corpo.acao === 'funil') {
       await exigirDono(loja, req, context, corpo.senha);
       const dias = [1, 7, 30].includes(Number(corpo.dias)) ? Number(corpo.dias) : 7;
-      const datas = Array.from({ length: dias }, (_, i) => new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
+      const datas = Array.from({ length: dias }, (_, i) => diaMaputo(Date.now() - i * 86400000));
       const chaves = datas.flatMap((d) => ETAPAS.map((e) => `funil:${d}:${e}`));
       const valores = await loja.lerNumeros(chaves);
       const totais = Object.fromEntries(ETAPAS.map((e) => [e, 0]));

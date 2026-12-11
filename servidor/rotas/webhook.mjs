@@ -7,6 +7,7 @@ import { normalizarTelefone } from '../telefone.mjs';
 import { obterLoja, TTL } from '../loja.mjs';
 import { json, lerTexto, exigirPOST, respostaErro } from '../http.mjs';
 import { enviarCompraMeta } from '../meta.mjs';
+import { contarNoServidor } from './evento.mjs';
 
 export default async (req) => {
   try {
@@ -75,6 +76,11 @@ export default async (req) => {
 
     // avisa a Meta da compra (anúncios); uma falha aqui nunca estraga o pagamento
     if (novo) await enviarCompraMeta(registo);
+    // painel do dono: o número verdadeiro de pagamentos (mesmo de quem não volta ao site)
+    if (novo && !registo.teste) {
+      await contarNoServidor(loja, 'pago_escalepay');
+      await contarNoServidor(loja, `pago_escalepay_${plano === 'carta' ? 'carta' : 'cv2'}`);
+    }
 
     return json(200, { ok: true, duplicado: !novo });
   } catch (e) {

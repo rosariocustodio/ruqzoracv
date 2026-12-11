@@ -922,6 +922,7 @@ function sugerirPlano() {
 
 /** Contador anónimo do percurso (sem dados pessoais): cada etapa conta uma vez por CV. */
 function registarEvento(etapa) {
+  if (E.demo) return; // a conta de amostra (apresentações do dono) não conta para o painel nem para a Meta
   E.funil = E.funil || {};
   if (E.funil[etapa]) return;
   E.funil[etapa] = 1;
@@ -1695,7 +1696,6 @@ async function usarCodigo() {
     mostrarEstadoPagamento('');
     toast('Código aceite! O teu CV está desbloqueado.', 'ok');
     registarEvento('pagou');
-    registarEvento('pagou_codigo');
     await depoisDoPagamento();
   } catch (e) {
     mostrarEstadoPagamento('erro', e.message);
