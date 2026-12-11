@@ -18,6 +18,9 @@ export function iniciarPixel({ demo = false } = {}) {
     f.__carregarPixel = () => { t = b.createElement(e); t.async = !0; t.src = v; s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s); };
   }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
   /* eslint-enable */
+  // sem "eventos automáticos": a Meta deixava de contar cada botão/formulário como
+  // SubscribedButtonClick ("Subscrição"); só vão os eventos que nós escolhemos
+  window.fbq('set', 'autoConfig', false, PIXEL);
   window.fbq('init', PIXEL);
   window.fbq('track', 'PageView');
   const carregar = () => setTimeout(() => window.__carregarPixel?.(), 1500);

@@ -428,3 +428,14 @@ test('webhook: avisa a Meta da compra (só com META_CAPI_TOKEN), telefone em has
     delete process.env.META_CAPI_TOKEN;
   }
 });
+
+// ---------- Meta: só os eventos que escolhemos; a compra vem da EscalePay ----------
+test('pixel: sem eventos automáticos (botões/formulários) e sem Purchase no navegador', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const px = await readFile(new URL('../public/pixel.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(px, /fbq\('set', 'autoConfig', false, PIXEL\)/);
+  assert.ok(px.indexOf("'autoConfig'") < px.indexOf("fbq('init'"), 'autoConfig antes do init');
+  assert.doesNotMatch(app, /pixel\('Purchase'/);
+  assert.match(app, /pixel\('InitiateCheckout'/);
+});

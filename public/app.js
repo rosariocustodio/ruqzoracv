@@ -919,12 +919,8 @@ function eventoMeta(etapa) {
   else if (etapa === 'escolheu_modelo') pixel('EscolheuEstilo');
   else if (etapa === 'ir_pagamento') pixel('InitiateCheckout', valor(E.plano));
   else if (etapa === 'clicou_pagar') pixel('AddPaymentInfo', valor(E.plano));
-  else if (etapa === 'pagou') {
-    // o mesmo nº de pedido que o servidor envia à Meta: a compra não conta a dobrar
-    let pedido = '';
-    try { pedido = JSON.parse(atob(E.token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))).o || ''; } catch { /* nada */ }
-    pixel('Purchase', valor(E.planoPago || E.plano), pedido ? { eventID: String(pedido) } : undefined);
-  }
+  // a COMPRA não vai daqui: quem a envia à Meta é a EscalePay (Pixel + API de Conversões no
+  // checkout, decisão do dono), senão cada venda contava a dobrar
 }
 
 function desenharFormulario() {
