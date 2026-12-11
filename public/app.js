@@ -1557,6 +1557,8 @@ function organizarImportado() {
 // Pagamento
 // ======================================================================
 let intervaloPagamento = null;
+// passo 2 do pagamento ("Pagar agora" → escolher M-Pesa / e-Mola); volta ao passo 1 sempre que se entra no ecrã
+let escolhaAberta = false;
 
 function desenharPagar() {
   const info = planoInfo(E.plano);
@@ -1620,35 +1622,51 @@ function desenharPagar() {
     botao.style.opacity = '.55';
     botao.textContent = 'Pagamentos indisponíveis de momento';
   }
-  $('#btn-pagar').hidden = pago();
-  $('#btn-ja-paguei').hidden = pago() || teste;
   $('#cartao-pagamento').hidden = pago();
-  // Escolha da forma de pagamento (pedido do dono): M-Pesa paga-se na página da EscalePay;
-  // e-Mola é uma transferência para o número do dono + código. Só se mostra o que a pessoa escolheu.
+  // Pedido do dono (dez. 2026): um passo de cada vez.
+  //  1) resumo + "Pagar agora" (nada mais);  2) "Como queres pagar?" (M-Pesa / e-Mola);
+  //  3) só o método escolhido: M-Pesa → a página da EscalePay abre e aqui fica "Já paguei, verificar";
+  //     e-Mola → número, comprovativo pelo WhatsApp e código.
+  // Sem e-Mola (Angola): o "Pagar" é logo o link da EscalePay e depois aparece "Já paguei".
   const comEscolha = Boolean(CONFIG.emola) && !teste && !pago();
-  if (!comEscolha) E.metodo = 'mpesa';
-  else if (E.aguardar && !E.metodo) E.metodo = 'mpesa';
-  $('#escolha-metodo').hidden = !comEscolha;
-  $$('[data-metodo]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.metodo === E.metodo)));
-  $('#via-mpesa').hidden = comEscolha && E.metodo !== 'mpesa';
-  // M-Pesa: tocar no símbolo abre logo a página da EscalePay; aqui fica o número (para reconhecer o pagamento) e "Já paguei"
+  const aEsperar = Boolean(E.aguardar) && Date.now() - E.aguardar.desde < 30 * 60 * 1000;
+  let passo = '';
+  if (pago()) passo = '';
+  else if (teste) passo = 'direto';
+  else if (!comEscolha) passo = aEsperar ? 'mpesa' : 'direto';
+  else if (E.metodo === 'emola') passo = 'emola';
+  else if (E.metodo === 'mpesa' && aEsperar) passo = 'mpesa';
+  else passo = escolhaAberta ? 'escolha' : 'inicio';
+  if (passo === 'inicio' || passo === 'escolha') E.metodo = null;
+  if (passo === 'mpesa') E.metodo = 'mpesa';
+  $('#cartao-pagamento').dataset.passo = passo;
+  $('#btn-ir-pagar').hidden = passo !== 'inicio';
+  $('#escolha-metodo').hidden = passo !== 'escolha';
+  $$('[data-metodo]').forEach((b) => b.setAttribute('aria-checked', 'false'));
+  $('#via-mpesa').hidden = !['mpesa', 'direto'].includes(passo);
+  $('#mpesa-titulo').hidden = passo !== 'mpesa';
+  $('#btn-mudar-metodo').hidden = !(comEscolha && (passo === 'mpesa' || passo === 'emola'));
+  // M-Pesa: tocar no símbolo abre logo a página da EscalePay
   const opMpesa = $('[data-metodo="mpesa"]');
   if (comEscolha && info.checkout) { const u = new URL(info.checkout); u.searchParams.set('utm_content', E.sessao); opMpesa.href = u.toString(); } else opMpesa.removeAttribute('href');
-  // pedido do dono (profissional, sem explicações): no M-Pesa só ficam "Abrir outra vez" e "Já paguei"
   $('#mpesa-info').hidden = true;
-  // Angola também: o pagamento reconhece-se pela sessão (e, em reserva, pelo telefone do CV)
-  ['#telefone-pagamento', 'label[for="telefone-pagamento"]', '#telefone-pagamento + .dica'].forEach((s) => { const el = $(s); if (el && (comEscolha || angola())) el.hidden = true; });
-  if (comEscolha) { botao.classList.add('btn-sec'); botao.classList.remove('btn-pagar'); botao.textContent = 'Abrir outra vez a página de pagamento'; }
-  else { botao.classList.remove('btn-sec'); botao.classList.add('btn-pagar'); }
-  // com escolha, o principal é "Já paguei" (a página de pagamento já abriu ao tocar no M-Pesa); sem escolha
-  // (Angola), o principal é "Pagar" e "Já paguei" fica por baixo
+  // o pagamento reconhece-se pela sessão (e, em reserva, pelo telefone do CV): sem campo do número
+  ['#telefone-pagamento', 'label[for="telefone-pagamento"]', '#telefone-pagamento + .dica'].forEach((s) => { const el = $(s); if (el) el.hidden = true; });
   const jaPaguei = $('#btn-ja-paguei');
-  jaPaguei.classList.toggle('btn-sec', !comEscolha);
-  jaPaguei.parentElement.style.flexDirection = comEscolha ? 'column' : 'column-reverse';
+  if (passo === 'mpesa') {
+    // já foi para a página de pagamento: o principal é "Já paguei", e "Abrir outra vez" fica por baixo
+    jaPaguei.hidden = false;
+    jaPaguei.classList.remove('btn-sec');
+    botao.hidden = !info.checkout;
+    botao.classList.add('btn-sec'); botao.classList.remove('btn-pagar');
+    botao.textContent = 'Abrir outra vez a página de pagamento';
+  } else {
+    jaPaguei.hidden = true;
+    botao.hidden = passo !== 'direto';
+    botao.classList.remove('btn-sec'); botao.classList.add('btn-pagar');
+  }
+  jaPaguei.parentElement.style.flexDirection = 'column';
   desenharEmola(info);
-  // "À espera da confirmação…" é só do M-Pesa (no e-Mola a pessoa usa o código)
-  if (E.aguardar && !pago() && E.metodo !== 'emola') mostrarEstadoPagamento('espera');
-  else if (E.metodo === 'emola' && $('#estado-pagamento .roda')) mostrarEstadoPagamento('');
 }
 
 /** Resumo do CV em texto simples (para a mensagem do WhatsApp; sem foto nem BI). */
@@ -1706,9 +1724,7 @@ async function usarCodigo() {
 
 function mostrarEstadoPagamento(tipo, msg = '') {
   const c = $('#estado-pagamento');
-  if (tipo === 'espera') {
-    c.innerHTML = `<div class="aviso info estado-pagamento"><div class="roda"></div><div>À espera da confirmação do pagamento… Depois de pagares, volta a esta página. A verificação é automática.</div></div>`;
-  } else if (tipo === 'erro') {
+  if (tipo === 'erro') {
     const wa = linkWhatsApp(`Olá! Paguei no CVCerto${E.telefone ? ` com o número ${E.telefone}` : ''} mas o site não reconheceu o pagamento.`);
     c.innerHTML = aviso('atencao', `${esc(msg)}${wa ? ` <a href="${esc(wa)}" target="_blank" rel="noopener">Pedir ajuda no WhatsApp</a>` : ''}`);
   } else {
@@ -1736,14 +1752,16 @@ function aoClicarPagar(ev) {
     return;
   }
   const info = planoInfo(E.plano);
-  if (!info.checkout || !telefoneDoFormulario()) {
+  if (!info.checkout) {
     ev.preventDefault();
     return;
   }
+  // o número já não se pede (o pagamento reconhece-se pela sessão no link)
   E.aguardar = { plano: E.plano, desde: Date.now() };
+  if (!E.metodo) E.metodo = 'mpesa';
   guardar();
-  mostrarEstadoPagamento('espera');
   iniciarVerificacao();
+  setTimeout(desenharPagar, 0);
 }
 
 function iniciarVerificacao() {
@@ -2210,7 +2228,7 @@ function mostrarEcra() {
   rotaAtual = rota;
   if (rota === 'criar') desenharFormulario();
   if (rota === 'melhorar') desenharMelhorar();
-  if (rota === 'pagar') desenharPagar();
+  if (rota === 'pagar') { escolhaAberta = false; desenharPagar(); }
   if (rota === 'carta') desenharCarta();
 }
 
@@ -2339,6 +2357,19 @@ function ligarEventos() {
     const n = String(CONFIG.emola?.numero || '');
     try { await navigator.clipboard.writeText(n); toast('Número copiado: ' + $('#emola-numero').textContent, 'ok'); } catch { toast('Número: ' + $('#emola-numero').textContent); }
     registarEvento('emola_copiou');
+  });
+  $('#btn-ir-pagar').addEventListener('click', () => {
+    escolhaAberta = true;
+    desenharPagar();
+    registarEvento('pagar_agora');
+    $('#escolha-metodo').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  });
+  $('#btn-mudar-metodo').addEventListener('click', () => {
+    E.metodo = null;
+    escolhaAberta = true;
+    mostrarEstadoPagamento('');
+    guardar();
+    desenharPagar();
   });
   $$('[data-metodo]').forEach((b) => b.addEventListener('click', () => {
     E.metodo = b.dataset.metodo;

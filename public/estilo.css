@@ -1667,3 +1667,11 @@ small.aviso-suave { display: block; }
 .exemplo-rel-cartao { cursor: pointer; }
 #zona-ficheiro.chamar { animation: chamar-zona 1.2s ease-out 1; }
 @keyframes chamar-zona { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 6px rgba(37, 99, 235, .25); } }
+
+/* Pagamento um passo de cada vez (pedido do dono, dez. 2026) */
+#btn-ir-pagar { margin: 2px 0 14px; }
+.metodo-escolhido { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; text-align: center; }
+.metodo-escolhido strong { font-size: 19px; color: var(--tinta); }
+.metodo-escolhido span { color: var(--suave); font-size: 15px; }
+.mudar-metodo { text-align: center; margin: 8px 0 0; }
+.mudar-metodo:has(> [hidden]) { display: none; }

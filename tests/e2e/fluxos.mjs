@@ -290,22 +290,32 @@ try {
     assert.match(await p.getAttribute('#ajuda-pagar', 'href'), /^https:\/\/wa\.me\//);
     await p.screenshot({ path: `${PASTA}/3a-checkout.png`, fullPage: true });
     // "Como queres pagar?" com os logótipos verdadeiros; nada aberto antes de escolher
-    assert.ok(await p.isVisible('#escolha-metodo'), 'escolha M-Pesa / e-Mola visível logo');
+    // passo 1: só o resumo e "Pagar agora" (sem logótipos, sem "Já paguei")
+    assert.ok(await p.isVisible('#btn-ir-pagar'), '"Pagar agora" visível');
+    assert.doesNotMatch(await p.textContent('#btn-ir-pagar'), /\d/, 'sem preço no botão');
+    assert.ok(!(await p.isVisible('#escolha-metodo')) && !(await p.isVisible('#btn-ja-paguei')) && !(await p.isVisible('#btn-pagar')), 'passo 1: nada mais');
+    await p.click('#btn-ir-pagar');
+    await p.waitForSelector('#escolha-metodo:not([hidden])');
+    assert.ok(!(await p.isVisible('#btn-ir-pagar')), '"Pagar agora" sai');
     assert.ok(await p.$('[data-metodo=mpesa] img[src="/img/logo-mpesa.webp"]') && await p.$('[data-metodo=emola] img[src="/img/logo-emola.webp"]'), 'logótipos M-Pesa e e-Mola');
     assert.ok(await p.evaluate(() => [...document.querySelectorAll('.metodo-op img')].every((i) => i.complete && i.naturalWidth > 0)), 'logótipos carregados');
     assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#emola')) && !(await p.isVisible('#btn-ja-paguei')), 'nada aberto antes de escolher');
     await p.click('[data-metodo=emola]');
     await p.waitForSelector('#emola:not([hidden])');
     assert.ok(await p.isVisible('#emola-copiar'), 'botão "Copiar número"');
-    assert.ok(!(await p.$('#estado-pagamento .roda')), 'e-Mola: sem "À espera da confirmação"');
+    assert.ok(!(await p.isVisible('#escolha-metodo')) && !(await p.isVisible('#btn-ja-paguei')), 'e-Mola: só o e-Mola');
+    await p.click('#btn-mudar-metodo');
+    await p.waitForSelector('#escolha-metodo:not([hidden])');
+    assert.ok(!(await p.isVisible('#emola')), '"Mudar a forma de pagamento" volta à escolha');
     // M-Pesa: tocar no símbolo abre logo a página da EscalePay
     const href = await p.getAttribute('[data-metodo=mpesa]', 'href');
     assert.match(href, /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=[A-Za-z0-9_-]{24}$/);
     await p.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
     const [popup] = await Promise.all([p.waitForEvent('popup'), p.click('[data-metodo=mpesa]')]);
     await popup.close();
-    assert.ok(!(await p.isVisible('#emola')), 'M-Pesa escolhido: o e-Mola esconde-se');
-    await p.waitForSelector('#estado-pagamento .roda');
+    await p.waitForSelector('#mpesa-titulo:not([hidden])');
+    assert.ok(!(await p.isVisible('#emola')) && !(await p.isVisible('#escolha-metodo')), 'M-Pesa escolhido: só o M-Pesa');
+    assert.ok(!(await p.$('#estado-pagamento .roda')), 'sem caixa "À espera da confirmação"');
     // ecrã limpo: no M-Pesa só "Abrir outra vez" e "Já paguei" (sem número nem explicações)
     assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#mpesa-info')), 'sem número nem explicação');
     assert.ok(await p.isVisible('#btn-pagar') && await p.isVisible('#btn-ja-paguei'));
@@ -532,6 +542,12 @@ try {
     assert.match(await pg.textContent('#btn-pagar'), /Pagar.*Multicaixa Express ou Referência/);
     assert.doesNotMatch(await pg.textContent('#btn-pagar'), /\d/, 'sem preço no botão');
     assert.match(await pg.getAttribute('#btn-pagar', 'href'), /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=/);
+    assert.ok(!(await pg.isVisible('#btn-ja-paguei')), 'Angola: "Já paguei" só depois de ir pagar');
+    await pg.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
+    const [jan] = await Promise.all([pg.waitForEvent('popup'), pg.click('#btn-pagar')]);
+    await jan.close();
+    await pg.waitForSelector('#btn-ja-paguei:not([hidden])');
+    assert.match(await pg.textContent('#btn-pagar'), /Abrir outra vez/);
     await pg.screenshot({ path: `${PASTA}/angola-pagar.png` });
     await c.close();
   });
@@ -820,6 +836,7 @@ try {
   await passo('melhorar: pagar plano com carta, rever a carta e descarregar o PDF', async () => {
     await q.waitForSelector('#planos-escolha .resumo-compra');
     await q.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
+    await q.click('#btn-ir-pagar');
     const [janela] = await Promise.all([q.waitForEvent('popup'), q.click('[data-metodo=mpesa]')]);
     await janela.close();
     await pagar('PEDIDO-B', '840000002', '1003', await q.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).sessao));
@@ -963,6 +980,7 @@ try {
     });
     const pg = await c.newPage();
     await pg.goto(BASE + '/#pagar');
+    await pg.click('#btn-ir-pagar');
     await pg.click('[data-metodo=emola]');
     await pg.waitForSelector('#emola:not([hidden])');
     assert.match(await pg.textContent('#emola'), /149 MT/);
@@ -1004,7 +1022,7 @@ try {
     assert.equal(e.token, '', 'o acesso terminou');
     assert.equal(e.cv.pessoal.nome, 'Joana Teste', 'o CV continua guardado');
     assert.notEqual(e.sessao, 'sessaoAntigaAntiga12345', 'sessão nova para o novo pagamento');
-    assert.ok(await pg.isVisible('[data-metodo=mpesa]'), 'pode desbloquear de novo');
+    assert.ok(await pg.isVisible('#btn-ir-pagar'), 'pode desbloquear de novo');
     await c.close();
   });
 

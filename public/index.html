@@ -264,6 +264,8 @@
           <div id="aviso-paginas"></div>
         </div>
         <div class="cartao pagamento" id="cartao-pagamento">
+          <!-- passo 1: só o botão "Pagar"; passo 2: a forma de pagamento; passo 3: só o método escolhido -->
+          <button type="button" class="btn btn-grande btn-bloco btn-pagar" id="btn-ir-pagar" hidden>Pagar agora <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           <div class="escolha-metodo" id="escolha-metodo" hidden>
             <h2 class="escolha-titulo">Como queres pagar?</h2>
             <div class="escolha-botoes" role="radiogroup" aria-label="Forma de pagamento">
@@ -272,6 +274,7 @@
             </div>
           </div>
           <div id="via-mpesa">
+          <p class="metodo-escolhido" id="mpesa-titulo" hidden><strong>Pagaste na página que abrimos?</strong><span>Quando terminares, carrega em “Já paguei”.</span></p>
           <p class="mpesa-info" id="mpesa-info" hidden>Abrimos a página de pagamento da EscalePay. Paga lá e volta a esta página: o teu CV desbloqueia sozinho.</p>
           <label class="campo" for="telefone-pagamento">Número M-Pesa com que vais pagar</label>
           <input type="tel" id="telefone-pagamento" inputmode="tel" autocomplete="tel" placeholder="84 123 4567">
@@ -281,6 +284,7 @@
             <a class="btn btn-grande btn-pagar" id="btn-pagar" target="_blank" rel="noopener">Pagar</a>
           </div>
           </div>
+          <p class="mudar-metodo"><button type="button" class="ligacao" id="btn-mudar-metodo" hidden>Mudar a forma de pagamento</button></p>
           <div class="emola" id="emola" hidden>
             <ol class="emola-passos">
               <li><span>Envia <strong id="emola-valor"></strong> por e-Mola para <strong id="emola-numero"></strong> (<span id="emola-nome"></span>).</span> <button type="button" class="btn btn-sec btn-peq" id="emola-copiar">Copiar número</button></li>
