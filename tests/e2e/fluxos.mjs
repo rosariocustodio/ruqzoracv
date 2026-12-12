@@ -167,15 +167,26 @@ try {
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
     await escolher('ambos');
     // a foto já não é pergunta: é pedida depois de ver o CV
-    // Durante as perguntas o CV não aparece. No fim: "pronto" (resumo) → botão para ver
-    await p.waitForSelector('text=o teu CV está pronto!', { timeout: 10000 });
-    assert.ok(await p.isVisible('.resumo >> text=1 experiência profissional'));
+    // pedido do dono: logo a seguir à última resposta, "A preparar o teu CV…" (passo a passo, sem pressa);
+    // "O teu CV está pronto!" só aparece DEPOIS do processamento, nunca antes (e sem botão "Ver o meu CV")
+    await p.waitForSelector('.montar');
+    const t0 = Date.now();
+    assert.equal(await p.$('[data-fim="revelar"]'), null, 'sem botão "Ver o meu CV" antes do processamento');
+    assert.doesNotMatch(await p.textContent('.montar'), /está pronto/, '"está pronto" não aparece antes de processar');
+    assert.ok(await p.isVisible('.montar-passos >> text=A organizar a tua experiência (1 trabalho)'));
+    assert.ok(await p.isVisible('.montar-passos >> text=A aplicar 8 estilos ao teu CV'));
     assert.equal(await p.$('#previa-final .cv'), null, 'o CV ainda não deve estar visível');
+    await p.waitForSelector('.montar-passos li.feito');
+    await p.screenshot({ path: `${PASTA}/2b-a-preparar.png` });
+    await p.waitForSelector('.montar.pronto', { timeout: 15000 });
+    assert.match(await p.textContent('.montar-titulo'), /^Ana, o teu CV está pronto!$/);
+    assert.equal(await p.$$eval('.montar-passos li:not(.feito)', (e) => e.length), 0, 'todos os passos marcados');
+    assert.equal(await p.textContent('.montar-pct'), '100%');
     await p.screenshot({ path: `${PASTA}/2b-pronto.png` });
-    await p.click('[data-fim="revelar"]');
-    // A preparar os estilos → todos numa grelha (8, conforme "o que é mais importante"; recomendado primeiro)
-    await p.waitForSelector('text=A preparar o teu CV em 8 estilos');
+    // todos numa grelha (8, conforme "o que é mais importante"; recomendado primeiro)
     await p.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 }); // a grelha aparece depois da preparação
+    assert.ok(Date.now() - t0 > 6000, `o processamento demora um pouco (${Date.now() - t0} ms), não é instantâneo`);
+    assert.match(await p.textContent('.estilos-pronto'), /Ana, o teu CV está pronto!/);
     await p.waitForSelector('.estilos-grelha [data-estilo="azul"] canvas.previa-imagem', { timeout: 15000 });
     const slides = await p.$$eval('.estilos-grelha .estilo-nome', (e) => e.map((x) => x.textContent));
     assert.equal(slides.length, 8, '8 estilos para escolher');
@@ -185,7 +196,8 @@ try {
     assert.match(await p.textContent('.estilos-frase'), /impressionar quem lê e para passar nos sistemas automáticos/);
     // telemóvel: 2 por linha
     const tops = await p.$$eval('.estilo-cartao', (e) => e.slice(0, 3).map((x) => Math.round(x.getBoundingClientRect().top)));
-    assert.ok(tops[0] === tops[1] && tops[2] > tops[1], '2 estilos por linha no telemóvel');
+    // (tolerância de alguns px: o cartão debaixo do último toque fica 2 px mais acima por causa do :hover)
+    assert.ok(Math.abs(tops[0] - tops[1]) <= 4 && tops[2] > tops[1] + 20, `2 estilos por linha no telemóvel (${tops})`);
     const iModerno = slides.indexOf('Azul Executivo');
     assert.ok(await p.isVisible('.estilos-grelha .selo-rec'));
     assert.equal(await p.$('#previa-final'), null, 'ainda sem preço antes de escolher');
@@ -759,7 +771,7 @@ try {
     let perguntas = 0;
     const notas = [];
     for (let i = 0; i < 30; i++) {
-      if (await q.$('[data-fim="revelar"]')) break;
+      if (await q.$('.montar, .escolher')) break;
       perguntas++;
       assert.ok(await q.isVisible('.nota-viva'), 'mostra a nota enquanto responde');
       notas.push(Number(await q.textContent('.nota-viva b')));
@@ -774,7 +786,8 @@ try {
       throw new Error('pergunta sem resposta possível: ' + await q.textContent('.assist-pergunta'));
     }
     assert.ok(perguntas >= 1 && perguntas <= 8, `só as perguntas do que falta (${perguntas}), não 15+`);
-    // 3) a nota subiu (pelas mesmas regras) e nunca desce
+    // 3) depois do processamento: a nota subiu (pelas mesmas regras) e nunca desce
+    await q.waitForSelector('.medir-fora', { state: 'detached', timeout: 20000 });
     const de = Number(await q.textContent('.nota-subiu .nota-de'));
     const para = Number(await q.textContent('.nota-subiu .nota-para'));
     assert.equal(de, notaAntes, 'parte da nota da análise');
@@ -789,8 +802,6 @@ try {
     assert.match(cv.perfil, /^Assistente administrativa organizada/, 'perfil com as palavras da própria pessoa');
     assert.ok(cv.formacao.some((f) => /12\.ª classe/.test(f.curso)), 'a 2.ª formação não se perdeu');
     assert.match(cv.pessoal.titulo, /Assistente Administrativa/, 'no feminino (corrigido para Feminino)');
-    await q.click('[data-fim="revelar"]');
-    await q.waitForSelector('.medir-fora', { state: 'detached', timeout: 15000 });
     assert.equal(await q.textContent('.estilos-grelha .estilo-nome'), 'Petróleo e Cobre', 'administração → Petróleo e Cobre');
     await q.click('[data-ver-estilo="0"]');
     await q.click('[data-escolher-estilo]');

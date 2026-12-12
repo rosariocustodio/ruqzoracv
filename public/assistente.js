@@ -666,8 +666,10 @@ export function criarAssistente(ctx) {
       return caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     if (s[A().pos].id === 'final' && passo.id !== 'final') {
-      A().fase = 'pronto';
+      // pedido do dono: sem ecrã "está pronto" antes do processamento — vai logo para "A preparar…"
+      A().fase = 'preparar';
       ctx.evento?.('fim_perguntas');
+      ctx.evento?.('ver_cv');
     }
     ctx.guardar();
     try { history.pushState({ cvcerto: 'pergunta' }, '', location.hash || '#criar'); } catch { /* sem histórico: não faz mal */ }
@@ -800,33 +802,41 @@ export function criarAssistente(ctx) {
       </div>`;
   }
 
-  // 1) Conclusão: resumo do que foi montado + botão para ver.
-  function htmlPronto() {
-    const nome = primeiroNome();
+  // "A nota do teu CV 57 → 97" (modo melhorar), mostrada por cima dos estilos.
+  function htmlNotaSubiu() {
     const nota = melhorar() ? ctx.notaAtual?.() : null;
-    const subiu = nota && A().notaInicial != null ? `
+    return nota && A().notaInicial != null ? `
         <div class="nota-subiu"><span>A nota do teu CV</span><strong><s class="nota-de">${A().notaInicial}</s> ${ic('seta')} <b class="nota-para">${nota.nota}</b><small>/100</small></strong>
         ${nota.escritaPorMelhorar ? '<p>Os pontos de escrita (verbos de ação, frases curtas) são melhorados pela IA depois de desbloqueares o CV.</p>' : ''}</div>` : '';
-    return `
-      <div class="assist-fim pronto">
-        <div class="assist-fim-icone grande">${ic('check')}</div>
-        <h2>${nome ? `${nome}, o teu CV está pronto!` : 'O teu CV está pronto!'}</h2>${subiu}
-        <p>Montámos o teu CV com tudo o que respondeste:</p>
-        <ul class="resumo">${resumoCV(A().R).map((l) => `<li>${ic('check')}<span>${esc(l)}</span></li>`).join('')}</ul>
-        <p class="pronto-convite">Podes carregar no botão abaixo para o ver.</p>
-        <button class="btn btn-grande btn-bloco btn-revelar" data-fim="revelar">${ic('olho')}Ver o meu CV</button>
-      </div>`;
   }
 
-  // 2) "A preparar o teu CV em 5 estilos…": o código ajusta os dados à folha A4 em cada estilo
-  //    e prepara as imagens (por baixo, escondido) enquanto os passos se vão marcando.
-  const PASSOS_PREPARAR = ['A organizar os teus dados', 'A ajustar tudo à folha A4', 'A aplicar os estilos ao teu CV', 'A escolher o melhor para a tua área'];
-  function htmlPreparar(n) {
+  // "A preparar o teu CV…" (pedido do dono: logo a seguir à última resposta, sem pressa, um passo de cada vez).
+  // Cada passo é o que o código faz de facto: arrumar as respostas no CV, ajustar à folha A4 e desenhar
+  // os estilos (por baixo, escondido). Só no fim aparece "O teu CV está pronto!".
+  function passosPreparar(n) {
+    const R = A().R;
+    const exps = experiencias(R).filter((e) => e.cargo).length;
+    const passos = ['A organizar os teus dados e contactos'];
+    if (R.nivel) passos.push('A arrumar a tua formação académica');
+    passos.push(exps ? `A organizar a tua experiência (${exps} ${exps === 1 ? 'trabalho' : 'trabalhos'})` : 'A preparar o teu perfil para primeiro emprego');
+    passos.push('A escrever o teu perfil profissional');
+    passos.push('A destacar as tuas competências e idiomas');
+    passos.push('A ajustar tudo à folha A4');
+    passos.push(`A aplicar ${n} estilos ao teu CV`);
+    passos.push(R.foco === 'ats' ? 'A pôr primeiro os estilos lidos pelos sistemas' : 'A escolher o melhor estilo para ti');
+    return passos;
+  }
+  // tempo de cada passo (ms): desigual, como um trabalho a sério; o total fica em ~8 s
+  const TEMPOS_PREPARAR = [800, 950, 1150, 1050, 900, 1250, 1100, 850];
+  function htmlPreparar(passos) {
     return `
       <div class="montar">
         <div class="roda montar-roda"></div>
-        <h2>A preparar o teu CV em ${n} estilos…</h2>
-        <ul class="montar-passos">${PASSOS_PREPARAR.map((t, i) => `<li data-m="${i}">${ic('check')}<span>${t}</span></li>`).join('')}</ul>
+        <div class="montar-feito">${ic('check')}</div>
+        <h2 class="montar-titulo">A preparar o teu CV…</h2>
+        <div class="montar-barra"><i></i></div>
+        <p class="montar-pct">0%</p>
+        <ul class="montar-passos">${passos.map((t, i) => `<li data-m="${i}">${ic('check')}<span>${esc(t)}</span></li>`).join('')}</ul>
       </div>`;
   }
 
@@ -837,7 +847,7 @@ export function criarAssistente(ctx) {
     const selo = A().R.foco === 'ats' ? 'Recomendado para os sistemas' : 'Recomendado para a tua área';
     return `
       <div class="assist-fim escolher">
-        <p class="sobretitulo">Último passo</p>
+        <p class="estilos-pronto">${ic('check')}${primeiroNome() ? `${primeiroNome()}, o teu CV está pronto!` : 'O teu CV está pronto!'}</p>${htmlNotaSubiu()}
         <h2>Escolhe o estilo do teu CV</h2>
         <p class="estilos-frase">${esc(fraseEstilos(A().R))}</p>
         <div class="estilos-todos">
@@ -1007,13 +1017,9 @@ export function criarAssistente(ctx) {
     const def = P[passo.id];
     if (def.tipo === 'fim') {
       temporizadores.forEach(clearTimeout);
-      const fase = ['preparar', 'escolher', 'revelado'].includes(A().fase) ? A().fase : 'pronto';
+      const fase = ['escolher', 'revelado'].includes(A().fase) ? A().fase : 'preparar';
       // pedido do dono: quem entrou só para experimentar pode começar tudo de zero (pede confirmação)
       const voltarBtn = `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button><button class="btn btn-suave btn-peq" data-fim="novo">${ic('desfazer')}Começar do zero</button></div>`;
-      if (fase === 'pronto') {
-        caixa.innerHTML = htmlPronto() + voltarBtn;
-        return;
-      }
       if (fase === 'preparar' || fase === 'escolher') {
         ctx.prepararCV?.();
         const ids = modelosParaEscolher(A().R);
@@ -1025,9 +1031,35 @@ export function criarAssistente(ctx) {
         }
         // A preparar: mostra os passos e, escondido por baixo, já monta e desenha os estilos.
         const largura = caixa.clientWidth;
-        caixa.innerHTML = `${htmlPreparar(ids.length)}<div class="medir-fora" style="width:${largura}px">${htmlEscolher(ids)}${voltarBtn}</div>`;
+        const passos = passosPreparar(ids.length);
+        caixa.innerHTML = `${htmlPreparar(passos)}<div class="medir-fora" style="width:${largura}px">${htmlEscolher(ids)}${voltarBtn}</div>`;
         requestAnimationFrame(() => desenharEstilos(caixa.querySelector('.medir-fora')));
-        temporizadores = PASSOS_PREPARAR.map((_, i) => setTimeout(() => caixa?.querySelector(`[data-m="${i}"]`)?.classList.add('feito'), 400 + i * 550));
+        const tempos = passos.map((_, i) => TEMPOS_PREPARAR[i % TEMPOS_PREPARAR.length]);
+        const total = tempos.reduce((a, b) => a + b, 0);
+        const el = (q) => caixa?.querySelector(q);
+        let t = 300;
+        temporizadores = [setTimeout(() => el('[data-m="0"]')?.classList.add('ativo'), t)];
+        tempos.forEach((d, i) => {
+          t += d;
+          const pct = Math.round((tempos.slice(0, i + 1).reduce((a, b) => a + b, 0) / total) * 100);
+          temporizadores.push(setTimeout(() => {
+            el(`[data-m="${i}"]`)?.classList.replace('ativo', 'feito');
+            el(`[data-m="${i + 1}"]`)?.classList.add('ativo');
+            const barra = el('.montar-barra i');
+            if (barra) barra.style.width = `${pct}%`;
+            const p = el('.montar-pct');
+            if (p) p.textContent = `${pct}%`;
+          }, t));
+        });
+        // no fim: "O teu CV está pronto!" por um instante e depois os estilos
+        t += 300;
+        temporizadores.push(setTimeout(() => {
+          const m = el('.montar');
+          if (!m) return;
+          m.classList.add('pronto');
+          el('.montar-titulo').textContent = primeiroNome() ? `${A().R.nome.trim().split(/\s+/)[0]}, o teu CV está pronto!` : 'O teu CV está pronto!';
+        }, t));
+        t += 1500;
         temporizadores.push(setTimeout(() => {
           if (A().fase !== 'preparar') return;
           A().fase = 'escolher';
@@ -1036,7 +1068,7 @@ export function criarAssistente(ctx) {
           caixa.replaceChildren(...fora.childNodes);
           ligarCarrossel();
           caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 400 + PASSOS_PREPARAR.length * 550 + 250));
+        }, t));
         return;
       }
       caixa.innerHTML = htmlRevelado() + voltarBtn;
@@ -1125,7 +1157,7 @@ export function criarAssistente(ctx) {
     if (b.hasAttribute('data-tudo-certo')) {
       A().etapa = 'perguntas';
       A().pos = 0;
-      if (lista().length <= 1) A().fase = 'pronto'; // não falta nada: vai direto ao fim
+      if (lista().length <= 1) { A().fase = 'preparar'; ctx.evento?.('ver_cv'); } // não falta nada: vai direto ao fim
       ctx.guardar();
       try { history.pushState({ cvcerto: 'pergunta' }, '', location.hash || '#criar'); } catch { /* sem histórico */ }
       desenhar();

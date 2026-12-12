@@ -1689,3 +1689,20 @@ small.aviso-suave { display: block; }
 .foto-mini-link { font-size: 13px; color: var(--suave) !important; padding: 4px; }
 .cores.cores-compactas { margin: 0; gap: 8px; }
 .cores.cores-compactas .cor { width: 34px; height: 34px; }
+
+/* "A preparar o teu CV…" — um passo de cada vez, com barra e %; no fim "está pronto" */
+.montar-passos li.ativo { color: var(--tinta); font-weight: 600; }
+.montar-passos li.ativo .ic { border-color: var(--primaria, #2563eb); border-top-color: transparent; animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+.montar-barra { height: 8px; max-width: 340px; margin: 0 auto 6px; background: var(--linha, #e5e7eb); border-radius: 99px; overflow: hidden; }
+.montar-barra i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2563eb, #22c55e); border-radius: inherit; transition: width .6s ease; }
+.montar-pct { margin: 0 0 16px; font-weight: 700; color: var(--suave); font-variant-numeric: tabular-nums; }
+.montar-feito { display: none; width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 50%; background: #22c55e; color: #fff; align-items: center; justify-content: center; }
+.montar-feito .ic { width: 30px; height: 30px; stroke-width: 3; }
+.montar.pronto .montar-roda { display: none; }
+.montar.pronto .montar-feito { display: flex; animation: saltar .5s ease; }
+.montar.pronto .montar-titulo { color: #15803d; }
+@keyframes saltar { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: scale(1); opacity: 1; } }
+.estilos-pronto { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 6px; font-weight: 700; color: #15803d; }
+.estilos-pronto .ic { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: #22c55e; color: #fff; stroke-width: 3; }
+@media (prefers-reduced-motion: reduce) { .montar-passos li.ativo .ic { animation-duration: 1.6s; } }
