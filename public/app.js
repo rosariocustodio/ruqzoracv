@@ -878,6 +878,7 @@ const assistente = criarAssistente({
   },
   avisoTamanho: (r) => (r && !r.cabe ? aviso('atencao', avisoTamanho(r.paginas, paginasPermitidas())) : ''),
   terminar(acao) {
+    if (acao === 'novo') return novoCV();
     if (acao === 'ver') return abrirJanela('cv');
     if (acao === 'carta') {
       registarEvento('carta_inicio');
@@ -956,10 +957,12 @@ function eventoMeta(etapa) {
   else if (etapa === 'fim_perguntas') pixel('Lead');
   else if (etapa === 'ver_cv') pixel('ViewContent', { content_name: 'CV pronto' });
   else if (etapa === 'escolheu_modelo') pixel('EscolheuEstilo');
-  // "Pagamento iniciado" = a pessoa vai MESMO pagar (abre a EscalePay ou escolhe e-Mola), uma vez por CV.
-  // Antes disparava ao chegar ao ecrã do preço: a Meta contava pessoas que nunca abriram o checkout.
+  // "Pagamento iniciado": no M-Pesa e em Angola quem o envia é a EscalePay, quando o checkout abre
+  // (o dono confirmou no "Testar eventos"); se o site também o enviasse, contava a dobrar.
+  // O site só o envia no e-Mola (que não passa pela EscalePay), uma vez por CV.
   else if (etapa === 'ir_pagamento') pixel('VerPagamento', valor(E.plano));
-  else if ((etapa === 'clicou_pagar' || etapa === 'metodo_emola') && !E.funil?.meta_ic) {
+  else if (etapa === 'clicou_pagar') pixel('AbriuCheckout', valor(E.plano));
+  else if (etapa === 'metodo_emola' && !E.funil?.meta_ic) {
     E.funil.meta_ic = 1;
     guardar();
     pixel('InitiateCheckout', valor(E.plano));

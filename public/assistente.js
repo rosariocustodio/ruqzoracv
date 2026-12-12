@@ -1004,7 +1004,8 @@ export function criarAssistente(ctx) {
     if (def.tipo === 'fim') {
       temporizadores.forEach(clearTimeout);
       const fase = ['preparar', 'escolher', 'revelado'].includes(A().fase) ? A().fase : 'pronto';
-      const voltarBtn = `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button></div>`;
+      // pedido do dono: quem entrou só para experimentar pode começar tudo de zero (pede confirmação)
+      const voltarBtn = `<div class="assist-nav"><button class="btn btn-suave btn-peq" data-voltar>${ic('voltar')}Voltar às perguntas</button><button class="btn btn-suave btn-peq" data-fim="novo">${ic('desfazer')}Começar do zero</button></div>`;
       if (fase === 'pronto') {
         caixa.innerHTML = htmlPronto() + voltarBtn;
         return;

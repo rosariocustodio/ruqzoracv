@@ -441,7 +441,9 @@ test('pixel: sem eventos automáticos (botões/formulários) e sem Purchase no n
   // "Pagamento iniciado" só quando a pessoa vai MESMO pagar (abre a EscalePay / escolhe e-Mola),
   // nunca ao chegar ao ecrã do preço (era isso que dava InitiateCheckout sem visitas ao checkout)
   assert.doesNotMatch(app, /'ir_pagamento'\) pixel\('InitiateCheckout'/);
-  assert.match(app, /etapa === 'clicou_pagar' \|\| etapa === 'metodo_emola'\) && !E\.funil\?\.meta_ic/);
+  // no M-Pesa/Angola o InitiateCheckout vem da EscalePay (ao abrir o checkout): o site não o repete
+  assert.doesNotMatch(app, /'clicou_pagar'[^\n]*InitiateCheckout/);
+  assert.match(app, /etapa === 'metodo_emola' && !E\.funil\?\.meta_ic/);
   // checkout no MESMO separador (o navegador do Facebook/Instagram perde separadores novos)
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /id="btn-pagar"[^>]*target="_blank"/);

@@ -221,6 +221,11 @@ try {
     assert.match(await p.textContent('.ajustes-cv .foto-chip'), /^\s*Foto\s*$/);
     assert.ok(await p.$('.ajustes-cv .cores .cor'), 'as cores ao lado da foto');
     assert.equal(await p.$$eval('.assist-fim.revelado .btn', (bs) => bs.filter((b) => b.offsetParent).length), 3, 'só 3 botões: Desbloquear CV, Juntar carta, Editar');
+    // "Começar do zero" existe e pede confirmação (cancelar não apaga nada)
+    assert.ok(await p.isVisible('[data-fim="novo"]'), 'botão "Começar do zero"');
+    p.once('dialog', (d) => d.dismiss());
+    await p.click('[data-fim="novo"]');
+    assert.ok(await p.isVisible('.assist-fim.revelado'), 'cancelar: o CV continua');
     await p.setInputFiles('#assist-foto', 'public/img/exemplo-rita.jpg');
     await p.waitForSelector('.foto-chip.com-foto img');
     assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv.pessoal.foto.startsWith('data:image/jpeg')), 'foto guardada só no telemóvel');
