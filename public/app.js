@@ -374,27 +374,35 @@ function rasterizarPrevia(alvo, html, maxPaginas, largura, soPrimeira) {
 }
 
 /**
- * Marca de água quase invisível, gravada na imagem: muito clara e espaçada, nunca por cima do nome
- * e do topo do CV (o CV tem de parecer bonito e profissional), mais um pequeno aviso no rodapé.
- * Só quem olha com atenção a nota. Desenha também as quebras de página.
+ * Marca de água VISÍVEL, gravada na imagem (decisão do dono, dez. 2026: com a marca quase invisível,
+ * metade das pessoas via o CV pronto, fazia captura de ecrã e saía sem pagar; um site não consegue
+ * impedir capturas). O topo (nome e título) fica limpo para a pessoa ver o CV dela bonito; o resto
+ * leva "PRÉ-VISUALIZAÇÃO · CVCERTO" em diagonal, escuro com contorno claro (vê-se no branco e nas
+ * barras escuras), e deixa de servir para enviar a uma empresa. Desenha também as quebras de página.
  */
 function gravarMarcaDeAgua(canvas, paginas) {
   const ctx = canvas.getContext('2d');
   const k = canvas.width / A4_L;
-  const texto = 'CVCerto · pré-visualização';
+  const texto = 'PRÉ-VISUALIZAÇÃO · CVCERTO';
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, Math.round(0.26 * A4_A * k), canvas.width, canvas.height); // o topo (nome e título) fica limpo
+  ctx.rect(0, Math.round(0.22 * A4_A * k), canvas.width, canvas.height); // o topo (nome e título) fica limpo
   ctx.clip();
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.07)';
-  ctx.font = `600 ${Math.max(7, Math.round(12 * k))}px Helvetica, Arial, sans-serif`;
+  ctx.font = `800 ${Math.max(8, Math.round(30 * k))}px Helvetica, Arial, sans-serif`;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(1, 2.2 * k);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.17)';
   ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((-28 * Math.PI) / 180);
-  const passoX = ctx.measureText(texto).width + 170 * k;
-  const passoY = 200 * k;
+  ctx.rotate((-30 * Math.PI) / 180);
+  const passoX = ctx.measureText(texto).width + 90 * k;
+  const passoY = 135 * k;
   const raio = Math.hypot(canvas.width, canvas.height);
   for (let y = -raio, linha = 0; y < raio; y += passoY, linha++) {
-    for (let x = -raio - (linha % 2) * (passoX / 2); x < raio; x += passoX) ctx.fillText(texto, x, y);
+    for (let x = -raio - (linha % 2) * (passoX / 2); x < raio; x += passoX) {
+      ctx.strokeText(texto, x, y);
+      ctx.fillText(texto, x, y);
+    }
   }
   ctx.restore();
   // pequeno aviso no rodapé de cada página
@@ -424,11 +432,11 @@ function gravarMarcaDeAgua(canvas, paginas) {
 }
 
 let idMarca = 0;
-/** Marca de água discreta: texto cinzento fino, em linhas diagonais, sem cortes. */
+/** Marca de água visível (sem a biblioteca de imagem): o mesmo texto da imagem, em linhas diagonais. */
 function marcaDeAgua() {
   const id = `ma${++idMarca}`;
-  return `<svg class="marca-agua" aria-hidden="true"><defs><pattern id="${id}" width="420" height="150" patternUnits="userSpaceOnUse" patternTransform="rotate(-28)">
-    <text x="12" y="34" fill="rgba(15,23,42,.06)" font-family="Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" letter-spacing="2.4">CVCERTO · PRÉ-VISUALIZAÇÃO</text>
+  return `<svg class="marca-agua" aria-hidden="true"><defs><pattern id="${id}" width="520" height="135" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+    <text x="12" y="34" fill="rgba(15,23,42,.17)" stroke="rgba(255,255,255,.32)" stroke-width="1.2" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="800">PRÉ-VISUALIZAÇÃO · CVCERTO</text>
   </pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
 }
 

@@ -259,7 +259,7 @@ try {
     await p.waitForSelector('#previa-final canvas.previa-imagem');
     assert.match(await p.textContent('.revelado-topo'), /Azul Executivo/);
     // A imagem tem o CV INTEIRO: no Azul Executivo a barra lateral ocupa ~36 % da largura (285 de 794 px).
-    // Marca de água muito leve: o topo (nome) fica limpo e há só traços muito claros mais abaixo.
+    // Marca de água VISÍVEL (decisão do dono: a captura de ecrã não pode servir): o topo (nome) fica limpo.
     const analise = await p.$eval('#previa-final canvas', (c) => {
       const ctx = c.getContext('2d');
       const y = Math.round(c.height * 0.6);
@@ -267,10 +267,12 @@ try {
       let fimLateral = 0;
       for (let x = 0; x < c.width; x++) { const [r, g, b] = [linha[x * 4], linha[x * 4 + 1], linha[x * 4 + 2]]; if (b > r + 25 && r < 120) fimLateral = x; }
       const contar = (x0, y0, w, h) => { const d = ctx.getImageData(Math.round(c.width * x0), Math.round(c.height * y0), Math.round(c.width * w), Math.round(c.height * h)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 250 && d[i] > 205) n++; return n; };
-      return { lateral: fimLateral / c.width, marcaBaixo: contar(0.45, 0.82, 0.5, 0.12) };
+      const total = (x0, y0, w, h) => Math.round(c.width * w) * Math.round(c.height * h);
+      return { lateral: fimLateral / c.width, marcaBaixo: contar(0.45, 0.82, 0.5, 0.12), areaBaixo: total(0.45, 0.82, 0.5, 0.12), marcaTopo: contar(0.40, 0.02, 0.55, 0.12) / total(0.40, 0.02, 0.55, 0.12) };
     });
     assert.ok(analise.lateral > 0.31 && analise.lateral < 0.41, `barra lateral devia ter ~36 % (tem ${Math.round(analise.lateral * 100)} %)`);
-    assert.ok(analise.marcaBaixo > 3, 'há uma marca de água leve gravada na imagem');
+    assert.ok(analise.marcaBaixo / analise.areaBaixo > 0.03, `marca de água bem visível gravada na imagem (${(100 * analise.marcaBaixo / analise.areaBaixo).toFixed(1)} %)`);
+    assert.ok(analise.marcaTopo < 0.03, `o topo (nome) fica limpo (${(100 * analise.marcaTopo).toFixed(1)} %)`);
     // CV com MUITO pouca informação (1 trabalho, 2 tarefas): o código ajusta letra e espaços
     // para a folha não ficar meio vazia. Num CV normal a ocupação passa dos 90 %.
     const ocupacao = Number(await p.getAttribute('#previa-final', 'data-ocupacao'));
