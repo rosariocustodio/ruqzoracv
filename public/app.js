@@ -956,8 +956,14 @@ function eventoMeta(etapa) {
   else if (etapa === 'fim_perguntas') pixel('Lead');
   else if (etapa === 'ver_cv') pixel('ViewContent', { content_name: 'CV pronto' });
   else if (etapa === 'escolheu_modelo') pixel('EscolheuEstilo');
-  else if (etapa === 'ir_pagamento') pixel('InitiateCheckout', valor(E.plano));
-  else if (etapa === 'clicou_pagar') pixel('AddPaymentInfo', valor(E.plano));
+  // "Pagamento iniciado" = a pessoa vai MESMO pagar (abre a EscalePay ou escolhe e-Mola), uma vez por CV.
+  // Antes disparava ao chegar ao ecrã do preço: a Meta contava pessoas que nunca abriram o checkout.
+  else if (etapa === 'ir_pagamento') pixel('VerPagamento', valor(E.plano));
+  else if ((etapa === 'clicou_pagar' || etapa === 'metodo_emola') && !E.funil?.meta_ic) {
+    E.funil.meta_ic = 1;
+    guardar();
+    pixel('InitiateCheckout', valor(E.plano));
+  }
   // a COMPRA não vai daqui: quem a envia à Meta é a EscalePay (Pixel + API de Conversões no
   // checkout, decisão do dono), senão cada venda contava a dobrar
 }
@@ -1744,24 +1750,33 @@ function telefoneDoFormulario() {
   return n;
 }
 
-function aoClicarPagar(ev) {
+/**
+ * Vai para a página de pagamento da EscalePay NO MESMO SEPARADOR (pedido do dono, dez. 2026): o navegador
+ * interno do Facebook/Instagram bloqueia ou perde os separadores novos (target="_blank"/window.open).
+ * Antes de sair guarda tudo (o CV já vive no localStorage; aqui fica "à espera" e a sessão vai no link).
+ * Ao voltar (botão "voltar" do telemóvel), o site abre no #pagar, no "Já paguei", e verifica sozinho.
+ */
+function irParaCheckout(url) {
+  E.aguardar = { plano: E.plano, desde: Date.now() };
+  if (!E.metodo) E.metodo = 'mpesa';
+  guardar();
   registarEvento('clicou_pagar');
+  if (location.hash !== '#pagar') history.replaceState(null, '', '#pagar');
+  // um instante para o Pixel e o contador saírem antes de mudar de página
+  setTimeout(() => { location.href = url; }, 350);
+}
+
+function aoClicarPagar(ev) {
+  ev.preventDefault();
   if (CONFIG.teste) {
-    ev.preventDefault();
+    registarEvento('clicou_pagar');
     desbloquearTeste();
     return;
   }
   const info = planoInfo(E.plano);
-  if (!info.checkout) {
-    ev.preventDefault();
-    return;
-  }
-  // o número já não se pede (o pagamento reconhece-se pela sessão no link)
-  E.aguardar = { plano: E.plano, desde: Date.now() };
-  if (!E.metodo) E.metodo = 'mpesa';
-  guardar();
-  iniciarVerificacao();
-  setTimeout(desenharPagar, 0);
+  const url = ev.currentTarget.getAttribute('href');
+  if (!info.checkout || !url) return;
+  irParaCheckout(url);
 }
 
 function iniciarVerificacao() {
@@ -2368,15 +2383,16 @@ function ligarEventos() {
     guardar();
     desenharPagar();
   });
-  $$('[data-metodo]').forEach((b) => b.addEventListener('click', () => {
+  $$('[data-metodo]').forEach((b) => b.addEventListener('click', (ev) => {
     E.metodo = b.dataset.metodo;
-    if (E.metodo === 'mpesa' && b.getAttribute('href')) {
-      // a página da EscalePay abre logo (o link segue); o site fica à espera da confirmação
-      const tel = $('#telefone-pagamento');
-      if (!normalizarTelefone(E.telefone) && normalizarTelefone(tel.value)) E.telefone = tel.value.trim();
-      E.aguardar = { plano: E.plano, desde: Date.now() };
-      registarEvento('clicou_pagar');
-      iniciarVerificacao();
+    if (E.metodo === 'mpesa') {
+      // a página da EscalePay abre no MESMO separador (funciona no navegador do Facebook/Instagram)
+      ev.preventDefault();
+      const url = b.getAttribute('href');
+      if (!url) return;
+      registarEvento('metodo_mpesa');
+      irParaCheckout(url);
+      return;
     }
     guardar();
     desenharPagar();
@@ -2385,6 +2401,12 @@ function ligarEventos() {
   $('#codigo-desbloqueio').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') usarCodigo(); });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && E.aguardar && !pago()) verificarPagamento(false);
+  });
+  // de volta da EscalePay pelo botão "voltar": a página pode vir da memória do navegador (sem recarregar)
+  addEventListener('pageshow', (ev) => {
+    if (!ev.persisted) return;
+    E = carregarEstado();
+    if (E.aguardar && !pago()) { if (rotaAtual === 'pagar') desenharPagar(); iniciarVerificacao(); verificarPagamento(false); }
   });
 
   // carta
@@ -2493,5 +2515,6 @@ desenharPrecos();
 atualizarTopo();
 mostrarEcra();
 carregarConfig();
-if (E.aguardar && !pago()) iniciarVerificacao();
+// quem volta da página de pagamento: verifica logo (sem esperar 6 s) e continua a verificar
+if (E.aguardar && !pago()) { iniciarVerificacao(); setTimeout(() => verificarPagamento(false), 800); }
 if (pago()) atualizarUsos();

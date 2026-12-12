@@ -310,8 +310,11 @@ try {
     const href = await p.getAttribute('[data-metodo=mpesa]', 'href');
     assert.match(href, /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=[A-Za-z0-9_-]{24}$/);
     await p.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
-    const [popup] = await Promise.all([p.waitForEvent('popup'), p.click('[data-metodo=mpesa]')]);
-    await popup.close();
+    // abre no MESMO separador (funciona no navegador do Facebook/Instagram) e volta-se com "voltar"
+    await Promise.all([p.waitForURL(/checkout\.escalepay\.com\/1002\?utm_content=/), p.click('[data-metodo=mpesa]')]);
+    assert.equal(p.context().pages().length, 1, 'sem separador novo');
+    await p.goBack();
+    await p.waitForURL(/#pagar$/);
     await p.waitForSelector('#mpesa-titulo:not([hidden])');
     assert.ok(!(await p.isVisible('#emola')) && !(await p.isVisible('#escolha-metodo')), 'M-Pesa escolhido: só o M-Pesa');
     assert.ok(!(await p.$('#estado-pagamento .roda')), 'sem caixa "À espera da confirmação"');
@@ -543,8 +546,8 @@ try {
     assert.match(await pg.getAttribute('#btn-pagar', 'href'), /^https:\/\/checkout\.escalepay\.com\/1002\?utm_content=/);
     assert.ok(!(await pg.isVisible('#btn-ja-paguei')), 'Angola: "Já paguei" só depois de ir pagar');
     await pg.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
-    const [jan] = await Promise.all([pg.waitForEvent('popup'), pg.click('#btn-pagar')]);
-    await jan.close();
+    await Promise.all([pg.waitForURL(/checkout\.escalepay\.com\/1002/), pg.click('#btn-pagar')]);
+    await pg.goBack();
     await pg.waitForSelector('#btn-ja-paguei:not([hidden])');
     assert.match(await pg.textContent('#btn-pagar'), /Abrir outra vez/);
     await pg.screenshot({ path: `${PASTA}/angola-pagar.png` });
@@ -836,8 +839,9 @@ try {
     await q.waitForSelector('#planos-escolha .resumo-compra');
     await q.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
     await q.click('#btn-ir-pagar');
-    const [janela] = await Promise.all([q.waitForEvent('popup'), q.click('[data-metodo=mpesa]')]);
-    await janela.close();
+    await Promise.all([q.waitForURL(/checkout\.escalepay\.com\/1003/), q.click('[data-metodo=mpesa]')]);
+    await q.goBack();
+    await q.waitForSelector('#btn-ja-paguei:not([hidden])');
     await pagar('PEDIDO-B', '840000002', '1003', await q.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).sessao));
     await q.click('#btn-ja-paguei');
     await q.waitForSelector('#faixa-pago >> text=CV + Carta', { timeout: 20000 });

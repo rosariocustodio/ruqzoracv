@@ -438,6 +438,36 @@ test('pixel: sem eventos automáticos (botões/formulários) e sem Purchase no n
   assert.ok(px.indexOf("'autoConfig'") < px.indexOf("fbq('init'"), 'autoConfig antes do init');
   assert.doesNotMatch(app, /pixel\('Purchase'/);
   assert.match(app, /pixel\('InitiateCheckout'/);
+  // "Pagamento iniciado" só quando a pessoa vai MESMO pagar (abre a EscalePay / escolhe e-Mola),
+  // nunca ao chegar ao ecrã do preço (era isso que dava InitiateCheckout sem visitas ao checkout)
+  assert.doesNotMatch(app, /'ir_pagamento'\) pixel\('InitiateCheckout'/);
+  assert.match(app, /etapa === 'clicou_pagar' \|\| etapa === 'metodo_emola'\) && !E\.funil\?\.meta_ic/);
+  // checkout no MESMO separador (o navegador do Facebook/Instagram perde separadores novos)
+  const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /id="btn-pagar"[^>]*target="_blank"/);
+  assert.doesNotMatch(html, /data-metodo="mpesa"[^>]*target="_blank"/);
+  assert.doesNotMatch(app, /window\.open\(/);
+  assert.match(app, /location\.href = url/);
+});
+
+test('telefone: Angola (9 dígitos a começar por 9, com ou sem +244) e Moçambique', () => {
+  assert.equal(normalizarTelefone('923 456 789'), '244923456789');
+  assert.equal(normalizarTelefone('+244 923 456 789'), '244923456789');
+  assert.equal(normalizarTelefone('00244923456789'), '244923456789');
+  assert.equal(normalizarTelefone('244923456789'), '244923456789');
+  assert.equal(normalizarTelefone('84 123 4567'), '258841234567');
+  assert.equal(normalizarTelefone('+258 87 176 8651'), '258871768651');
+  assert.equal(normalizarTelefone('123'), '');
+});
+
+test('links de checkout dos 2 planos à venda (os produtos da EscalePay)', async () => {
+  const { linkCheckout } = await import('../servidor/planos.mjs');
+  const antes = { ...process.env };
+  delete process.env.PRODUCT_CV2; delete process.env.PRODUCT_CARTA;
+  try {
+    assert.equal(linkCheckout('cv2'), 'https://checkout.escalepay.com/3676943');
+    assert.equal(linkCheckout('carta'), 'https://checkout.escalepay.com/4274951');
+  } finally { Object.assign(process.env, antes); }
 });
 
 // ---------- painel: números verdadeiros ----------
