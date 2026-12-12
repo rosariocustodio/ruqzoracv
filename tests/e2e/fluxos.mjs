@@ -110,8 +110,6 @@ try {
     await escolher('vendas');
     await escolher('Feminino');
     await escolher('Vendedora');
-    assert.match(await p.textContent('.assist-pergunta'), /O que é mais importante para ti no CV\?/);
-    await escolher('ambos');
     await escolher('12.ª classe');
     await escolher('Letras');
     await p.click('[data-saltar]'); // escola
@@ -164,7 +162,10 @@ try {
     await responder('Gerente, Loja Central');
     await responder('84 111 2222');
     await escolher('Não'); // mais referências
+    // "O que é mais importante?" é a última pergunta, mesmo antes dos estilos (pedido do dono)
+    assert.match(await p.textContent('.assist-pergunta'), /O que é mais importante para ti no CV\?/);
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
+    await escolher('ambos');
     // a foto já não é pergunta: é pedida depois de ver o CV
     // Durante as perguntas o CV não aparece. No fim: "pronto" (resumo) → botão para ver
     await p.waitForSelector('text=o teu CV está pronto!', { timeout: 10000 });
@@ -431,7 +432,6 @@ try {
     await escolher('vendas');
     await escolher('Masculino');
     await escolher('Vendedor');
-    await escolher('recrutadores');
     await escolher('12.ª classe');
     await escolher('Letras');
     await pg.click('[data-saltar]'); // escola

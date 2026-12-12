@@ -168,21 +168,23 @@ test('assistente: 8 estilos para escolher, conforme o que é mais importante (im
 
 test('assistente: começa pelo trabalho que procura; o nome e os contactos só depois das competências', () => {
   const s = ids({ ...respostasNovas(), temExp: 'Não' });
-  assert.deepEqual(s.slice(0, 5), ['temCV', 'area', 'genero', 'objetivo', 'foco'], 'não pede o nome logo ao início');
+  assert.deepEqual(s.slice(0, 4), ['temCV', 'area', 'genero', 'objetivo'], 'não pede o nome logo ao início');
+  assert.deepEqual(s.slice(-2), ['foco', 'final'], '"O que é mais importante?" mesmo antes dos estilos');
   assert.ok(s.indexOf('nome') > s.indexOf('competencias'), 'nome depois das competências');
   assert.deepEqual(s.slice(s.indexOf('nome'), s.indexOf('nome') + 4), ['nome', 'telefone', 'email', 'cidade']);
   assert.ok(s.indexOf('nascimento') > s.indexOf('cidade'), 'dados pessoais opcionais no fim');
 });
 
-test('assistente: "Já tens um CV?" e "O que é mais importante?" no início; quem quer passar nos sistemas automáticos vê o ATS primeiro', async () => {
+test('assistente: "Já tens um CV?" no início e "O que é mais importante?" no fim; quem quer passar nos sistemas automáticos vê o ATS primeiro', async () => {
   const { modelosParaEscolher, modeloRecomendado, MAX_ESTILOS } = await import('../public/assistente.js');
   // quem vem de um CV lido não volta a ser perguntado
   const lido = ids({ ...respostasNovas(), _import: ['nome'], area: 'vendas' });
-  assert.ok(!lido.includes('temCV') && !lido.includes('foco'));
+  assert.ok(!lido.includes('temCV'));
+  assert.deepEqual(lido.slice(-2), ['foco', 'final'], 'quem vem de um CV lido também escolhe, mesmo antes dos estilos');
   // quem já tinha começado antes de as perguntas existirem não volta para trás
   const antigo = ids({ ...respostasNovas(), area: 'vendas', nivel: '12.ª classe' });
   assert.equal(antigo[0], 'area');
-  assert.ok(!antigo.includes('foco'));
+  assert.deepEqual(antigo.slice(-2), ['foco', 'final'], 'quem já tinha começado também a vê, no fim');
   // ATS primeiro (e recomendado), sem repetir, 5 estilos
   const ats = modelosParaEscolher({ area: 'vendas', foco: 'ats' });
   assert.equal(ats[0], 'atsmoderno');

@@ -405,7 +405,6 @@ export function sequencia(R) {
   // vem de um CV lido, nem a quem já tinha começado as perguntas antes de ela existir.
   if (!(R._import || []).length && (R.temCV || !R.area)) add('temCV');
   ['area', 'genero', 'objetivo'].forEach((id) => add(id));
-  if (!(R._import || []).length && (R.foco || !R.nivel)) add('foco');
   add('nivel');
   if (NIVEIS[R.nivel]?.seccao || NIVEIS[R.nivel]?.curso) add('curso');
   ['escola', 'anoForm', 'temExp'].forEach((id) => add(id));
@@ -431,6 +430,9 @@ export function sequencia(R) {
       if ((R.refs || [])[i]?.mais !== 'Sim') break;
     }
   }
+  // Mesmo antes de mostrar os estilos (pedido do dono): é aqui que a resposta muda o que a pessoa vê.
+  // Perguntada a todos, também a quem veio de um CV lido.
+  add('foco');
   add('final');
   return s;
 }
@@ -471,6 +473,7 @@ export function calcularFaltam(R) {
   if ((R.competencias || []).length < 3) ids.push('competencias');
   if (!R.portugues && !R.ingles && !(R.linguas || []).length) ids.push('portugues', 'ingles');
   else if (R._inglesSemNivel && !R.ingles) ids.push('ingles');
+  if (!R.foco) ids.push('foco'); // a última, mesmo antes dos estilos
   return { ids, expTodas };
 }
 
@@ -487,6 +490,7 @@ function problemaDe(passo, R) {
     tarefas: `Falta o que fazias neste trabalho${e.empresa ? `: ${e.empresa}` : ''}`,
     fortes: 'Sem perfil profissional: escrevemos um com as tuas respostas',
     competencias: 'Poucas competências', portugues: 'Sem idiomas', ingles: R._inglesSemNivel ? 'Falta o teu nível de Inglês' : 'Sem idiomas', linguas: 'Sem idiomas',
+    foco: 'Para escolher o estilo certo para ti',
   }[passo.id] || '';
 }
 
