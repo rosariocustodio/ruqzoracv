@@ -932,32 +932,25 @@ export function criarAssistente(ctx) {
     caixa.querySelectorAll('[data-ponto-estilo]').forEach((b) => b.addEventListener('click', () => irPara(Number(b.dataset.pontoEstilo))));
   }
 
-  // A foto é pedida DEPOIS de a pessoa ver o CV bonito (com a silhueta "A tua foto aqui"),
-  // com respostas aos receios mais comuns. Ninguém é obrigado: "Continuar sem foto" adapta o modelo.
-  function htmlCartaoFoto() {
-    if (ctx.modeloSemFoto?.()) return '';
-    const f = ctx.estadoFoto?.() || {};
-    if (f.tem) {
-      return `<div class="cartao-foto feito">${ic('check')}<span>A tua foto está no CV.</span>
-        <label class="ligacao">Trocar<input type="file" accept="image/*" id="assist-foto" hidden></label>
-        <button class="ligacao" data-foto-tirar>Tirar</button>
-        <p class="dica-foto">A foto é a primeira coisa que a empresa vê. A melhor: de dia, com boa luz, de frente, fundo liso e roupa formal.</p></div>`;
+  // Foto e cores numa só linha por baixo do CV (pedido do dono, dez. 2026: nada de cartão com 2 botões
+  // grandes). Sem foto, o CV mostra a silhueta "A tua foto aqui" e o botão pequeno "Foto" abre a galeria;
+  // "sem foto" tira a silhueta. Com foto, aparece a miniatura (tocar = trocar) e "tirar".
+  function htmlAjustes() {
+    const cores = ctx.htmlCores?.({ compacto: true }) || '';
+    let foto = '';
+    if (!ctx.modeloSemFoto?.()) {
+      const f = ctx.estadoFoto?.() || {};
+      const entrada = '<input type="file" accept="image/*" id="assist-foto" hidden>';
+      if (f.tem) {
+        foto = `<label class="foto-chip com-foto" aria-label="Trocar a foto"><img src="${esc(ctx.estado().cv.pessoal.foto)}" alt=""><span>Trocar</span>${entrada}</label>
+          <button class="ligacao foto-mini-link" data-foto-tirar>tirar</button>`;
+      } else {
+        foto = `<label class="foto-chip" aria-label="Adicionar a minha foto">${ic('camara')}<span>Foto</span>${entrada}</label>
+          ${f.sem ? '' : '<button class="ligacao foto-mini-link" data-foto-sem>sem foto</button>'}`;
+      }
     }
-    if (f.sem) {
-      return `<div class="cartao-foto feito">${ic('check')}<span>CV sem foto.</span>
-        <button class="ligacao" data-foto-com>Afinal, quero pôr foto</button></div>`;
-    }
-    return `
-      <div class="cartao-foto">
-        <strong>Com foto, o teu CV fica assim. Queres pôr a tua?</strong>
-        <ul class="foto-receios">
-          <li>${ic('cadeado')}<span>A tua foto fica só neste telemóvel. Não a guardamos.</span></li>
-          <li>${ic('camara')}<span>Uma selfie serve: de dia, com boa luz, de frente, fundo liso e roupa formal. Evita fotos à noite, com filtros ou de festa.</span></li>
-          <li>${ic('desfazer')}<span>Podes trocá-la ou tirá-la quando quiseres.</span></li>
-        </ul>
-        <label class="btn btn-bloco btn-grande">${ic('camara')}Adicionar a minha foto<input type="file" accept="image/*" id="assist-foto" hidden></label>
-        <button class="btn btn-sec btn-bloco" style="margin-top:8px" data-foto-sem>Continuar sem foto</button>
-      </div>`;
+    if (!foto && !cores) return '';
+    return `<div class="ajustes-cv">${foto ? `<div class="ajustes-foto">${foto}</div>` : ''}${cores}</div>`;
   }
 
   // 4) O estilo escolhido, em grande. Pedido do dono (dez. 2026): aqui SEM preço nem textos —
@@ -976,8 +969,7 @@ export function criarAssistente(ctx) {
           <div class="previa-cabeca"><span>O teu CV</span><button class="botao-mini" data-fim="ver">Ver em grande</button></div>
           <div class="previa" id="previa-final"></div>
         </div>
-        ${htmlCartaoFoto()}
-        ${ctx.htmlCores?.() || ''}
+        ${htmlAjustes()}
         <div id="aviso-revelado"></div>
         <div class="desbloquear desbloquear-simples">
           <button class="btn btn-grande btn-bloco" data-fim="pagar">${ic('cadeado')}Desbloquear CV</button>

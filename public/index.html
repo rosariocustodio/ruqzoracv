@@ -264,13 +264,11 @@
           <div id="aviso-paginas"></div>
         </div>
         <div class="cartao pagamento" id="cartao-pagamento">
-          <!-- passo 1: só o botão "Pagar"; passo 2: a forma de pagamento; passo 3: só o método escolhido -->
-          <button type="button" class="btn btn-grande btn-bloco btn-pagar" id="btn-ir-pagar" hidden>Pagar agora <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           <div class="escolha-metodo" id="escolha-metodo" hidden>
             <h2 class="escolha-titulo">Como queres pagar?</h2>
             <div class="escolha-botoes" role="radiogroup" aria-label="Forma de pagamento">
-              <a class="metodo-op mpesa" data-metodo="mpesa" role="radio" aria-checked="false" rel="noopener"><img src="/img/logo-mpesa.webp" alt="M-Pesa" width="95" height="80"><small>Pagamento automático</small></a>
-              <button type="button" class="metodo-op emola" data-metodo="emola" role="radio" aria-checked="false"><img src="/img/logo-emola.webp" alt="e-Mola" width="75" height="80"><small>Transferência + código</small></button>
+              <a class="metodo-op mpesa" data-metodo="mpesa" role="radio" aria-checked="false" rel="noopener"><img src="/img/logo-mpesa.webp" alt="M-Pesa" width="95" height="80"><small>Pagar com M-Pesa</small></a>
+              <button type="button" class="metodo-op emola" data-metodo="emola" role="radio" aria-checked="false"><img src="/img/logo-emola.webp" alt="e-Mola" width="75" height="80"><small>Pagar com e-Mola</small></button>
             </div>
           </div>
           <div id="via-mpesa">

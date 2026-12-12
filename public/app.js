@@ -757,9 +757,9 @@ function desenharMiniaturas() {
   }
 }
 
-function htmlCores() {
+function htmlCores({ compacto = false } = {}) {
   if (E.modelo === 'classico') return '';
-  return `<label class="campo">Cor <small>(opcional)</small></label><div class="cores">${CORES.map((c) => `<button class="cor ${E.cor === c ? 'ativa' : ''}" style="background:${c}" data-acao="cor" data-valor="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
+  return `${compacto ? '' : '<label class="campo">Cor <small>(opcional)</small></label>'}<div class="cores${compacto ? ' cores-compactas' : ''}">${CORES.map((c) => `<button class="cor ${E.cor === c ? 'ativa' : ''}" style="background:${c}" data-acao="cor" data-valor="${c}" aria-label="Cor ${c}"></button>`).join('')}</div>`;
 }
 
 function htmlEscolhaModelo() {
@@ -849,7 +849,7 @@ const assistente = criarAssistente({
   modeloSemFoto: () => Boolean(MODELOS.find((m) => m.id === E.modelo)?.ats),
   iaAtiva: () => CONFIG.ia,
   htmlGaleria: () => htmlEscolhaModelo(),
-  htmlCores: () => htmlCores(),
+  htmlCores: (o) => htmlCores(o),
   mostrarPreviaEstilo(alvo, modelo) {
     return desenharPrevia(alvo, htmlCV(cvComSilhueta(), { modelo, cor: E.cor }), paginasPermitidas(), { marcaAgua: true, soPrimeira: true });
   },
@@ -1563,8 +1563,7 @@ function organizarImportado() {
 // Pagamento
 // ======================================================================
 let intervaloPagamento = null;
-// passo 2 do pagamento ("Pagar agora" → escolher M-Pesa / e-Mola); volta ao passo 1 sempre que se entra no ecrã
-let escolhaAberta = false;
+
 
 function desenharPagar() {
   const info = planoInfo(E.plano);
@@ -1642,11 +1641,10 @@ function desenharPagar() {
   else if (!comEscolha) passo = aEsperar ? 'mpesa' : 'direto';
   else if (E.metodo === 'emola') passo = 'emola';
   else if (E.metodo === 'mpesa' && aEsperar) passo = 'mpesa';
-  else passo = escolhaAberta ? 'escolha' : 'inicio';
-  if (passo === 'inicio' || passo === 'escolha') E.metodo = null;
+  else passo = 'escolha';
+  if (passo === 'escolha') E.metodo = null;
   if (passo === 'mpesa') E.metodo = 'mpesa';
   $('#cartao-pagamento').dataset.passo = passo;
-  $('#btn-ir-pagar').hidden = passo !== 'inicio';
   $('#escolha-metodo').hidden = passo !== 'escolha';
   $$('[data-metodo]').forEach((b) => b.setAttribute('aria-checked', 'false'));
   $('#via-mpesa').hidden = !['mpesa', 'direto'].includes(passo);
@@ -2240,7 +2238,7 @@ function mostrarEcra() {
   rotaAtual = rota;
   if (rota === 'criar') desenharFormulario();
   if (rota === 'melhorar') desenharMelhorar();
-  if (rota === 'pagar') { escolhaAberta = false; desenharPagar(); }
+  if (rota === 'pagar') desenharPagar();
   if (rota === 'carta') desenharCarta();
 }
 
@@ -2370,15 +2368,8 @@ function ligarEventos() {
     try { await navigator.clipboard.writeText(n); toast('Número copiado: ' + $('#emola-numero').textContent, 'ok'); } catch { toast('Número: ' + $('#emola-numero').textContent); }
     registarEvento('emola_copiou');
   });
-  $('#btn-ir-pagar').addEventListener('click', () => {
-    escolhaAberta = true;
-    desenharPagar();
-    registarEvento('pagar_agora');
-    $('#escolha-metodo').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  });
   $('#btn-mudar-metodo').addEventListener('click', () => {
     E.metodo = null;
-    escolhaAberta = true;
     mostrarEstadoPagamento('');
     guardar();
     desenharPagar();

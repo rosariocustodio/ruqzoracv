@@ -1678,3 +1678,14 @@ small.aviso-suave { display: block; }
 /* ecrã do CV sem preço nem textos (pedido do dono): só os botões */
 .desbloquear.desbloquear-simples { border: 0; padding: 0; background: none; box-shadow: none; display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .desbloquear.desbloquear-simples .btn { margin: 0; }
+
+/* Foto e cores numa só linha por baixo do CV (pedido do dono, dez. 2026) */
+.ajustes-cv { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; }
+.ajustes-foto { display: flex; align-items: center; gap: 6px; }
+.foto-chip { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px 0 10px; border: 1.5px solid var(--linha-forte); border-radius: 999px; background: #fff; color: var(--tinta); font-weight: 700; font-size: 15px; cursor: pointer; }
+.foto-chip .ic { width: 22px; height: 22px; }
+.foto-chip.com-foto { padding-left: 4px; }
+.foto-chip img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+.foto-mini-link { font-size: 13px; color: var(--suave) !important; padding: 4px; }
+.cores.cores-compactas { margin: 0; gap: 8px; }
+.cores.cores-compactas .cor { width: 34px; height: 34px; }

@@ -216,16 +216,19 @@ try {
     const tamanho = await p.$eval('#previa-final canvas', (c) => ({ w: c.width, mostrado: c.getBoundingClientRect().width }));
     const dpr = await p.evaluate(() => window.devicePixelRatio);
     assert.ok(tamanho.w >= tamanho.mostrado * dpr * 0.95, `pré-visualização nítida: ${tamanho.w}px de imagem para ${Math.round(tamanho.mostrado)}px no ecrã (×${dpr})`);
-    // Foto: o cartão aparece depois de ver o CV, com as respostas aos receios
-    assert.match(await p.textContent('.cartao-foto'), /Com foto, o teu CV fica assim/);
-    assert.match(await p.textContent('.cartao-foto'), /fica só neste telemóvel/);
+    // Foto e cores numa só linha (pedido do dono): botão pequeno "Foto", sem cartão nem botões grandes
+    assert.equal(await p.$('.cartao-foto'), null, 'sem o cartão grande da foto');
+    assert.match(await p.textContent('.ajustes-cv .foto-chip'), /^\s*Foto\s*$/);
+    assert.ok(await p.$('.ajustes-cv .cores .cor'), 'as cores ao lado da foto');
+    assert.equal(await p.$$eval('.assist-fim.revelado .btn', (bs) => bs.filter((b) => b.offsetParent).length), 3, 'só 3 botões: Desbloquear CV, Juntar carta, Editar');
     await p.setInputFiles('#assist-foto', 'public/img/exemplo-rita.jpg');
-    await p.waitForSelector('.cartao-foto.feito >> text=A tua foto está no CV');
+    await p.waitForSelector('.foto-chip.com-foto img');
     assert.ok(await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')).cv.pessoal.foto.startsWith('data:image/jpeg')), 'foto guardada só no telemóvel');
     await p.click('[data-foto-tirar]');
     await p.waitForSelector('[data-foto-sem]');
     await p.click('[data-foto-sem]');
-    await p.waitForSelector('.cartao-foto.feito >> text=CV sem foto');
+    await p.waitForSelector('.foto-chip:not(.com-foto)');
+    assert.equal(await p.$('[data-foto-sem]'), null, 'sem foto: o link desaparece');
     const est = await p.evaluate(() => JSON.parse(localStorage.getItem('ruqzora-cv:v1')));
     assert.equal(est.semFoto, true);
     assert.equal(est.cv.pessoal.foto, '', 'a silhueta nunca entra no CV');
@@ -289,13 +292,11 @@ try {
     assert.match(await p.getAttribute('#ajuda-pagar', 'href'), /^https:\/\/wa\.me\//);
     await p.screenshot({ path: `${PASTA}/3a-checkout.png`, fullPage: true });
     // "Como queres pagar?" com os logótipos verdadeiros; nada aberto antes de escolher
-    // passo 1: só o resumo e "Pagar agora" (sem logótipos, sem "Já paguei")
-    assert.ok(await p.isVisible('#btn-ir-pagar'), '"Pagar agora" visível');
-    assert.doesNotMatch(await p.textContent('#btn-ir-pagar'), /\d/, 'sem preço no botão');
-    assert.ok(!(await p.isVisible('#escolha-metodo')) && !(await p.isVisible('#btn-ja-paguei')) && !(await p.isVisible('#btn-pagar')), 'passo 1: nada mais');
-    await p.click('#btn-ir-pagar');
-    await p.waitForSelector('#escolha-metodo:not([hidden])');
-    assert.ok(!(await p.isVisible('#btn-ir-pagar')), '"Pagar agora" sai');
+    // pedido do dono: ao tocar em "Desbloquear CV" aparecem logo o preço e as formas de pagamento
+    assert.ok(await p.isVisible('#escolha-metodo'), 'M-Pesa / e-Mola logo à vista');
+    assert.equal(await p.$('#btn-ir-pagar'), null, 'sem o passo "Pagar agora"');
+    assert.ok(!(await p.isVisible('#btn-ja-paguei')) && !(await p.isVisible('#btn-pagar')), '"Já paguei" só depois de ir pagar');
+    assert.match(await p.textContent('[data-metodo=mpesa]'), /Pagar com M-Pesa/);
     assert.ok(await p.$('[data-metodo=mpesa] img[src="/img/logo-mpesa.webp"]') && await p.$('[data-metodo=emola] img[src="/img/logo-emola.webp"]'), 'logótipos M-Pesa e e-Mola');
     assert.ok(await p.evaluate(() => [...document.querySelectorAll('.metodo-op img')].every((i) => i.complete && i.naturalWidth > 0)), 'logótipos carregados');
     assert.ok(!(await p.isVisible('#telefone-pagamento')) && !(await p.isVisible('#emola')) && !(await p.isVisible('#btn-ja-paguei')), 'nada aberto antes de escolher');
@@ -838,7 +839,6 @@ try {
   await passo('melhorar: pagar plano com carta, rever a carta e descarregar o PDF', async () => {
     await q.waitForSelector('#planos-escolha .resumo-compra');
     await q.route('https://checkout.escalepay.com/**', (r) => r.fulfill({ body: 'checkout falso' }));
-    await q.click('#btn-ir-pagar');
     await Promise.all([q.waitForURL(/checkout\.escalepay\.com\/1003/), q.click('[data-metodo=mpesa]')]);
     await q.goBack();
     await q.waitForSelector('#btn-ja-paguei:not([hidden])');
@@ -983,7 +983,6 @@ try {
     });
     const pg = await c.newPage();
     await pg.goto(BASE + '/#pagar');
-    await pg.click('#btn-ir-pagar');
     await pg.click('[data-metodo=emola]');
     await pg.waitForSelector('#emola:not([hidden])');
     assert.match(await pg.textContent('#emola'), /149 MT/);
@@ -1025,7 +1024,7 @@ try {
     assert.equal(e.token, '', 'o acesso terminou');
     assert.equal(e.cv.pessoal.nome, 'Joana Teste', 'o CV continua guardado');
     assert.notEqual(e.sessao, 'sessaoAntigaAntiga12345', 'sessão nova para o novo pagamento');
-    assert.ok(await pg.isVisible('#btn-ir-pagar'), 'pode desbloquear de novo');
+    assert.ok(await pg.isVisible('[data-metodo=mpesa]'), 'pode desbloquear de novo');
     await c.close();
   });
 
