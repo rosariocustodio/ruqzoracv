@@ -39,7 +39,8 @@ PEDIDO DO DONO: terminar SEMPRE cada resposta com 2 palavras a dizer se foi publ
 
 ## Redesenho (pedido do dono, dez. 2026: "novo site, lindo e tecnológico", por fases)
 - FASE 1 (feita): marca de água "AMOSTRA" (cinzenta, diagonal, 5 vezes por página, o texto lê-se por baixo; `gravarMarcaDeAgua` + `marcaDeAgua()` SVG de reserva); tocar no CV ou "Ver em grande" abre a folha A4 em tamanho real (`verEmGrande`, ainda imagem com AMOSTRA; o "voltar" só fecha a folha, não recua uma pergunta); página inicial `.ecra-vendas.v2` (topo escuro com aurora e grelha animadas, botões `.btn-brilho`/`.btn-vidro`, linha de leitura `.varrimento` no exemplo — a folha NÃO flutua, senão não se consegue tocar —, menos texto, secções `[data-revelar]` que aparecem ao deslizar via `ligarRevelar()`; CSS no bloco "Página inicial v2" no fim de `estilo.css`; reduzir animações respeitado).
-- FASE 2 (por fazer): perguntas, preparar, estilos, CV pronto. FASE 3: pagamento e nota.
+- FASE 2 (feita): bloco "Fase 2 do redesenho" no fim de `estilo.css` — fundo com grelha suave no `#ecra-criar`, barra de progresso grossa com brilho, opções que ganham cor ao escolher, "A preparar" num painel ESCURO (aurora, roda ciano, ✓ verdes a brilhar), estilos a entrar um a um (animações com `backwards`, nunca `both`, senão o hover deixa de mexer), recomendado com contorno em gradiente, dica `.estilos-dica` em vez do texto "O teu CV em N estilos", folha do CV pronto a aparecer com salto.
+- FASE 3 (por fazer): pagamento e nota.
 
 ## Visual e ordem das perguntas (pedido do dono)
 - Tema CLARO (light mode): bloco "Tema claro" no FIM de `estilo.css` (substituiu o tema escuro). Botões principais azuis (`--primaria` #2563eb, gradiente, sombra, seta que avança), secundários brancos com contorno; verde só para confirmações; título com `.destaque-titulo` (traço de marcador animado, funciona em várias linhas — nunca `nowrap`, a página não pode deslizar para o lado).

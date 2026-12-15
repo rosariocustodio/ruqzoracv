@@ -851,7 +851,7 @@ export function criarAssistente(ctx) {
         <h2>Escolhe o estilo do teu CV</h2>
         <p class="estilos-frase">${esc(fraseEstilos(A().R))}</p>
         <div class="estilos-todos">
-          <p class="nota" style="margin:2px 0 0">O teu CV em ${ids.length} estilos. <span class="so-toque">Toca</span><span class="so-rato">Clica</span> num estilo para o veres em grande.</p>
+          <p class="estilos-dica">${ic('olho')}<span><span class="so-toque">Toca</span><span class="so-rato">Clica</span> num estilo para o veres em grande</span></p>
           <div class="estilos-grelha">
             ${ids.map((id, i) => `
               <button type="button" class="estilo-cartao ${i === 0 ? 'rec' : ''}" data-ver-estilo="${i}" aria-label="Ver o estilo ${esc(nomes[id]?.nome || id)}">

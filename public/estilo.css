@@ -1805,3 +1805,74 @@ small.aviso-suave { display: block; }
   .v2 .heroi-texto > *, .v2 .heroi .exemplo, .v2 .visto .passos li { animation-duration: .01s; animation-delay: 0s; }
   .v2 [data-revelar] { transition-duration: .2s; transform: none; }
 }
+
+/* ======================================================================
+   Fase 2 do redesenho (dez. 2026): perguntas, "A preparar", estilos e CV pronto.
+   ====================================================================== */
+#ecra-criar { position: relative; isolation: isolate; }
+#ecra-criar::before { content: ""; position: absolute; inset: 0 0 auto; height: 420px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 70% 60% at 15% 0%, rgba(37, 99, 235, .14), transparent 70%), radial-gradient(ellipse 60% 50% at 90% 10%, rgba(34, 211, 238, .14), transparent 70%),
+    linear-gradient(rgba(148, 163, 184, .1) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, rgba(148, 163, 184, .1) 1px, transparent 1px) 0 0 / 32px 32px;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+#ecra-criar #formulario { border-radius: 24px; border-color: rgba(226, 232, 240, .9); box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 24px 60px -28px rgba(30, 64, 175, .35); }
+/* progresso: barra grossa, com brilho a correr */
+#formulario .assist-topo .seccao-nome { display: inline-flex; padding: 4px 10px; border-radius: 99px; background: #eff6ff; color: #1d4ed8; letter-spacing: .06em; font-size: 11.5px; }
+#formulario .assist-barra { position: relative; height: 6px; border-radius: 99px; background: #e8edf5; }
+#formulario .assist-barra i { position: relative; overflow: hidden; border-radius: 99px; background: linear-gradient(90deg, #2563eb, #22d3ee); box-shadow: 0 0 12px rgba(34, 211, 238, .55); transition: width .5s cubic-bezier(.22, 1, .36, 1); }
+#formulario .assist-barra i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent) -100% 0 / 50% 100% no-repeat; animation: correr-barra 2s ease-in-out infinite; }
+@keyframes correr-barra { to { background-position: 250% 0; } }
+#formulario h2 { color: #0f172a; letter-spacing: -.02em; }
+/* opções: cartões limpos, ganham cor e brilho ao escolher */
+#formulario .op { border: 1.5px solid #e2e8f0; border-radius: 14px; background: #fff; transition: border-color .2s, box-shadow .2s, transform .15s, background .2s; }
+#formulario .op:hover { border-color: #93c5fd; box-shadow: 0 6px 18px -10px rgba(37, 99, 235, .5); }
+#formulario .op:active { transform: scale(.98); }
+#formulario .op.ativa { border-color: #2563eb; background: linear-gradient(135deg, #eff6ff, #ecfeff); box-shadow: 0 0 0 3px rgba(37, 99, 235, .14), 0 10px 22px -14px rgba(37, 99, 235, .7); }
+#formulario .op.ativa .op-marca { border-color: transparent; background: linear-gradient(135deg, #2563eb, #06b6d4); animation: marcar .3s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes marcar { from { transform: scale(.5); } }
+#formulario .op-outro { background: #f8fafc; }
+#formulario .incentivo { border-radius: 12px; background: linear-gradient(90deg, #ecfdf5, #eff6ff); color: #047857; }
+#formulario input, #formulario textarea, #formulario select { border-radius: 12px; transition: border-color .2s, box-shadow .2s; }
+#formulario input:focus, #formulario textarea:focus, #formulario select:focus { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, .14); outline: none; }
+
+/* "A preparar o teu CV…": painel escuro, como uma máquina a trabalhar */
+#formulario .montar { position: relative; overflow: hidden; isolation: isolate; margin: -6px -4px 0; padding: 30px 18px 24px; border-radius: 20px; background: #050b18; color: #e2e8f0; }
+#formulario .montar::before { content: ""; position: absolute; inset: -30%; z-index: -1; background: radial-gradient(circle at 25% 20%, rgba(37, 99, 235, .5), transparent 40%), radial-gradient(circle at 80% 75%, rgba(34, 211, 238, .3), transparent 42%);
+  animation: aurora 12s ease-in-out infinite alternate; }
+#formulario .montar::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(148, 163, 184, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, .08) 1px, transparent 1px); background-size: 28px 28px; }
+#formulario .montar h2, #formulario .montar .montar-titulo { color: #fff; }
+#formulario .montar-roda { width: 56px; height: 56px; border-color: rgba(148, 163, 184, .2); border-top-color: #22d3ee; filter: drop-shadow(0 0 10px rgba(34, 211, 238, .7)); }
+#formulario .montar-barra { height: 6px; background: rgba(148, 163, 184, .18); }
+#formulario .montar-barra i { background: linear-gradient(90deg, #2563eb, #22d3ee, #34d399); box-shadow: 0 0 14px rgba(34, 211, 238, .7); }
+#formulario .montar-pct { color: #67e8f9; font-size: 15px; }
+#formulario .montar-passos li { color: #64748b; }
+#formulario .montar-passos li.ativo { color: #fff; }
+#formulario .montar-passos li.feito { color: #cbd5e1; }
+#formulario .montar-passos .ic { border-color: rgba(148, 163, 184, .35); }
+#formulario .montar-passos li.ativo .ic { border-color: #22d3ee; border-top-color: transparent; }
+#formulario .montar-passos li.feito .ic { background: #10b981; border-color: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, .6); animation: marcar .3s cubic-bezier(.2, .9, .3, 1.4); }
+#formulario .montar.pronto .montar-titulo { color: #6ee7b7; }
+#formulario .montar-feito { background: linear-gradient(135deg, #10b981, #22d3ee); box-shadow: 0 0 0 8px rgba(16, 185, 129, .15), 0 0 30px rgba(16, 185, 129, .6); }
+
+/* escolher o estilo: menos texto, cartões a entrar um a um */
+.escolher .estilos-frase { background: none; border: 0; padding: 0; color: var(--suave); font-size: 15px; }
+.estilos-dica { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 5px 11px; border-radius: 99px; background: #eff6ff; color: #1d4ed8; font-size: 13px; font-weight: 600; }
+.estilos-dica .ic { width: 15px; height: 15px; }
+.escolher h2 { letter-spacing: -.02em; }
+.estilos-pronto { width: fit-content; margin: 0 auto 10px; padding: 6px 14px 6px 8px; border-radius: 99px; background: #ecfdf5; animation: surgir .5s ease-out; }
+.estilos-grelha .estilo-cartao { border-width: 1.5px; border-radius: 16px; animation: entrar .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+.estilos-grelha .estilo-cartao:nth-child(2) { animation-delay: .06s; } .estilos-grelha .estilo-cartao:nth-child(3) { animation-delay: .12s; }
+.estilos-grelha .estilo-cartao:nth-child(4) { animation-delay: .18s; } .estilos-grelha .estilo-cartao:nth-child(5) { animation-delay: .24s; }
+.estilos-grelha .estilo-cartao:nth-child(6) { animation-delay: .3s; } .estilos-grelha .estilo-cartao:nth-child(7) { animation-delay: .36s; } .estilos-grelha .estilo-cartao:nth-child(8) { animation-delay: .42s; }
+.estilos-grelha .estilo-cartao.rec { border-color: transparent; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #10b981, #22d3ee, #2563eb) border-box; box-shadow: 0 14px 30px -16px rgba(16, 185, 129, .7); }
+.estilos-grelha .estilo-cartao .selo-rec { background: linear-gradient(90deg, #10b981, #06b6d4); color: #fff; border: 0; }
+
+/* CV pronto: a folha aparece com um pequeno "salto" e brilho */
+.revelado-topo h2 { letter-spacing: -.02em; }
+.assist-fim #previa-final { animation: revelar-folha .7s cubic-bezier(.22, 1, .36, 1) backwards; }
+@keyframes revelar-folha { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+.assist-fim .previa-caixa { border-radius: 18px; box-shadow: 0 24px 50px -30px rgba(15, 23, 42, .5); }
+
+@media (prefers-reduced-motion: reduce) {
+  #formulario .assist-barra i::after, #formulario .montar::before { animation: none; }
+  .estilos-grelha .estilo-cartao, .assist-fim #previa-final, .estilos-pronto { animation-duration: .01s; animation-delay: 0s; }
+}
