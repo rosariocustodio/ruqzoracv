@@ -1876,3 +1876,45 @@ small.aviso-suave { display: block; }
   #formulario .assist-barra i::after, #formulario .montar::before { animation: none; }
   .estilos-grelha .estilo-cartao, .assist-fim #previa-final, .estilos-pronto { animation-duration: .01s; animation-delay: 0s; }
 }
+
+/* ======================================================================
+   Fase 3 do redesenho (dez. 2026): pagamento e nota do CV, com o mesmo ar tecnológico.
+   ====================================================================== */
+#ecra-pagar, #ecra-melhorar, #ecra-carta { position: relative; isolation: isolate; }
+#ecra-pagar::before, #ecra-melhorar::before, #ecra-carta::before { content: ""; position: absolute; inset: 0 0 auto; height: 420px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 70% 60% at 15% 0%, rgba(37, 99, 235, .14), transparent 70%), radial-gradient(ellipse 60% 50% at 90% 10%, rgba(34, 211, 238, .14), transparent 70%),
+    linear-gradient(rgba(148, 163, 184, .1) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, rgba(148, 163, 184, .1) 1px, transparent 1px) 0 0 / 32px 32px;
+  -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent); }
+#ecra-pagar .cartao, #ecra-melhorar .cartao, #ecra-carta .cartao { border-radius: 24px; border-color: rgba(226, 232, 240, .9); box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 24px 60px -30px rgba(30, 64, 175, .3); animation: entrar .5s cubic-bezier(.22, 1, .36, 1) backwards; }
+#ecra-pagar .cartao + .cartao { animation-delay: .08s; }
+
+/* pagamento: resumo com contorno em gradiente, preço destacado */
+.resumo-compra { position: relative; border: 2px solid transparent; border-radius: 18px; background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #2563eb, #22d3ee) border-box;
+  box-shadow: 0 16px 34px -22px rgba(37, 99, 235, .7); }
+.resumo-compra-cabeca .valor { background: linear-gradient(90deg, #1d4ed8, #0891b2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.resumo-compra li .ic, .garantias .ic { color: #10b981; }
+/* métodos de pagamento: cartões que sobem e acendem */
+.metodo-op { border: 1.5px solid #e2e8f0; border-radius: 18px; transition: transform .2s, box-shadow .2s, border-color .2s; }
+.metodo-op:hover, .metodo-op:focus-visible { transform: translateY(-3px); box-shadow: 0 16px 30px -18px rgba(15, 23, 42, .45); outline: none; }
+.metodo-op.mpesa:hover { border-color: #e11d2e; }
+.metodo-op.emola:hover { border-color: #f08a00; }
+#btn-ja-paguei, .btn-pagar { position: relative; overflow: hidden; }
+#btn-ja-paguei::after, .btn-pagar::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; transform: skewX(-20deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); animation: varrer-botao 3.2s ease-in-out infinite; }
+#ecra-pagar .avaliacao { border-radius: 18px; }
+
+/* nota do CV: zona de envio viva e mostrador com brilho */
+#ecra-melhorar .ficheiro-grande { border-radius: 20px; border-color: #93c5fd; background: linear-gradient(180deg, #eff6ff, #fff); transition: border-color .2s, box-shadow .2s, transform .2s; }
+#ecra-melhorar .ficheiro-grande:hover { border-color: #2563eb; box-shadow: 0 0 0 5px rgba(37, 99, 235, .1); }
+#ecra-melhorar .ficheiro-icone { position: relative; background: linear-gradient(135deg, #2563eb, #06b6d4); color: #fff; box-shadow: 0 10px 24px -10px rgba(37, 99, 235, .8); }
+#ecra-melhorar .ficheiro-icone::after { content: ""; position: absolute; inset: -6px; border-radius: 18px; border: 2px solid rgba(37, 99, 235, .35); animation: pulsar 2.2s ease-out infinite; }
+@keyframes pulsar { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.nota-heroi { border-radius: 26px; border-color: rgba(226, 232, 240, .9); }
+.nota-heroi .mostrador { filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--forte, #2563eb) 35%, transparent)); }
+.cat { border-radius: 16px; transition: box-shadow .2s; }
+.cat:hover { box-shadow: 0 12px 26px -20px rgba(15, 23, 42, .45); }
+
+@media (prefers-reduced-motion: reduce) {
+  #ecra-pagar .cartao, #ecra-melhorar .cartao, #ecra-carta .cartao { animation-duration: .01s; animation-delay: 0s; }
+  #btn-ja-paguei::after, .btn-pagar::after, #ecra-melhorar .ficheiro-icone::after { animation: none; }
+}
