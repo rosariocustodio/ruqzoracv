@@ -36,33 +36,32 @@
 
   <main>
     <!-- =================== PÁGINA DE VENDAS =================== -->
-    <section id="ecra-inicio" data-clarity-unmask="true" class="ecra-vendas">
+    <section id="ecra-inicio" data-clarity-unmask="true" class="ecra-vendas v2">
       <div class="heroi">
+        <div class="heroi-fundo" aria-hidden="true"><i class="aurora a1"></i><i class="aurora a2"></i><i class="aurora a3"></i><i class="grelha-fundo"></i></div>
         <div class="contentor heroi-grelha">
           <div class="heroi-texto">
             <p class="selo-heroi"><span class="pulso" aria-hidden="true"></span>Currículo pronto em 5 minutos</p>
             <h1>Cria o teu <span class="destaque-titulo">currículo profissional</span> do zero, em 5 minutos.</h1>
-            <p class="sub">Respondes a perguntas simples, e quase tudo é só tocar. Nós organizamos tudo e recebes o teu CV em PDF, pronto a enviar <strong>hoje</strong>. Vês o CV pronto antes de pagar.</p>
+            <p class="sub">Respondes a perguntas simples, quase tudo é só tocar. Vês o teu CV pronto, com os teus dados, antes de decidires.</p>
             <div class="acoes">
-              <a class="btn btn-grande" href="#criar">Criar o meu CV agora <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-              <a class="btn btn-sec btn-grande" href="#melhorar">Ver a nota do meu CV <span class="etiqueta-gratis">grátis</span></a>
+              <a class="btn btn-grande btn-brilho" href="#criar">Criar o meu CV agora <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+              <a class="btn btn-vidro btn-grande" href="#melhorar">Ver a nota do meu CV <span class="etiqueta-gratis">grátis</span></a>
             </div>
-            <p class="micro">Começas grátis · Em poucos minutos vês o teu CV pronto, com os teus dados</p>
             <ul class="confianca">
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Vês o teu CV pronto antes de decidir</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Fazes tudo no telemóvel, sem computador</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>PDF pronto a enviar por e-mail ou WhatsApp</li>
+              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tudo no telemóvel</li>
+              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Vês antes de decidir</li>
+              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>PDF pronto a enviar</li>
             </ul>
             <div class="antes-depois-curto" id="antes-depois">
-              <p class="ad-titulo">A mesma experiência, escrita de forma profissional</p>
+              <p class="ad-titulo">Tocas no que fazias. O CV escreve assim:</p>
               <div class="ad-linha antes"><span class="rotulo">Antes</span><p>“trabalhei na loja, fazia atendimento e tratava do caixa”</p></div>
               <div class="ad-linha depois"><span class="rotulo">No teu CV</span><ul><li>Atendi clientes e esclareci dúvidas sobre produtos</li><li>Registei vendas e fiz o fecho do caixa</li></ul></div>
-              <p class="ad-nota">Tocas no que fazias e o CV mostra-o assim. Não inventamos nada.</p>
-            </div>
+            </div><!-- /antes-depois -->
           </div>
           <figure class="exemplo">
             <div class="brilho" aria-hidden="true"></div>
-            <span class="chip chip-a" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>PDF A4 pronto a enviar</span><span class="chip chip-b" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>Ajustado a 1 página</span>
+            <span class="chip chip-a" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/></svg>PDF A4 pronto</span><span class="chip chip-b" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg>Lido pelos sistemas</span>
             <div class="ex-topo">
               <span class="ex-etiqueta">Exemplo</span>
               <div class="ex-abas" role="tablist">
@@ -71,7 +70,7 @@
               </div>
             </div>
             <div class="ex-carrossel" id="ex-carrossel">
-              <div class="ex-slide"><div class="papel"><div class="previa" id="previa-exemplo" aria-label="CV de exemplo (pessoa fictícia)"></div></div></div>
+              <div class="ex-slide"><div class="papel"><div class="previa" id="previa-exemplo" aria-label="CV de exemplo (pessoa fictícia)"></div><i class="varrimento" aria-hidden="true"></i></div></div>
               <div class="ex-slide"><div class="papel"><div class="previa" id="previa-exemplo-carta" aria-label="Carta de candidatura de exemplo (pessoa fictícia)"></div></div></div>
             </div>
             <div class="ex-nav">
@@ -79,45 +78,34 @@
               <div class="pontos" aria-hidden="true"><i class="ativo"></i><i></i></div>
               <button class="ex-seta" data-ex-seta="1" aria-label="Seguinte"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
             </div>
-            <figcaption><span class="so-toque">Desliza para ver a carta →<br></span><span class="ex-toque">Toca para ver em grande · </span>Modelo Azul Executivo e carta de candidatura (pessoa fictícia)</figcaption>
+            <figcaption><span class="so-toque">Desliza para ver a carta →<br></span><span class="ex-toque">Toca para ver em grande · </span>Pessoa fictícia</figcaption>
           </figure>
         </div>
       </div>
 
       <div class="contentor">
-        <section class="seccao problema" id="porque">
-          <p class="sobretitulo">O que mudou na procura de emprego</p>
+        <section class="seccao" id="como-funciona" data-revelar>
+          <p class="sobretitulo">Como funciona</p>
+          <h2>Do telemóvel ao PDF, em 3 passos</h2>
+          <ol class="passos">
+            <li><span class="passo-num">1</span><div><strong>Respondes a perguntas simples</strong><p>Quase tudo é tocar numa opção. Se já tens um CV, envia-o e nós arrumamos o que lá está.</p></div></li>
+            <li><span class="passo-num">2</span><div><strong>Vês o teu CV pronto</strong><p>Com os teus dados, em vários estilos profissionais. Escolhes o que mais gostas.</p></div></li>
+            <li><span class="passo-num">3</span><div><strong>Descarregas o PDF</strong><p>Só no fim, se gostares. Pronto a enviar por e-mail ou WhatsApp.</p></div></li>
+          </ol>
+        </section>
+
+        <section class="seccao problema" id="porque" data-revelar>
+          <p class="sobretitulo">O que mudou</p>
           <h2>Muitas empresas já usam sistemas automáticos e IA para filtrar CVs.</h2>
-          <p class="lead">Antes de uma pessoa ler o teu CV, muitas vezes um programa já o leu, e põe de lado o que não consegue perceber. Depois, quem recruta tem muitos CVs para a mesma vaga e decide em poucos segundos. Um CV desarrumado pode ficar de fora sem ninguém saber o que vales.</p>
+          <p class="lead">Um programa lê o teu CV antes de uma pessoa, e quem recruta decide em segundos. Um CV desarrumado fica de fora sem ninguém saber o que vales.</p>
           <div class="dores">
-            <div class="dor"><strong>Enviaste CVs e ninguém respondeu?</strong><p>Muitas vezes o problema não és tu: é a forma como o CV está escrito e organizado.</p></div>
-            <div class="dor"><strong>O teu CV é igual ao de todos?</strong><p>O mesmo modelo antigo do Word que toda a gente usa não te faz ser lembrado.</p></div>
-            <div class="dor"><strong>Não sabes o que escrever?</strong><p>Fazemos-te perguntas simples e escrevemos por ti, de forma profissional.</p></div>
-          </div>
-          <p class="lead lead-erros">Estes são os erros mais comuns, e o que fazemos em vez disso:</p>
-          <div class="erros-ok">
-            <ul class="erros">
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Tudo misturado, sem secções claras</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Frases longas e sem verbos de ação</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Contactos escondidos ou em falta</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Modelo antigo do Word, igual a todos</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>CV em fotografia ou digitalizado, que nenhum sistema consegue ler</li>
-            </ul>
-            <ul class="oks">
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Secções claras, da experiência mais recente para a mais antiga</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Tarefas curtas, escritas de forma profissional</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Contactos no topo, à vista</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>Modelo moderno, ajustado à folha A4</li>
-              <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>PDF com texto real, que os sistemas automáticos conseguem ler</li>
-            </ul>
-          </div>
-          <div class="problema-acao">
-            <a class="btn btn-grande" href="#melhorar">Ver a nota do meu CV (grátis) <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-            <a class="ligacao" href="#criar">Ainda não tenho CV: criar do zero</a>
+            <div class="dor"><span class="dor-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/></svg></span><strong>Enviaste CVs e ninguém respondeu?</strong><p>Muitas vezes o problema é a forma como o CV está organizado.</p></div>
+            <div class="dor"><span class="dor-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/></svg></span><strong>O teu CV é igual ao de todos?</strong><p>O modelo antigo do Word não te faz ser lembrado.</p></div>
+            <div class="dor"><span class="dor-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span><strong>Não sabes o que escrever?</strong><p>Fazemos perguntas simples e o CV fica escrito de forma profissional.</p></div>
           </div>
         </section>
 
-        <section class="seccao" id="avaliacoes">
+        <section class="seccao" id="avaliacoes" data-revelar>
           <p class="sobretitulo">Clientes reais</p>
           <h2>Quem já fez o CV connosco</h2>
           <div class="avaliacoes">
@@ -126,50 +114,38 @@
             <figure class="avaliacao"><blockquote>“Muito obrigado pelo trabalho”</blockquote><figcaption><span class="av-inicial" aria-hidden="true">I</span><span><strong>Iussufo</strong><small>Cidade de Nampula</small></span></figcaption></figure>
             <figure class="avaliacao"><blockquote>“Reitero o meu profundo agradecimento”</blockquote><figcaption><span class="av-inicial" aria-hidden="true">A</span><span><strong>Aníbal</strong><small>Maputo</small></span></figcaption></figure>
           </div>
-          <p class="nota av-origem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>Mensagens recebidas no WhatsApp da Curriculum Certo (o nosso nome anterior), publicadas com autorização. Texto original, sem alterações.</p>
+          <p class="nota av-origem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>Mensagens recebidas no WhatsApp da Curriculum Certo (o nosso nome anterior), publicadas com autorização. Texto original.</p>
         </section>
 
-        <section class="seccao" id="como-funciona">
-          <p class="sobretitulo">Como funciona</p>
-          <h2>Do telemóvel ao PDF, em 3 passos</h2>
-          <ol class="passos">
-            <li><span class="passo-num">01</span><div><strong>Respondes a perguntas simples</strong><p>Escolhes as respostas com um toque. Não precisas de computador nem de saber escrever um CV. Se já tens um, envia-o e nós organizamos o que lá está.</p></div></li>
-            <li><span class="passo-num">02</span><div><strong>Vês o teu CV e escolhes o estilo</strong><p>O teu CV aparece já pronto, com os teus dados, em vários estilos profissionais. Escolhes o que mais gostas. Até aqui, não pagas nada.</p></div></li>
-            <li><span class="passo-num">03</span><div><strong>Desbloqueias e descarregas</strong><p>Só no fim, se gostares do resultado, desbloqueias o teu CV. <span data-so-ia hidden>A IA melhora a escrita, </span>Revês, ajustas o que quiseres e descarregas o PDF.</p></div></li>
-          </ol>
-        </section>
-
-        <section class="seccao" id="sem-risco">
-          <p class="sobretitulo">Sem risco</p>
-          <h2>Primeiro vês o teu CV pronto. Só depois decides.</h2>
-          <p class="lead">Respondes às perguntas, vês o teu CV em vários estilos profissionais e escolhes o que mais gostas. Só no fim, se gostares, desbloqueias o PDF. Pagas uma vez, sem mensalidades.</p>
-          <div class="garantia"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><p><strong>Garantia:</strong> se não gostares, ajustamos sem custo pelo WhatsApp. Falas com uma pessoa, não com um robô.</p></div>
+        <section class="seccao" id="sem-risco" data-revelar>
+          <div class="garantia-cartao">
+            <span class="garantia-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+            <div>
+              <h2>Primeiro vês o teu CV pronto. Só depois decides.</h2>
+              <p>Pagas uma vez, sem mensalidades. Se não gostares, ajustamos sem custo pelo WhatsApp: falas com uma pessoa, não com um robô.</p>
+            </div>
+          </div>
           <div class="manual" data-whatsapp-nota hidden>
-            <div><strong>Preferes que façamos por ti?</strong><p>Uma pessoa da nossa equipa faz o teu CV à mão. O preço é combinado pelo WhatsApp.</p></div>
+            <div><strong>Preferes que façamos por ti?</strong><p>Uma pessoa da nossa equipa faz o teu CV. Combinamos tudo pelo WhatsApp.</p></div>
             <a class="btn btn-sec" data-whatsapp hidden target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>Falar no WhatsApp</a>
           </div>
         </section>
 
-        <section class="seccao faq">
+        <section class="seccao faq" data-revelar>
           <p class="sobretitulo">Dúvidas</p>
           <h2>Perguntas frequentes</h2>
-          <details><summary>Preciso de computador?</summary><p>Não. Fazes tudo no telemóvel: respondes às perguntas, escolhes o estilo, pagas e recebes o PDF no telemóvel.</p></details>
-          <details><summary>Nunca trabalhei. Posso fazer o meu CV?</summary><p>Sim. Se ainda não tens experiência, o CV destaca a tua formação, os cursos, as línguas e as tuas qualidades. Estágios, voluntariado e biscates também contam.</p></details>
-          <details><summary>Quanto tempo demora?</summary><p>Normalmente menos de 10 minutos: respondes às perguntas, escolhes o estilo e descarregas logo o PDF.</p></details>
-          <details><summary>E a carta de candidatura?</summary><p>Depois de escolheres o estilo do CV, podes pedir também a carta: respondes a algumas perguntas sobre a vaga (empresa, onde viste o anúncio, os teus pontos fortes) e vês a carta pronta antes de pagar. Serve para anúncios, primeiro emprego, candidaturas espontâneas e estágios.</p></details>
-          <details><summary>Como pago?</summary><p>Só no fim, depois de veres o teu CV pronto. Em Moçambique, por M-Pesa, na página de pagamento segura da EscalePay, ou por e-Mola: mandas o comprovativo pelo WhatsApp e recebes um código para desbloquear o CV. Antes de pagar, indicas o número com que vais pagar: é assim que o site reconhece o teu pagamento, normalmente em poucos segundos.</p></details>
-          <details><summary>Como recebo o CV?</summary><p>Logo a seguir ao pagamento, revês o teu CV e carregas em “Descarregar PDF”. O ficheiro fica no teu telemóvel, pronto a enviar por e-mail ou WhatsApp.</p></details>
-          <details><summary>E se eu não gostar?</summary><p>Antes de descarregar podes editar tudo. Se mesmo assim não gostares, fala connosco pelo WhatsApp e ajustamos sem custo.</p></details>
-          <details><summary>Os meus dados ficam guardados?</summary><p>O teu CV fica guardado só no teu telemóvel (no navegador). Não guardamos o teu CV nos nossos servidores.<span data-so-ia hidden> Quando usas a IA, o texto é enviado ao serviço de IA da Google só para ser processado.</span> Do pagamento guardamos apenas o número de telefone, o plano e a referência. Usamos o Pixel da Meta para medir os nossos anúncios: só as etapas do site (ex.: "chegou ao pagamento"), nunca o conteúdo do teu CV nem a tua foto. Usamos também o Microsoft Clarity para ver, de forma anónima, onde as pessoas tocam no site; tudo o que escreves fica escondido.</p></details>
-          <details><summary>Se enviar o mesmo CV duas vezes, a nota muda?</summary><p>Não. A nota é calculada por regras fixas, sempre as mesmas: o mesmo CV tem sempre a mesma nota e os mesmos pontos a melhorar. Só muda quando mudas o CV.</p></details>
-          <details data-so-ia hidden><summary>A IA inventa experiência?</summary><p>Não. A IA só organiza e reescreve o que tu escreveste. Não inventa empresas, cargos, datas, números, diplomas nem resultados. Revê sempre o CV antes de o enviar.</p></details>
-          <details><summary>Paguei, mas o site não reconheceu. E agora?</summary><p>Carrega em “Já paguei, verificar” e confirma que escreveste o mesmo número com que pagaste. Se continuar, fala connosco pelo WhatsApp com esse número e a referência do pagamento.</p></details>
+          <details><summary>Preciso de computador?</summary><p>Não. Fazes tudo no telemóvel: respondes às perguntas, escolhes o estilo e recebes o PDF no telemóvel.</p></details>
+          <details><summary>Nunca trabalhei. Posso fazer o meu CV?</summary><p>Sim. O CV destaca a tua formação, os cursos, as línguas e as tuas qualidades. Estágios, voluntariado e biscates também contam.</p></details>
+          <details><summary>E a carta de candidatura?</summary><p>Depois de escolheres o estilo do CV, podes pedir também a carta: respondes a algumas perguntas sobre a vaga e vês a carta pronta antes de decidir.</p></details>
+          <details><summary>Como pago e recebo o CV?</summary><p>Só no fim, depois de veres o teu CV pronto. Em Moçambique por M-Pesa ou e-Mola; em Angola por Multicaixa Express ou Referência. Logo a seguir descarregas o PDF, pronto a enviar por e-mail ou WhatsApp.</p></details>
+          <details><summary>Paguei, mas o site não reconheceu. E agora?</summary><p>Carrega em “Já paguei, verificar”. Se continuar, fala connosco pelo WhatsApp com o número com que pagaste e resolvemos logo.</p></details>
+          <details><summary>Os meus dados ficam guardados?</summary><p>O teu CV fica guardado só no teu telemóvel. Não guardamos o teu CV nos nossos servidores. Do pagamento guardamos apenas o número de telefone, o plano e a referência. Usamos o Pixel da Meta para medir os anúncios (só as etapas do site, nunca o teu CV) e o Microsoft Clarity para ver, de forma anónima, onde as pessoas tocam; tudo o que escreves fica escondido.</p></details>
         </section>
 
-        <section class="seccao chamada escura">
+        <section class="seccao chamada escura" data-revelar>
           <h2>A próxima vaga pode ser a tua.</h2>
-          <p>Não a percas por causa do CV. Começa agora: é grátis até veres o teu CV pronto.</p>
-          <a class="btn btn-grande" href="#criar">Criar o meu CV agora <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+          <p>Começa agora. Em poucos minutos vês o teu CV pronto.</p>
+          <a class="btn btn-grande btn-brilho" href="#criar">Criar o meu CV agora <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </section>
       </div>
       <div class="barra-cta" aria-label="Atalhos">

@@ -223,6 +223,16 @@ function posicionarWhats() {
   });
   w.style.bottom = subir ? `${Math.round(subir + 12)}px` : '';
 }
+// Página inicial v2: cada secção aparece ao chegar ao ecrã. Sem IntersectionObserver, mostra tudo.
+function ligarRevelar() {
+  const els = document.querySelectorAll('[data-revelar]');
+  if (!('IntersectionObserver' in window)) { els.forEach((el) => el.classList.add('visto')); return; }
+  const obs = new IntersectionObserver((entradas) => {
+    for (const e of entradas) if (e.isIntersecting) { e.target.classList.add('visto'); obs.unobserve(e.target); }
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+  els.forEach((el) => obs.observe(el));
+}
+
 function ligarWhatsFixo() {
   let pedido = 0;
   const agendar = () => { if (!pedido) pedido = requestAnimationFrame(() => { pedido = 0; posicionarWhats(); }); };
@@ -374,43 +384,30 @@ function rasterizarPrevia(alvo, html, maxPaginas, largura, soPrimeira) {
 }
 
 /**
- * Marca de água VISÍVEL, gravada na imagem (decisão do dono, dez. 2026: com a marca quase invisível,
- * metade das pessoas via o CV pronto, fazia captura de ecrã e saía sem pagar; um site não consegue
- * impedir capturas). O topo (nome e título) fica limpo para a pessoa ver o CV dela bonito; o resto
- * leva "PRÉ-VISUALIZAÇÃO · CVCERTO" em diagonal, escuro com contorno claro (vê-se no branco e nas
- * barras escuras), e deixa de servir para enviar a uma empresa. Desenha também as quebras de página.
+ * Marca de água "AMOSTRA", gravada na imagem (modelo enviado pelo dono, dez. 2026): uma só palavra,
+ * grande, cinzenta e semitransparente, em diagonal, repetida ao longo da folha. O texto do CV lê-se
+ * todo por baixo, mas a captura de ecrã deixa de servir para enviar a uma empresa (um site não
+ * consegue impedir capturas). O nome, no topo à direita, fica limpo. Desenha também as quebras de página.
  */
+// posições do centro de cada "AMOSTRA" em cada folha (fração da largura e da altura da folha A4)
+const POSICOES_AMOSTRA = [[0.2, 0.13], [0.44, 0.33], [0.58, 0.53], [0.42, 0.72], [0.6, 0.9]];
 function gravarMarcaDeAgua(canvas, paginas) {
   const ctx = canvas.getContext('2d');
   const k = canvas.width / A4_L;
-  const texto = 'PRÉ-VISUALIZAÇÃO · CVCERTO';
   ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, Math.round(0.22 * A4_A * k), canvas.width, canvas.height); // o topo (nome e título) fica limpo
-  ctx.clip();
-  ctx.font = `800 ${Math.max(8, Math.round(30 * k))}px Helvetica, Arial, sans-serif`;
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(1, 2.2 * k);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.17)';
-  ctx.translate(canvas.width / 2, canvas.height / 2);
-  ctx.rotate((-30 * Math.PI) / 180);
-  const passoX = ctx.measureText(texto).width + 90 * k;
-  const passoY = 135 * k;
-  const raio = Math.hypot(canvas.width, canvas.height);
-  for (let y = -raio, linha = 0; y < raio; y += passoY, linha++) {
-    for (let x = -raio - (linha % 2) * (passoX / 2); x < raio; x += passoX) {
-      ctx.strokeText(texto, x, y);
-      ctx.fillText(texto, x, y);
+  ctx.font = `800 ${Math.max(10, Math.round(84 * k))}px Helvetica, Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(140, 140, 140, 0.38)';
+  for (let pag = 0; pag < paginas; pag++) {
+    for (const [fx, fy] of POSICOES_AMOSTRA) {
+      ctx.save();
+      ctx.translate(fx * canvas.width, (pag + fy) * A4_A * k);
+      ctx.rotate((-33 * Math.PI) / 180);
+      ctx.fillText('AMOSTRA', 0, 0);
+      ctx.restore();
     }
   }
-  ctx.restore();
-  // pequeno aviso no rodapé de cada página
-  ctx.save();
-  ctx.fillStyle = 'rgba(100, 116, 139, 0.55)';
-  ctx.font = `${Math.max(6, Math.round(9 * k))}px Helvetica, Arial, sans-serif`;
-  ctx.textAlign = 'right';
-  for (let i = 1; i <= paginas; i++) ctx.fillText('Pré-visualização · CVCerto', canvas.width - 14 * k, i * A4_A * k - 12 * k);
   ctx.restore();
   for (let i = 1; i < paginas; i++) {
     const y = Math.round(i * A4_A * k);
@@ -431,13 +428,10 @@ function gravarMarcaDeAgua(canvas, paginas) {
   }
 }
 
-let idMarca = 0;
-/** Marca de água visível (sem a biblioteca de imagem): o mesmo texto da imagem, em linhas diagonais. */
+/** Marca "AMOSTRA" (sem a biblioteca de imagem): as mesmas palavras, por cima do CV. */
 function marcaDeAgua() {
-  const id = `ma${++idMarca}`;
-  return `<svg class="marca-agua" aria-hidden="true"><defs><pattern id="${id}" width="520" height="135" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
-    <text x="12" y="34" fill="rgba(15,23,42,.17)" stroke="rgba(255,255,255,.32)" stroke-width="1.2" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="800">PRÉ-VISUALIZAÇÃO · CVCERTO</text>
-  </pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+  const palavras = POSICOES_AMOSTRA.map(([x, y]) => `<text x="${Math.round(x * 794)}" y="${Math.round(y * 1123)}" transform="rotate(-33 ${Math.round(x * 794)} ${Math.round(y * 1123)})" text-anchor="middle" dominant-baseline="middle" fill="rgba(140,140,140,.38)" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="800">AMOSTRA</text>`).join('');
+  return `<svg class="marca-agua" aria-hidden="true" viewBox="0 0 794 1123" preserveAspectRatio="none">${palavras}</svg>`;
 }
 
 function paginasPermitidas() {
@@ -887,6 +881,8 @@ const assistente = criarAssistente({
   avisoTamanho: (r) => (r && !r.cabe ? aviso('atencao', avisoTamanho(r.paginas, paginasPermitidas())) : ''),
   terminar(acao) {
     if (acao === 'novo') return novoCV();
+    // antes de pagar: a folha A4 em tamanho real (lê-se tudo; continua a ser imagem com "AMOSTRA")
+    if (acao === 'ver' && !pago()) return verEmGrande(htmlCV(cvComSilhueta(), { modelo: E.modelo, cor: E.cor }), 'O teu CV', paginasPermitidas(), true);
     if (acao === 'ver') return abrirJanela('cv');
     if (acao === 'carta') {
       registarEvento('carta_inicio');
@@ -2289,6 +2285,8 @@ function ligarEventos() {
   window.addEventListener('hashchange', mostrarEcra);
   // Botão "voltar" do telemóvel durante as perguntas: volta à pergunta anterior em vez de sair
   window.addEventListener('popstate', () => {
+    // com o CV aberto em grande, o "voltar" só fecha a folha (não volta à pergunta anterior)
+    if (document.querySelector('.ver-grande')) return;
     if (rotaAtual === 'criar' && location.hash === '#criar') assistente.aoVoltarNoTelemovel();
   });
   // Botões "voltar" no topo dos ecrãs
@@ -2513,6 +2511,7 @@ ligarEventos();
 ligarExemplo();
 ligarWhatsFlutuante();
 ligarWhatsFixo();
+ligarRevelar();
 desenharPrecos();
 atualizarTopo();
 mostrarEcra();

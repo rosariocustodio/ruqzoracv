@@ -289,10 +289,17 @@ try {
     assert.ok(html.includes('12/03/1998') && html.includes('Moçambicana'), 'dados pessoais no CV');
     assert.ok(html.includes('Dr. João Machava') && html.includes('Referências'), 'referência no CV');
     assert.doesNotMatch(html, /Pontos fortes/);
+    // "Ver em grande" (e tocar no CV) abre a folha A4 em tamanho real, para se ler tudo; ainda imagem com AMOSTRA
     await p.click('[data-fim="ver"]');
-    await p.waitForSelector('#previa-janela canvas.previa-imagem');
+    await p.waitForSelector('.ver-grande #previa-grande canvas.previa-imagem');
+    assert.ok(await p.$eval('#previa-grande', (e) => e.getBoundingClientRect().width) >= 790, 'folha em tamanho real');
     await p.screenshot({ path: `${PASTA}/2e-ecra-inteiro.png` });
-    await p.click('#btn-fechar-previa');
+    await p.goBack();
+    await p.waitForSelector('.ver-grande', { state: 'detached' });
+    await p.click('#previa-final');
+    await p.waitForSelector('.ver-grande #previa-grande canvas.previa-imagem');
+    await p.goBack();
+    await p.waitForSelector('.ver-grande', { state: 'detached' });
     await p.click('.desbloquear [data-fim="pagar"]');
   });
 

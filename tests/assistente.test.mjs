@@ -296,7 +296,7 @@ test('"Antes e depois" da página e aviso dos detalhes: só frases que o site es
   const { readFile } = await import('node:fs/promises');
   const { AREAS, AVISO_DETALHES } = await import('../public/assistente.js');
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  const bloco = html.slice(html.indexOf('id="antes-depois"'), html.indexOf('</div>\n            </div>', html.indexOf('id="antes-depois"')));
+  const bloco = html.slice(html.indexOf('id="antes-depois"'), html.indexOf('<!-- /antes-depois -->'));
   const depois = [...bloco.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
   assert.ok(depois.length >= 2);
   for (const f of depois) assert.ok(AREAS.vendas.tarefas.includes(f), `"${f}" é uma tarefa que o CV mostra mesmo`);

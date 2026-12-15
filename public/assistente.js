@@ -1073,6 +1073,11 @@ export function criarAssistente(ctx) {
       }
       caixa.innerHTML = htmlRevelado() + voltarBtn;
       const alvo = caixa.querySelector('#previa-final');
+      // tocar no CV abre-o em tamanho real, para se ler tudo (pedido do dono: "deve ler-se tudo")
+      alvo.classList.add('abre-grande');
+      alvo.setAttribute('role', 'button');
+      alvo.setAttribute('aria-label', 'Ver o meu CV em grande');
+      alvo.addEventListener('click', () => ctx.terminar('ver'));
       requestAnimationFrame(() => {
         const r = ctx.mostrarPrevia?.(alvo);
         const aviso = ctx.avisoTamanho?.(r);
