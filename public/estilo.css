@@ -69,7 +69,7 @@ h1, h2, h3 { color: var(--tinta); line-height: 1.15; letter-spacing: -.02em; }
 .sobretitulo { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--acento); margin: 0 0 10px; }
 .heroi { padding: 36px 0 40px; background: #fff; border-bottom: 1px solid var(--linha); }
 .heroi-grelha { display: grid; gap: 36px; }
-.heroi h1 { font-size: 34px; margin: 0 0 14px; font-weight: 800; }
+.heroi-texto h1 { font-size: 34px; margin: 0 0 14px; font-weight: 800; }
 .heroi p.sub { font-size: 17px; color: var(--suave); margin: 0 0 24px; max-width: 34em; }
 .acoes { display: grid; gap: 10px; }
 .confianca { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; color: var(--texto); font-size: 15px; }
@@ -266,7 +266,7 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 @media (min-width: 720px) {
   .so-largo { display: inline-block; }
   .heroi { padding: 64px 0; }
-  .heroi h1 { font-size: 46px; }
+  .heroi-texto h1 { font-size: 46px; }
   .acoes { grid-template-columns: auto auto; justify-content: start; }
   .precos { grid-template-columns: repeat(3, 1fr); }
   .antes-depois { grid-template-columns: 1fr 1fr; }
@@ -1154,7 +1154,7 @@ a { color: var(--primaria-2); }
   background-size: 40px 40px;
   -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%);
           mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 75%); }
-.heroi h1 { color: var(--tinta); font-size: 38px; line-height: 1.08; letter-spacing: -.04em; font-weight: 800; margin: 0 0 16px; text-wrap: balance; }
+.heroi-texto h1 { color: var(--tinta); font-size: 38px; line-height: 1.08; letter-spacing: -.04em; font-weight: 800; margin: 0 0 16px; text-wrap: balance; }
 .grad { background: var(--grad-texto); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* destaque do título: texto azul com traço de marcador verde-água por baixo (funciona em várias linhas) */
 .destaque-titulo { color: var(--primaria-2); -webkit-box-decoration-break: clone; box-decoration-break: clone;
@@ -1190,7 +1190,7 @@ a { color: var(--primaria-2); }
 .chip-b { bottom: 24%; right: -44px; }
 @media (min-width: 1100px) { .chip { display: inline-flex; animation: flutuar 6s ease-in-out infinite; } .chip-b { animation-delay: -3s; } }
 @keyframes flutuar { 50% { transform: translateY(-6px); } }
-@media (min-width: 900px) { .heroi h1 { font-size: 56px; } }
+@media (min-width: 900px) { .heroi-texto h1 { font-size: 56px; } }
 
 /* ---------- secções ---------- */
 .seccao .sobretitulo { display: inline-block; padding: 5px 12px; border-radius: 999px; background: var(--primaria-clara); color: var(--primaria-2); font-size: 12px; }
@@ -1721,7 +1721,7 @@ small.aviso-suave { display: block; }
 @keyframes aurora { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, 30px) scale(1.12); } 100% { transform: translate(-30px, 10px) scale(.95); } }
 .v2 .grelha-fundo { position: absolute; inset: 0; background-image: linear-gradient(rgba(148, 163, 184, .08) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, .08) 1px, transparent 1px);
   background-size: 40px 40px; -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, #000 30%, transparent 80%); }
-.v2 .heroi h1 { color: #fff; letter-spacing: -.035em; }
+.v2 .heroi-texto h1 { color: #fff; letter-spacing: -.035em; }
 .v2 .destaque-titulo { color: transparent; background: linear-gradient(90deg, #60a5fa, var(--ciano), #a78bfa, #60a5fa) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text;
   animation: brilho-texto 6s linear infinite; }
 @keyframes brilho-texto { to { background-position: 300% 0; } }
@@ -1928,3 +1928,26 @@ body:has(#ecra-inicio[hidden]) .rodape { display: none; }
 .rodape-acoes { display: flex; gap: 14px; }
 .rodape-acoes a, .rodape-acoes .ligacao { color: var(--suave); text-decoration: none; font-size: 13px; }
 .rodape-acoes a:hover, .rodape-acoes .ligacao:hover { color: var(--primaria); }
+
+/* Topo CLARO e simples (pedido do dono, dez. 2026: "estava poluído"): fundo branco com grelha fina e luz suave,
+   só etiqueta, título, frase, 2 botões e o exemplo. */
+.v2.claro .heroi { background: #fff; color: var(--tinta); padding: 36px 0 44px; border-bottom: 1px solid #eef2f7; }
+.v2.claro .aurora { opacity: .1; filter: blur(80px); }
+.v2.claro .a1 { background: #3b82f6; } .v2.claro .a2 { background: #22d3ee; } .v2.claro .a3 { background: #a78bfa; opacity: .12; }
+.v2.claro .grelha-fundo { background-image: linear-gradient(rgba(37, 99, 235, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(37, 99, 235, .07) 1px, transparent 1px); }
+.v2.claro .heroi-texto h1 { color: #0b1220; }
+.v2.claro .destaque-titulo { background-image: linear-gradient(90deg, #1d4ed8, #0891b2, #7c3aed, #1d4ed8); }
+.v2.claro .heroi p.sub { color: #475569; }
+.v2.claro .selo-heroi { background: #eff6ff; border-color: #dbeafe; color: #1d4ed8; }
+.v2.claro .btn-vidro { background: #fff; color: #0f172a; border: 1.5px solid #e2e8f0; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); }
+.v2.claro .btn-vidro:hover { background: #f8fafc; color: #0f172a; border-color: #cbd5e1; }
+.heroi-nota { margin: 14px 0 0; font-size: 13.5px; color: #64748b; }
+.v2.claro .brilho { opacity: .28; }
+.v2.claro .heroi .papel { background: #fff; border-color: #e2e8f0; box-shadow: 0 30px 70px -34px rgba(30, 64, 175, .45); }
+.v2.claro .varrimento { background: linear-gradient(180deg, transparent, rgba(37, 99, 235, .1), transparent); }
+.v2.claro .heroi .ex-etiqueta, .v2.claro .heroi .ex-abas, .v2.claro .heroi .ex-seta { background: #fff; border-color: #e2e8f0; color: #334155; }
+.v2.claro .heroi .ex-aba { color: #64748b; }
+.v2.claro .heroi .ex-aba.ativa { background: #0f172a; color: #fff; }
+.v2.claro .heroi .exemplo figcaption, .v2.claro .heroi .so-toque { color: #64748b; }
+.v2.claro .heroi .pontos i { background: #cbd5e1; }
+.v2.claro .heroi .pontos i.ativo { background: #2563eb; }

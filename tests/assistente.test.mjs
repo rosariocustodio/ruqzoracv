@@ -292,15 +292,11 @@ test('referências: não aceita a própria pessoa (nome ou contacto) como refer�
   assert.equal(PERGUNTAS.refContacto.valida('84 999 0000', R), '');
 });
 
-test('"Antes e depois" da página e aviso dos detalhes: só frases que o site escreve de facto, sem prometer IA', async () => {
+test('aviso dos detalhes: curto e sem prometer IA; o topo da página já não tem "antes e depois"', async () => {
   const { readFile } = await import('node:fs/promises');
-  const { AREAS, AVISO_DETALHES } = await import('../public/assistente.js');
+  const { AVISO_DETALHES } = await import('../public/assistente.js');
   const html = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
-  const bloco = html.slice(html.indexOf('id="antes-depois"'), html.indexOf('<!-- /antes-depois -->'));
-  const depois = [...bloco.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]);
-  assert.ok(depois.length >= 2);
-  for (const f of depois) assert.ok(AREAS.vendas.tarefas.includes(f), `"${f}" é uma tarefa que o CV mostra mesmo`);
-  assert.ok(html.indexOf('id="antes-depois"') < html.indexOf('<figure class="exemplo">'), 'antes do exemplo de CV');
+  assert.ok(!html.includes('id="antes-depois"'), 'pedido do dono: topo simples');
   assert.doesNotMatch(AVISO_DETALHES, /inteligência artificial|\bIA\b/);
   assert.match(AVISO_DETALHES, /Quanto mais detalhes deres, melhor fica o teu CV/);
   assert.ok(AVISO_DETALHES.length < 100, 'aviso curto (pedido do dono: pouca informação)');

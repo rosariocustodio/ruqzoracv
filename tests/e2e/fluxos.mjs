@@ -76,10 +76,13 @@ try {
     assert.ok(await p.$('#previa-exemplo .cv-azul'), 'CV de exemplo no modelo Azul Executivo');
     assert.ok(await p.$('#previa-exemplo-carta .cv-carta-azul'), 'carta de exemplo igual ao CV (Azul Executivo)');
     assert.ok(await p.$('#previa-exemplo-carta .assin-rubrica'), 'carta de exemplo com assinatura');
-    // "Antes e depois" curto, logo a seguir às vantagens e antes do exemplo; sem falar de IA
-    assert.ok(await p.isVisible('#antes-depois'), '"Antes e depois" visível');
-    assert.ok(await p.evaluate(() => document.querySelector('#antes-depois').getBoundingClientRect().top < document.querySelector('.exemplo').getBoundingClientRect().top), 'antes do exemplo de CV');
-    assert.doesNotMatch(await p.textContent('#antes-depois'), /\bIA\b|inteligência artificial/i);
+    // pedido do dono (dez. 2026): topo simples, claro — sem "antes e depois", sem lista de vantagens, sem etiquetas
+    assert.equal(await p.$('#antes-depois'), null, 'sem "antes e depois" no topo');
+    assert.equal(await p.$('.heroi .confianca, .heroi .chip'), null, 'topo sem lista nem etiquetas');
+    assert.equal(await p.$eval('.heroi', (e) => getComputedStyle(e).backgroundColor), 'rgb(255, 255, 255)', 'topo em modo claro');
+    // o estilo do título da página não pode mexer no nome do CV de exemplo (ficava escuro sobre a faixa escura)
+    const corNome = await p.$eval('#previa-exemplo h1', (e) => getComputedStyle(e).color.match(/\d+/g).slice(0, 3).map(Number));
+    assert.ok(corNome.every((c) => c > 200), `nome do exemplo claro sobre a faixa escura (${corNome})`);
     // dead clicks (Clarity): tocar no exemplo abre-o em grande; "voltar" fecha
     await p.click('#ex-carrossel .papel >> nth=0');
     await p.waitForSelector('.ver-grande #previa-grande .cv');
