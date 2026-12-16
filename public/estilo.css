@@ -1918,3 +1918,13 @@ small.aviso-suave { display: block; }
   #ecra-pagar .cartao, #ecra-melhorar .cartao, #ecra-carta .cartao { animation-duration: .01s; animation-delay: 0s; }
   #btn-ja-paguei::after, .btn-pagar::after, #ecra-melhorar .ficheiro-icone::after { animation: none; }
 }
+
+/* Rodapé limpo (pedido do dono, dez. 2026: o antigo parecia "infantil"): uma linha discreta, só na página inicial. */
+body:has(#ecra-inicio[hidden]) .rodape { display: none; }
+.rodape { padding: 22px 0 96px; margin-top: 24px; font-size: 13px; }
+.rodape-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.rodape-linha .logo { font-size: 16px; }
+.rodape-txt { color: var(--suave); }
+.rodape-acoes { display: flex; gap: 14px; }
+.rodape-acoes a, .rodape-acoes .ligacao { color: var(--suave); text-decoration: none; font-size: 13px; }
+.rodape-acoes a:hover, .rodape-acoes .ligacao:hover { color: var(--primaria); }

@@ -100,9 +100,9 @@ try {
     const escolher = (op) => p.click(`[data-escolha="${op}"]`);
     // 1.ª pergunta: já tem um CV? (quem tem vai enviá-lo); depois o trabalho que procura, sem pedir logo o nome
     assert.match(await p.textContent('.assist-pergunta'), /Já tens um CV feito\?/);
-    assert.match(await p.textContent('.incentivo'), /5 minutos/);
-    assert.match(await p.textContent('.aviso-detalhes'), /Quanto mais detalhes deres, melhor fica o teu CV/);
-    assert.doesNotMatch(await p.textContent('.aviso-detalhes'), /inteligência artificial|\bIA\b/, 'sem prometer IA (está desligada)');
+    // pedido do dono: 1.º ecrã limpo, só a pergunta e as 2 respostas (sem avisos por cima)
+    assert.equal(await p.$('#formulario .incentivo'), null, 'sem aviso no 1.º ecrã');
+    assert.equal(await p.$('#formulario .aviso-detalhes'), null, 'sem caixa de detalhes no 1.º ecrã');
     assert.ok(!(await p.isVisible('.whats-fixo')), 'o botão verde do WhatsApp só aparece na página inicial');
     assert.equal(await p.$('#assist-texto'), null, 'a 1.ª pergunta é só tocar');
     await escolher('Não');
@@ -164,6 +164,8 @@ try {
     await escolher('Não'); // mais referências
     // "O que é mais importante?" é a última pergunta, mesmo antes dos estilos (pedido do dono)
     assert.match(await p.textContent('.assist-pergunta'), /O que é mais importante para ti no CV\?/);
+    assert.equal((await p.textContent('.seccao-nome')).trim(), 'Estilo', 'última parte: a barra não volta a "Objetivo"');
+    assert.match(await p.textContent('.assist-topo'), /Parte 10 de 10/);
     await p.screenshot({ path: `${PASTA}/2a-pergunta.png` });
     await escolher('ambos');
     // a foto já não é pergunta: é pedida depois de ver o CV
@@ -177,6 +179,9 @@ try {
     assert.ok(await p.isVisible('.montar-passos >> text=A aplicar 8 estilos ao teu CV'));
     assert.equal(await p.$('#previa-final .cv'), null, 'o CV ainda não deve estar visível');
     await p.waitForSelector('.montar-passos li.feito');
+    // bug do dono: os ✓ apareciam todos de uma vez porque os estilos eram desenhados ao mesmo tempo (o telemóvel parava)
+    assert.equal(await p.$$eval('.medir-fora canvas, .medir-fora .cv', (e) => e.length), 0, 'os estilos só são desenhados depois da animação');
+    assert.ok(await p.$$eval('.montar-passos li.feito', (e) => e.length) <= 2, 'os passos vão sendo marcados um a um');
     await p.screenshot({ path: `${PASTA}/2b-a-preparar.png` });
     await p.waitForSelector('.montar.pronto', { timeout: 15000 });
     assert.match(await p.textContent('.montar-titulo'), /^Ana, o teu CV está pronto!$/);

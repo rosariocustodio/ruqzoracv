@@ -390,7 +390,8 @@ function rasterizarPrevia(alvo, html, maxPaginas, largura, soPrimeira) {
  * consegue impedir capturas). O nome, no topo à direita, fica limpo. Desenha também as quebras de página.
  */
 // posições do centro de cada "AMOSTRA" em cada folha (fração da largura e da altura da folha A4)
-const POSICOES_AMOSTRA = [[0.2, 0.13], [0.44, 0.33], [0.58, 0.53], [0.42, 0.72], [0.6, 0.9]];
+// Pedido do dono (dez. 2026): só 3 marcas por página e discretas — vê-se que é amostra, mas o CV lê-se bem.
+const POSICOES_AMOSTRA = [[0.4, 0.3], [0.5, 0.58], [0.6, 0.86]];
 function gravarMarcaDeAgua(canvas, paginas) {
   const ctx = canvas.getContext('2d');
   const k = canvas.width / A4_L;
@@ -398,7 +399,7 @@ function gravarMarcaDeAgua(canvas, paginas) {
   ctx.font = `800 ${Math.max(10, Math.round(84 * k))}px Helvetica, Arial, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(140, 140, 140, 0.38)';
+  ctx.fillStyle = 'rgba(140, 140, 140, 0.2)';
   for (let pag = 0; pag < paginas; pag++) {
     for (const [fx, fy] of POSICOES_AMOSTRA) {
       ctx.save();
@@ -430,7 +431,7 @@ function gravarMarcaDeAgua(canvas, paginas) {
 
 /** Marca "AMOSTRA" (sem a biblioteca de imagem): as mesmas palavras, por cima do CV. */
 function marcaDeAgua() {
-  const palavras = POSICOES_AMOSTRA.map(([x, y]) => `<text x="${Math.round(x * 794)}" y="${Math.round(y * 1123)}" transform="rotate(-33 ${Math.round(x * 794)} ${Math.round(y * 1123)})" text-anchor="middle" dominant-baseline="middle" fill="rgba(140,140,140,.38)" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="800">AMOSTRA</text>`).join('');
+  const palavras = POSICOES_AMOSTRA.map(([x, y]) => `<text x="${Math.round(x * 794)}" y="${Math.round(y * 1123)}" transform="rotate(-33 ${Math.round(x * 794)} ${Math.round(y * 1123)})" text-anchor="middle" dominant-baseline="middle" fill="rgba(140,140,140,.2)" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="800">AMOSTRA</text>`).join('');
   return `<svg class="marca-agua" aria-hidden="true" viewBox="0 0 794 1123" preserveAspectRatio="none">${palavras}</svg>`;
 }
 

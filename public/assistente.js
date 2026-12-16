@@ -153,7 +153,7 @@ const PREFERENCIA_GERAL = ['carvao', 'petroleo', 'terracota', 'verdeagua', 'telh
 export const MAX_ESTILOS = 8;
 /** Pedido do dono (Clarity): logo no início, pedir detalhes. Sem prometer IA: as tarefas escolhem-se e já
  *  vêm escritas de forma profissional (a IA só aparece com IA_ATIVA). */
-export const AVISO_DETALHES = 'Quanto mais detalhes deres, melhor fica o teu CV. Em cada trabalho, marca todas as tarefas que fazias: as frases já estão escritas de forma profissional.';
+export const AVISO_DETALHES = 'Quanto mais detalhes deres, melhor fica o teu CV: marca todas as tarefas que fazias.';
 export function modelosParaEscolher(R) {
   const existe = (id) => MODELOS.some((m) => m.id === id);
   const ehAts = (id) => MODELOS.some((m) => m.id === id && m.ats);
@@ -260,13 +260,13 @@ function experiencias(R) {
 const P = {
   temCV: {
     tipo: 'opcoes', pergunta: () => 'Já tens um CV feito?',
-    ajuda: 'Se já tens, envia-o (PDF ou Word): lemos o teu CV e preenchemos quase tudo por ti. Se não tens, começamos do zero, é rápido.',
+    ajuda: 'Se já tens, envia-o e preenchemos quase tudo por ti.',
     opcoes: () => [{ v: 'Sim', t: 'Sim, já tenho um CV' }, { v: 'Não', t: 'Não, quero começar do zero' }],
     get: (R) => R.temCV, set: (R, v) => { R.temCV = v; },
   },
   foco: {
     tipo: 'opcoes', pergunta: () => 'O que é mais importante para ti no CV?',
-    ajuda: 'Muitas empresas já usam programas que leem os CVs antes de uma pessoa. Conforme a tua resposta, mostramos primeiro o estilo mais indicado.',
+    ajuda: 'Assim mostramos primeiro o estilo certo para ti.',
     opcoes: () => [{ v: 'recrutadores', t: 'Impressionar quem lê o CV' }, { v: 'ats', t: 'Passar nos sistemas automáticos das empresas' }, { v: 'ambos', t: 'As duas coisas' }],
     get: (R) => R.foco, set: (R, v) => { R.foco = v; },
   },
@@ -994,7 +994,7 @@ export function criarAssistente(ctx) {
   }
 
   const SECCOES = {
-    temCV: 'Objetivo', area: 'Objetivo', genero: 'Objetivo', objetivo: 'Objetivo', foco: 'Objetivo',
+    temCV: 'Objetivo', area: 'Objetivo', genero: 'Objetivo', objetivo: 'Objetivo',
     nivel: 'Formação', curso: 'Formação', escola: 'Formação', anoForm: 'Formação',
     temExp: 'Experiência', cargo: 'Experiência', empresa: 'Experiência', periodo: 'Experiência', inicio: 'Experiência', atual: 'Experiência', fim: 'Experiência', tarefas: 'Experiência', mais: 'Experiência',
     competencias: 'Competências', fortes: 'Competências', portugues: 'Idiomas', ingles: 'Idiomas', linguas: 'Idiomas', nivelLingua: 'Idiomas',
@@ -1002,6 +1002,7 @@ export function criarAssistente(ctx) {
     nome: 'Contactos', telefone: 'Contactos', email: 'Contactos', cidade: 'Contactos',
     nascimento: 'Mais sobre ti', nacionalidade: 'Mais sobre ti', estadoCivil: 'Mais sobre ti', bi: 'Mais sobre ti',
     temRef: 'Referências', refNome: 'Referências', refCargo: 'Referências', refContacto: 'Referências', refMais: 'Referências',
+    foco: 'Estilo', // a última pergunta (antes estava em "Objetivo" e a barra voltava ao início)
   };
 
   function desenhar(novaCaixa) {
@@ -1033,42 +1034,48 @@ export function criarAssistente(ctx) {
         const largura = caixa.clientWidth;
         const passos = passosPreparar(ids.length);
         caixa.innerHTML = `${htmlPreparar(passos)}<div class="medir-fora" style="width:${largura}px">${htmlEscolher(ids)}${voltarBtn}</div>`;
-        requestAnimationFrame(() => desenharEstilos(caixa.querySelector('.medir-fora')));
+        // Os estilos só são desenhados DEPOIS da animação: desenhá-los ao mesmo tempo bloqueava o telemóvel
+        // e os ✓ apareciam todos de uma vez (bug do dono, dez. 2026). Cada passo marca o seguinte só quando
+        // acontece, por isso nunca saltam vários de uma vez.
         const tempos = passos.map((_, i) => TEMPOS_PREPARAR[i % TEMPOS_PREPARAR.length]);
         const total = tempos.reduce((a, b) => a + b, 0);
         const el = (q) => caixa?.querySelector(q);
-        let t = 300;
-        temporizadores = [setTimeout(() => el('[data-m="0"]')?.classList.add('ativo'), t)];
-        tempos.forEach((d, i) => {
-          t += d;
-          const pct = Math.round((tempos.slice(0, i + 1).reduce((a, b) => a + b, 0) / total) * 100);
-          temporizadores.push(setTimeout(() => {
+        const depois = (ms, fn) => temporizadores.push(setTimeout(fn, ms));
+        temporizadores = [];
+        let feito = 0;
+        const passo = (i) => {
+          if (A().fase !== 'preparar' || !el('.montar')) return;
+          if (i >= tempos.length) return depois(300, fim);
+          el(`[data-m="${i}"]`)?.classList.add('ativo');
+          depois(tempos[i], () => {
+            feito += tempos[i];
+            const pct = Math.round((feito / total) * 100);
             el(`[data-m="${i}"]`)?.classList.replace('ativo', 'feito');
-            el(`[data-m="${i + 1}"]`)?.classList.add('ativo');
             const barra = el('.montar-barra i');
             if (barra) barra.style.width = `${pct}%`;
             const p = el('.montar-pct');
             if (p) p.textContent = `${pct}%`;
-          }, t));
-        });
+            passo(i + 1);
+          });
+        };
         // no fim: "O teu CV está pronto!" por um instante e depois os estilos
-        t += 300;
-        temporizadores.push(setTimeout(() => {
+        const fim = () => {
           const m = el('.montar');
           if (!m) return;
           m.classList.add('pronto');
           el('.montar-titulo').textContent = primeiroNome() ? `${A().R.nome.trim().split(/\s+/)[0]}, o teu CV está pronto!` : 'O teu CV está pronto!';
-        }, t));
-        t += 1500;
-        temporizadores.push(setTimeout(() => {
-          if (A().fase !== 'preparar') return;
-          A().fase = 'escolher';
-          ctx.guardar();
-          const fora = caixa.querySelector('.medir-fora');
-          caixa.replaceChildren(...fora.childNodes);
-          ligarCarrossel();
-          caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, t));
+          depois(1500, () => {
+            if (A().fase !== 'preparar') return;
+            A().fase = 'escolher';
+            ctx.guardar();
+            const fora = caixa.querySelector('.medir-fora');
+            caixa.replaceChildren(...fora.childNodes);
+            ligarCarrossel();
+            caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            requestAnimationFrame(() => desenharEstilos(caixa));
+          });
+        };
+        depois(300, () => passo(0));
         return;
       }
       caixa.innerHTML = htmlRevelado() + voltarBtn;
@@ -1093,19 +1100,13 @@ export function criarAssistente(ctx) {
     const posDentro = dentro.findIndex((q) => q.id === passo.id && q.i === passo.i);
     const pct = Math.max(8, Math.round((0.08 + 0.92 * ((iSec + posDentro / Math.max(1, dentro.length)) / ordem.length)) * 100));
     const nome = primeiroNome();
+    // Pedido do dono (dez. 2026): pouca informação por ecrã — só 3 avisos curtos, nada no 1.º ecrã.
     const INCENTIVO = {
-      Objetivo: 'Vamos a isso! São uns 5 minutos e quase tudo é só tocar.',
-      Formação: 'Boa escolha! Agora a tua formação: os recrutadores olham logo para ela.',
-      Experiência: 'Formação feita. Agora a parte que mais pesa no CV: a tua experiência.',
-      Competências: 'Excelente, a parte mais difícil já está feita! Agora o que sabes fazer.',
-      Idiomas: 'Falar várias línguas é uma vantagem. Diz-nos quais falas.',
-      Extras: 'Só mais uns detalhes que fazem diferença.',
-      Contactos: 'O teu CV já está quase pronto! Agora, como é que as empresas te contactam.',
-      'Mais sobre ti': `Falta pouco${nome ? `, ${nome}` : ''}! Uns dados pessoais opcionais: podes saltar os que quiseres.`,
-      Referências: 'Última parte!',
-      Foto: 'Última pergunta!',
+      Experiência: AVISO_DETALHES,
+      Contactos: 'O teu CV já está quase pronto!',
+      'Mais sobre ti': `Falta pouco${nome ? `, ${nome}` : ''}! Estes dados são opcionais.`,
     };
-    const incentivo = posDentro === 0 && (iSec > 0 || A().pos === 0) ? INCENTIVO[SECCOES[passo.id]] : '';
+    const incentivo = posDentro === 0 && iSec > 0 ? INCENTIVO[SECCOES[passo.id]] || '' : '';
     // Resposta lida do CV antigo: mostrar de onde veio e pedir só uma confirmação
     const chave = `${passo.id}${passo.i ?? ''}`;
     const valorAtual = def.get?.(R, passo.i);
@@ -1123,7 +1124,7 @@ export function criarAssistente(ctx) {
       : `<div class="assist-topo"><span class="seccao-nome">${esc(SECCOES[passo.id] || '')}</span><span>Parte ${iSec + 1} de ${ordem.length}</span></div>
       <div class="assist-barra"><i style="width:${pct}%"></i></div>
       ${introImport || incentivo ? `<p class="incentivo">${ic('check')}<span>${introImport || incentivo}</span></p>` : ''}
-      ${A().pos === 0 && !introImport ? `<p class="aviso-detalhes">${ic('lapis')}<span>${esc(AVISO_DETALHES)}</span></p>` : ''}`;
+`;
     caixa.innerHTML = `
       ${topo}
       ${doCV ? `<div class="do-cv">${ic('ficheiro')}<div><small>Encontrado no teu CV</small><strong>${esc(resumoValor(def, valorAtual))}</strong></div></div>` : ''}

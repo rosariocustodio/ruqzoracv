@@ -303,5 +303,6 @@ test('"Antes e depois" da página e aviso dos detalhes: só frases que o site es
   assert.ok(html.indexOf('id="antes-depois"') < html.indexOf('<figure class="exemplo">'), 'antes do exemplo de CV');
   assert.doesNotMatch(AVISO_DETALHES, /inteligência artificial|\bIA\b/);
   assert.match(AVISO_DETALHES, /Quanto mais detalhes deres, melhor fica o teu CV/);
+  assert.ok(AVISO_DETALHES.length < 100, 'aviso curto (pedido do dono: pouca informação)');
   assert.match(PERGUNTAS.tarefas.phOutro, /^Ex\.: atendia clientes, organizava o stock e fazia o fecho da caixa$/);
 });
