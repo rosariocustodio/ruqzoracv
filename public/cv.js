@@ -10,7 +10,8 @@ export function esc(v) {
 }
 
 const tem = (v) => String(v ?? '').trim() !== '';
-const periodo = (a, b) => [a, b].filter(tem).map(esc).join(' – ');
+// "2019 – 2019" (um só ano) → "2019"
+const periodo = (a, b) => [...new Set([a, b].filter(tem).map((x) => String(x).trim()))].map(esc).join(' – ');
 const fotoSegura = (f) => (typeof f === 'string' && (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) || /^\/img\/[a-z0-9-]+\.(jpg|png|webp)$/.test(f)) ? f : '');
 
 export const CORES = ['#1e3a5f', '#0f4c45', '#334155', '#5b2333', '#3730a3'];
@@ -1012,6 +1013,20 @@ function alturaConteudo(el) {
   return max + MARGEM;
 }
 
+/** Passa as tarefas de um bloco que já não cabem para a página seguinte. Devolve false se não der (fica inteiro). */
+function partirEntrePaginas(b, topo, limite, alvo) {
+  const itens = [...b.querySelectorAll('li')];
+  if (itens.length < 2) return false;
+  const caixa = b.getBoundingClientRect();
+  const k = caixa.height ? b.offsetHeight / caixa.height : 1; // (o CV pode estar à escala no ecrã)
+  const posicao = (li) => topo + (li.getBoundingClientRect().top - caixa.top) * k;
+  const j = itens.findIndex((li) => posicao(li) + li.offsetHeight > limite);
+  if (j < 1) return false; // o cargo nunca fica sozinho no fim da página
+  const li = itens[j];
+  li.style.marginTop = `${alvo - posicao(li) + (parseFloat(getComputedStyle(li).marginTop) || 0)}px`;
+  return true;
+}
+
 function empurrarBlocos(el) {
   for (const col of el.querySelectorAll('.cv-coluna')) {
     const blocos = [...col.querySelectorAll(':scope > .cv-h, :scope > .cv-q, :scope > header')];
@@ -1021,8 +1036,12 @@ function empurrarBlocos(el) {
       const fim = b.classList.contains('cv-h') && blocos[i + 1] ? blocos[i + 1].offsetTop + Math.min(blocos[i + 1].offsetHeight, 60) : topo + b.offsetHeight;
       const pagina = Math.floor(topo / A4_A);
       const limite = (pagina + 1) * A4_A - MARGEM;
-      if (fim > limite && b.offsetHeight < A4_A - 2 * MARGEM) {
-        const alvo = (pagina + 1) * A4_A + MARGEM;
+      if (fim <= limite) return;
+      const alvo = (pagina + 1) * A4_A + MARGEM;
+      // pedido do dono (dez. 2026): um trabalho comprido não salta inteiro para a página seguinte (deixava um
+      // buraco no fim da página): o cargo e pelo menos 2 tarefas ficam, as outras tarefas passam para a seguinte
+      if (b.classList.contains('cv-q') && partirEntrePaginas(b, topo, limite, alvo)) return;
+      if (b.offsetHeight < A4_A - 2 * MARGEM) {
         b.style.marginTop = `${alvo - topo + (parseFloat(getComputedStyle(b).marginTop) || 0)}px`;
       }
     });

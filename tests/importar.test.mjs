@@ -28,9 +28,10 @@ test('importar: NADA é inventado — tudo o que foi encontrado existe no CV ori
     const { R } = lerCV(texto);
     for (const t of textosTirados(R)) {
       // (pontuação e espaços não contam: "ex; Trabalhadores" → "ex-Trabalhadores", "deGestão" → "de Gestão" é o mesmo texto;
-      //  um curso "Curso X (2024)" é a linha "2024: Curso X" com o ano no fim; dois telefones vêm juntos com " / ")
+      //  um curso "Curso X (2024)" é a linha "2024: Curso X" com o ano no fim; dois telefones vêm juntos com " / ";
+      //  o cargo e a empresa de uma referência, em linhas próprias, vêm juntos com " · ")
       const so = (x) => norma(x).replace(/[^\p{L}\p{N}]/gu, '');
-      for (const parte of String(t).split(/ \/ |\s\((?=(?:19|20)\d{2}\)$)/)) assert.ok(so(texto).includes(so(parte)), `${f}: "${parte}" não está no CV original`);
+      for (const parte of String(t).split(/ \/ | · |\s\((?=(?:19|20)\d{2}\)$)/)) assert.ok(so(texto).includes(so(parte)), `${f}: "${parte}" não está no CV original`);
     }
   }
 });
@@ -208,7 +209,7 @@ const FORMATOS = {
   'cv8-canva.txt': { nome: 'Paulo Chauque', exps: [['Contabilista', 'Auditores Associados, Lda', '2021', 'Não'], ['Assistente de Contabilidade', 'Comercial Matola, SA', '2019', 'Não']], nivel: 'Licenciatura', tarefas0: 2, objetivo: 'Contabilista' },
   'cv9-word-simples.txt': { nome: 'Rosa Mário Tembe', exps: [['Recepcionista', 'Hotel Polana', '2020', 'Sim'], ['Caixa', 'Spar Maputo', '2018', 'Não']], nivel: '12.ª classe', tarefas0: 2 },
   'cv10-docx.txt': { nome: 'Celeste Armando Nhaca', exps: [['Vendedora', 'Mcel', '2021', 'Sim'], ['Promotora', 'Coca-Cola Sabco', '2019', 'Não']], nivel: 'Curso técnico médio', objetivo: 'Vendedora' },
-  'cv11-longo.txt': { nome: 'António José Macuácua', exps: [['Gestor de Logística', 'Cornelder de Moçambique', '2020', 'Sim'], ['Supervisor de Armazém', 'CFM Beira', '2016', 'Não'], ['Fiel de Armazém', 'Mozal', '2013', 'Não'], ['Motorista', 'Transportes Lalgy', '2010', 'Não']], nivel: 'Licenciatura', tarefas0: 5 },
+  'cv11-longo.txt': { nome: 'António José Macuácua', exps: [['Gestor de Logística', 'Cornelder de Moçambique', '2020', 'Sim'], ['Supervisor de Armazém', 'CFM Beira', '2016', 'Não'], ['Fiel de Armazém', 'Mozal', '2013', 'Não'], ['Motorista', 'Transportes Lalgy', '2010', 'Não']], nivel: 'Licenciatura', tarefas0: 4 }, // (6 trabalhos: o mais recente fica com 4 tarefas)
 };
 for (const [f, esp] of Object.entries(FORMATOS)) {
   test(`formatos reais: ${f} — nome, cada trabalho (cargo, empresa, datas) e formação`, () => {
@@ -349,4 +350,50 @@ test('importar: modelo com iniciais no círculo e "Empresa · datas" debaixo do 
   assert.equal(R.escola, 'Instituto Industrial e Comercial da Beira');
   const exps = R.exps.map((e) => `${e.cargo} @ ${e.empresa} ${e.inicio || '-'}-${e.atual === 'Sim' ? 'Atual' : e.fim || '-'}`);
   assert.deepEqual(exps, ['Técnico de Suporte @ NetCasa Serviços 2021-Atual', 'Ajudante de loja @ Loja de Telemóveis Conecta 2017-2019', 'Técnico de informática (estágio) @ Escola Comunitária Esperança ---']);
+});
+
+// Bug do dono (dez. 2026): um CV longo com tabelas de 2 colunas saía com metade dos trabalhos perdidos
+// ("Cargo | Empresa | 2011" com um só ano), o perfil cortado a meio ("de comunic"), "COMPETÊNCIAS
+// COMPORTAMENTAIS" como competência, "Monitoria, Avaliação…" partida em 3, o nível de Inglês perdido
+// ("Inglês" / "(Intermédio)."), os cursos perdidos ("A • B • C") e as referências trocadas entre si.
+test('importar: CV longo com tabelas de 2 colunas (competências e referências), um só ano e perfil comprido', () => {
+  const { R } = lerCV(ler('cv16-tabelas-duas-colunas.txt'));
+  assert.equal(R.nome, 'Tomás Alberto Cumbe');
+  assert.equal(R.objetivo, 'Gestor de relações com a comunidade');
+  assert.ok(R.perfilImportado.endsWith('financiados por doadores.'), R.perfilImportado.slice(-40));
+  const exps = [...R.exps, ...R.expsExtra].map((e) => `${e.cargo} @ ${e.empresa} ${e.inicio}-${e.atual === 'Não' || !e.atual ? e.fim : 'Atual'}`);
+  assert.deepEqual(exps, [
+    'Oficial de Projeto @ Associação MUVA 2015-2025',
+    'Coordenador Comunitário @ Fundação Futebol Mais 2015-2020',
+    'Oficial de Projeto @ Food for the Hungry (Associação FH) 2019-2019',
+    'Assistente de Campo @ Programa Mundial Alimentar (PMA) 2016-2016',
+    'Consultor de Projeto @ CICMAT 2013-2014',
+    'Coordenador de Campo @ COWI Moçambique 2011-2011',
+    'Assistente de Investigação @ Centro de Investigação sobre Governação e Desenvolvimento 2009-2011',
+    'Supervisor de Investigação e Assistente de Investigação @ Centro de Investigação sobre Governação e Desenvolvimento 2010-2010',
+  ]);
+  // a tarefa partida depois de "ONGs," fica inteira; as conquistas não se misturam com as tarefas
+  assert.ok(R.exps[0].tarefas.includes('Desenvolver e manter relacionamentos estratégicos com instituições governamentais, ONGs, Organizações de Base Comunitária (OBCs), líderes tradicionais e outros stakeholders de relevo'));
+  assert.ok([...R.exps, ...R.expsExtra].every((e) => e.tarefas.every((t) => !/^(Estabelecimento|Identificação) de/.test(t))));
+  assert.equal(R.competencias.length, 14);
+  assert.ok(R.competencias.includes('Monitoria, Avaliação, Responsabilização (MEAL)'));
+  assert.ok(R.competencias.every((c) => !/^COMPET/.test(c)));
+  assert.equal(R.competencias[0], 'Relações com a Comunidade & Engajamento');
+  assert.equal(R.competencias[7], 'Liderança e Gestão de Equipas'); // a 2.ª coluna vem depois da 1.ª
+  assert.equal(R.ingles, 'Intermédio');
+  assert.deepEqual(R.linguas, ['Changana', 'Macua', 'Sena', 'Ndau']);
+  assert.deepEqual(R.cursos, ['Monitoria e Avaliação de Projetos Humanitários', 'Agricultura de Conservação', 'Poupança e Crédito Rotativo', 'Serviços Climáticos Integrados na Agricultura']);
+  assert.equal(R.escola, 'Universidade Eduardo Mondlane');
+  assert.deepEqual(R.refs.map((r) => `${r.nome} | ${r.cargo} | ${r.contacto}`), [
+    'Paulo Mabunda | Gestor de Projeto · Associação MUVA | 84 555 1001',
+    'Rita Nhantumbo | Investigadora & Antropóloga · COWI Moçambique | 82 555 1002',
+  ]);
+});
+
+test('importar: com mais de 4 trabalhos, os mais antigos ficam mais curtos (para caber em 2 páginas)', () => {
+  const { R } = lerCV(ler('cv16-tabelas-duas-colunas.txt'));
+  assert.deepEqual([...R.exps, ...R.expsExtra].map((e) => e.tarefas.length), [4, 4, 3, 3, 2, 2, 2, 2]);
+  // com 4 trabalhos ou menos nada muda (até 5 tarefas)
+  const { R: R2 } = lerCV(ler('cv11-longo.txt'));
+  if (R2.exps.length + R2.expsExtra.length <= 4) assert.ok(R2.exps.every((e) => e.tarefas.length <= 5));
 });

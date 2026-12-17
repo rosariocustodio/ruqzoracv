@@ -918,6 +918,38 @@ try {
   });
   await ctx2.close();
 
+  // Bug do dono (dez. 2026): CV com 8 trabalhos lido do PDF → metade perdida e buracos no fim da página.
+  // Agora: tudo lido, cabe em 2 páginas em todos os modelos e nenhuma tarefa fica cortada entre páginas.
+  await passo('CV lido com 8 trabalhos: 2 páginas em todos os modelos, tarefas nunca cortadas entre páginas', async () => {
+    const c = await navegador.newContext({ viewport: { width: 900, height: 1200 } });
+    const q2 = await c.newPage();
+    await q2.goto(BASE + '/');
+    const texto = await readFile(new URL('../cvs/cv16-tabelas-duas-colunas.txt', import.meta.url), 'utf8');
+    const res = await q2.evaluate(async (texto) => {
+      const I = await import('/importar.js'); const A = await import('/assistente.js'); const C = await import('/cv.js');
+      const cv = A.compilarCV(I.lerCV(texto).R);
+      const saida = [];
+      for (const modelo of C.MODELOS.map((m) => m.id)) {
+        document.body.innerHTML = `<div style="width:794px">${C.htmlCV(cv, { modelo })}</div>`;
+        const el = document.querySelector('.cv');
+        const r = C.paginar(el, 2);
+        const topo = el.getBoundingClientRect().top;
+        const cortadas = [...el.querySelectorAll('li')].filter((li) => {
+          const a = li.getBoundingClientRect().top - topo; const b = a + li.offsetHeight;
+          return Math.floor(a / C.A4_A) !== Math.floor((b - 1) / C.A4_A);
+        }).length;
+        saida.push({ modelo, paginas: r.paginas, cabe: r.cabe, cortadas, exps: el.querySelectorAll('li').length > 0 && el.textContent.includes('Supervisor de Investigação') });
+      }
+      return saida;
+    }, texto);
+    for (const r of res) {
+      assert.ok(r.cabe && r.paginas === 2, `${r.modelo}: ${r.paginas} páginas`);
+      assert.equal(r.cortadas, 0, `${r.modelo}: tarefa cortada entre páginas`);
+      assert.ok(r.exps, `${r.modelo}: falta o trabalho mais antigo`);
+    }
+    await c.close();
+  });
+
   // Telemóvel com "reduzir animações" ligado (Samsung, poupança de bateria): a análise e a nota
   // a subir continuam a aparecer (antes saltava tudo e a nota aparecia "do nada").
   await passo('reduzir animações ligado: "A analisar…" e a nota a subir continuam a aparecer', async () => {
