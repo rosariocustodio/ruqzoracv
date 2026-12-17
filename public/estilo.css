@@ -573,6 +573,21 @@ input:focus, textarea:focus, select:focus { outline: 3px solid rgba(11, 37, 64, 
 .cv-petroleo .pe-principal .cv-item .cv-linha strong::before { content: ""; position: absolute; left: 0; top: .32em; width: 9px; height: 9px; border-radius: 50%; background: var(--acento); }
 .cv-petroleo .pe-principal .cv-item .cv-sub, .cv-petroleo .pe-principal .cv-item ul { padding-left: 20px; }
 .cv-petroleo .pe-principal li::before, .cv-ardosia li::before, .cv-terracota li::before { content: "–"; background: none; width: auto; height: auto; border-radius: 0; top: 0; left: 0; color: #4b5563; }
+/* Petróleo e Cobre como o CV do dono (dez. 2026): cargos na cor do modelo sem bolinha, quadradinhos cor de cobre
+   nas tarefas e, com foto, o círculo grande a sair da barra lateral, com o nome ao lado */
+.cv-petroleo .pe-principal .cv-item .cv-linha strong { padding-left: 0; color: var(--cor); font-size: 1.08em; }
+.cv-petroleo .pe-principal .cv-item .cv-linha strong::before { content: none; }
+.cv-petroleo .pe-principal .cv-item .cv-sub { padding-left: 0; }
+.cv-petroleo .pe-principal .cv-item ul { padding-left: 0; }
+.cv-petroleo .pe-principal li { padding-left: 18px; }
+.cv-petroleo .pe-principal li::before { content: ""; top: .5em; left: 2px; width: 6px; height: 6px; border-radius: 0; background: var(--acento); }
+.cv-petroleo .pe-traco { display: none; }
+.cv-petroleo.com-foto .pe-foto-cel { position: absolute; z-index: 2; left: 163px; top: 40px; margin: 0; }
+.cv-petroleo.com-foto .cv-foto { width: 230px; height: 230px; border: 3px solid var(--cor); box-shadow: 0 0 0 5px #fff; object-position: 50% 25%; }
+.cv-petroleo.com-foto .pe-lado { padding-top: calc(300px + 10px * var(--respiro)); }
+.cv-petroleo.com-foto .pe-topo { padding-left: 116px; min-height: 236px; display: flex; flex-direction: column; justify-content: center; margin-top: -6px; }
+.cv-petroleo.com-foto .pe-principal { padding-top: 40px; }
+.cv-petroleo.com-foto h1 { font-size: calc(32px * var(--escala)); }
 
 /* ===== Ardósia com Oval ===== */
 .cv-ardosia { display: flex; flex-direction: column; --lado-l: 309px; }

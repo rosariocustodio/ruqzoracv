@@ -137,14 +137,14 @@ test('assistente: 8 estilos para escolher, conforme o que é mais importante (im
   const { MODELOS, MODELOS_FIXOS } = await import('../public/cv.js');
   const ats = new Set(MODELOS.filter((m) => m.ats).map((m) => m.id));
   assert.equal(MAX_ESTILOS, 8);
-  assert.deepEqual(MODELOS_FIXOS, ['azul', 'atsmoderno']);
+  assert.deepEqual(MODELOS_FIXOS, ['azul', 'petroleo', 'atsmoderno']);
   assert.equal(modelosParaEscolher({ area: 'financas' })[0], 'azul', 'Azul Executivo recomendado para finanças');
   assert.equal(modelosParaEscolher({ area: 'tecnico' })[0], 'telha', 'Telha e Linho para técnicos');
   assert.equal(modelosParaEscolher({ area: 'educacao_saude' })[0], 'ardosia', 'Ardósia com Oval para saúde');
   assert.equal(modelosParaEscolher({ area: 'vendas' })[0], 'terracota', 'Terracota para comércio');
   assert.equal(modelosParaEscolher({ area: 'administracao' })[0], 'petroleo', 'Petróleo e Cobre para administração');
   // o exemplo combinado com o dono (Vendas, impressionar)
-  assert.deepEqual(modelosParaEscolher({ area: 'vendas', foco: 'recrutadores' }), ['terracota', 'azul', 'verdeagua', 'moderno', 'petroleo', 'carvao', 'telha', 'ardosia']);
+  assert.deepEqual(modelosParaEscolher({ area: 'vendas', foco: 'recrutadores' }), ['terracota', 'azul', 'petroleo', 'verdeagua', 'moderno', 'carvao', 'telha', 'ardosia']);
   const vistos = new Set();
   for (const area of ['vendas', 'hotelaria', 'educacao_saude', 'financas', 'tecnico', 'informatica', 'administracao', 'logistica', undefined]) {
     for (const foco of ['recrutadores', 'ats', 'ambos', undefined]) {
@@ -153,6 +153,7 @@ test('assistente: 8 estilos para escolher, conforme o que é mais importante (im
       assert.equal(ids.length, 8, n);
       assert.equal(new Set(ids).size, 8, `${n}: sem repetidos`);
       assert.ok(ids.includes('azul'), `${n}: o Azul Executivo está sempre lá`);
+      assert.ok(ids.includes('petroleo'), `${n}: o Petróleo e Cobre está sempre lá (pedido do dono)`);
       const nAts = ids.filter((x) => ats.has(x)).length;
       if (foco === 'recrutadores') assert.equal(nAts, 0, `${n}: impressionar = só estilos com design`);
       if (foco === 'ats') assert.deepEqual(ids.slice(0, 3), ['atsmoderno', 'atsclassico', 'atsorganizado'], `${n}: os 3 ATS primeiro`);
@@ -301,4 +302,11 @@ test('aviso dos detalhes: curto e sem prometer IA; o topo da página já não te
   assert.match(AVISO_DETALHES, /Quanto mais detalhes deres, melhor fica o teu CV/);
   assert.ok(AVISO_DETALHES.length < 100, 'aviso curto (pedido do dono: pouca informação)');
   assert.match(PERGUNTAS.tarefas.phOutro, /^Ex\.: atendia clientes, organizava o stock e fazia o fecho da caixa$/);
+});
+
+test('Petróleo e Cobre: abre na cor do CV do dono (#17383f), no CV e na carta a combinar', async () => {
+  const { htmlCV, htmlCarta, CORES } = await import('../public/cv.js');
+  const cv = { pessoal: { nome: 'Ana Sitoe' }, experiencias: [], formacao: [], competencias: [], idiomas: [], extras: [], referencias: [] };
+  assert.match(htmlCV(cv, { modelo: 'petroleo', cor: CORES[0] }), /--cor:#17383f/);
+  assert.match(htmlCarta(cv, { texto: 'Olá' }, { modelo: 'petroleo', aCombinar: true, cor: CORES[0] }), /--cor:#17383f/);
 });

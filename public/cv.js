@@ -437,7 +437,7 @@ function coresModelo(cor, padrao, outra) {
 function modeloPetroleo(cv, cor) {
   const p = cv.pessoal || {};
   const foto = fotoSegura(p.foto);
-  const c = coresModelo(cor, { lado: '#1e3a44', acento: '#c47f3e' }, (x) => ({ lado: x, acento: '#c47f3e' }));
+  const c = coresModelo(cor, { lado: '#17383f', acento: '#c47f3e' }, (x) => ({ lado: x, acento: '#c47f3e' }));
   const [nome1, nome2] = partirNome(p.nome);
   return `
   <div class="cv cv-petroleo ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${c.lado};--acento:${c.acento}">
@@ -704,7 +704,7 @@ function cartaVerdeAgua(cv, c, { cor, data }) {
 function cartaPetroleo(cv, c, { cor, data }) {
   const p = cv.pessoal || {};
   const foto = fotoSegura(p.foto);
-  const k = coresModelo(cor, { lado: '#1e3a44', acento: '#c47f3e' }, (x) => ({ lado: x, acento: '#c47f3e' }));
+  const k = coresModelo(cor, { lado: '#17383f', acento: '#c47f3e' }, (x) => ({ lado: x, acento: '#c47f3e' }));
   const [nome1, nome2] = partirNome(p.nome);
   return `
   <div class="cv cv-petroleo cv-carta-petroleo ${foto ? 'com-foto' : 'sem-foto'}" style="--cor:${k.lado};--acento:${k.acento}">
@@ -903,7 +903,7 @@ export const MODELOS = [
  * seja qual for a área. Os outros lugares mudam conforme a área (ver modelosParaEscolher).
  * Para trocar um estilo fixo, basta mudar esta lista.
  */
-export const MODELOS_FIXOS = ['azul', 'atsmoderno'];
+export const MODELOS_FIXOS = ['azul', 'petroleo', 'atsmoderno']; // Petróleo e Cobre sempre (pedido do dono, dez. 2026)
 
 /**
  * A carta de condução não é um curso: sai de "Formação complementar" e passa para os dados pessoais
