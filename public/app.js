@@ -3,7 +3,7 @@
 import { iniciarPixel, pixel } from './pixel.js';
 import { iniciarClarity } from './clarity.js';
 import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, precisaLetraCarta, A4_L, A4_A, carregarScript } from './cv.js';
-import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, CIDADES_MZ, CIDADES_AO } from './assistente.js';
+import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, notaAtiva, CIDADES_MZ, CIDADES_AO } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
 import { PERGUNTAS_CARTA, sequenciaCarta, montarCarta, TIPOS } from './cartas.js';
@@ -2223,6 +2223,8 @@ let rotaAtual = '';
 function mostrarEcra() {
   // cvcerto.site/nota (anúncio da nota grátis) abre logo no ecrã da nota, sem #melhorar no endereço
   let rota = location.hash.slice(1) || (/^\/nota\/?$/.test(location.pathname) ? 'melhorar' : 'inicio');
+  // a nota está escondida até haver IA: #melhorar e /nota levam a criar o CV
+  if (rota === 'melhorar' && !notaAtiva()) { rota = 'criar'; history.replaceState(null, '', '/#criar'); }
   let ancora = null;
   if (!ECRAS.includes(rota)) { ancora = rota; rota = 'inicio'; }
   if (rota === 'carta' && !cvTemConteudo()) rota = 'criar';
@@ -2512,6 +2514,8 @@ ligarEventos();
 ligarExemplo();
 ligarWhatsFlutuante();
 ligarWhatsFixo();
+// entradas da "nota do CV" só aparecem quando a nota estiver ligada (ver notaAtiva)
+$$('[data-so-nota]').forEach((el) => { el.hidden = !notaAtiva(); });
 ligarRevelar();
 desenharPrecos();
 atualizarTopo();

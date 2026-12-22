@@ -36,6 +36,15 @@ function contarPaginasPDF(buf) {
 }
 
 const navegador = await chromium.launch();
+// A "nota do CV" está escondida para os clientes até haver IA (localStorage 'cvcerto-nota'). Os passos antigos
+// da nota continuam a testá-la ligada; o passo "nota escondida" abre um contexto com { semNota: true }.
+const novoContextoOriginal = navegador.newContext.bind(navegador);
+navegador.newContext = async (opcoes = {}) => {
+  const { semNota, ...resto } = opcoes;
+  const c = await novoContextoOriginal(resto);
+  if (!semNota) await c.addInitScript(() => { try { localStorage.setItem('cvcerto-nota', '1'); } catch {} });
+  return c;
+};
 const erros = [];
 let ok = 0;
 async function passo(nome, fn) {
@@ -947,6 +956,22 @@ try {
       assert.equal(r.cortadas, 0, `${r.modelo}: tarefa cortada entre páginas`);
       assert.ok(r.exps, `${r.modelo}: falta o trabalho mais antigo`);
     }
+    await c.close();
+  });
+
+  // Pedido do dono (dez. 2026): sem IA, a nota não serve; fica escondida e o site leva sempre a criar o CV.
+  await passo('nota escondida para os clientes: sem botões da nota, #melhorar e /nota levam a criar, 1.ª pergunta = área', async () => {
+    const c = await navegador.newContext({ ...devices['Pixel 5'], semNota: true });
+    const pg = await c.newPage();
+    await pg.goto(BASE + '/');
+    assert.equal(await pg.locator('a[href="#melhorar"]:visible').count(), 0, 'nenhum botão da nota à vista');
+    await pg.goto(BASE + '/#melhorar');
+    await pg.waitForFunction(() => location.hash === '#criar');
+    await pg.waitForSelector('.assist-pergunta');
+    assert.doesNotMatch(await pg.textContent('.assist-pergunta'), /Já tens um CV/);
+    await pg.goto(BASE + '/nota');
+    await pg.waitForFunction(() => location.hash === '#criar');
+    assert.ok(await pg.locator('#ecra-melhorar').isHidden());
     await c.close();
   });
 

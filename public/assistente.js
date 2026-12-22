@@ -151,6 +151,15 @@ const PREFERENCIA_POR_AREA = {
 };
 const PREFERENCIA_GERAL = ['carvao', 'petroleo', 'terracota', 'verdeagua', 'telha', 'ardosia', 'moderno', 'executivo', 'elegante', 'minimalista', 'classico'];
 export const MAX_ESTILOS = 8;
+
+/**
+ * "Nota do CV" (melhorar o CV antigo) ESCONDIDA até haver IA (pedido do dono, dez. 2026: sem IA, o CV
+ * "melhorado" vinha com o mesmo texto; o forte agora é criar do zero). O código fica todo; volta a aparecer
+ * com localStorage['cvcerto-nota'] = '1' (testes e o dono) — para ligar para todos, mudar esta função.
+ */
+export function notaAtiva() {
+  try { return globalThis.localStorage?.getItem('cvcerto-nota') === '1'; } catch { return false; }
+}
 /** Pedido do dono (Clarity): logo no início, pedir detalhes. Sem prometer IA: as tarefas escolhem-se e já
  *  vêm escritas de forma profissional (a IA só aparece com IA_ATIVA). */
 export const AVISO_DETALHES = 'Quanto mais detalhes deres, melhor fica o teu CV: marca todas as tarefas que fazias.';
@@ -403,7 +412,7 @@ export function sequencia(R) {
   // o nome e os contactos só vêm depois, quando a pessoa já viu o CV a ganhar forma.
   // 1.ª pergunta: quem já tem um CV vai enviá-lo (lemos e preenchemos quase tudo). Não aparece a quem já
   // vem de um CV lido, nem a quem já tinha começado as perguntas antes de ela existir.
-  if (!(R._import || []).length && (R.temCV || !R.area)) add('temCV');
+  if (notaAtiva() && !(R._import || []).length && (R.temCV || !R.area)) add('temCV');
   ['area', 'genero', 'objetivo'].forEach((id) => add(id));
   add('nivel');
   if (NIVEIS[R.nivel]?.seccao || NIVEIS[R.nivel]?.curso) add('curso');

@@ -169,7 +169,7 @@ test('assistente: 8 estilos para escolher, conforme o que é mais importante (im
 
 test('assistente: começa pelo trabalho que procura; o nome e os contactos só depois das competências', () => {
   const s = ids({ ...respostasNovas(), temExp: 'Não' });
-  assert.deepEqual(s.slice(0, 4), ['temCV', 'area', 'genero', 'objetivo'], 'não pede o nome logo ao início');
+  assert.deepEqual(s.slice(0, 3), ['area', 'genero', 'objetivo'], 'não pede o nome logo ao início');
   assert.deepEqual(s.slice(-2), ['foco', 'final'], '"O que é mais importante?" mesmo antes dos estilos');
   assert.ok(s.indexOf('nome') > s.indexOf('competencias'), 'nome depois das competências');
   assert.deepEqual(s.slice(s.indexOf('nome'), s.indexOf('nome') + 4), ['nome', 'telefone', 'email', 'cidade']);
@@ -309,4 +309,22 @@ test('Petróleo e Cobre: abre na cor do CV do dono (#17383f), no CV e na carta a
   const cv = { pessoal: { nome: 'Ana Sitoe' }, experiencias: [], formacao: [], competencias: [], idiomas: [], extras: [], referencias: [] };
   assert.match(htmlCV(cv, { modelo: 'petroleo', cor: CORES[0] }), /--cor:#17383f/);
   assert.match(htmlCarta(cv, { texto: 'Olá' }, { modelo: 'petroleo', aCombinar: true, cor: CORES[0] }), /--cor:#17383f/);
+});
+
+// Pedido do dono (dez. 2026): a "nota do CV" fica escondida até haver IA — o "Criar" começa logo no trabalho
+// que a pessoa procura, sem "Já tens um CV?"; com a nota ligada (localStorage 'cvcerto-nota' = '1') volta tudo.
+test('nota escondida: sem "Já tens um CV?"; com a nota ligada a pergunta volta a ser a 1.ª', async () => {
+  const { notaAtiva, sequencia } = await import('../public/assistente.js');
+  assert.equal(notaAtiva(), false);
+  assert.equal(sequencia({ ...respostasNovas() })[0].id, 'area');
+  const antes = globalThis.localStorage;
+  globalThis.localStorage = { getItem: (k) => (k === 'cvcerto-nota' ? '1' : null) };
+  try {
+    assert.equal(notaAtiva(), true);
+    assert.equal(sequencia({ ...respostasNovas() })[0].id, 'temCV');
+  } finally { globalThis.localStorage = antes; }
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  for (const m of html.matchAll(/<a[^>]*href="#melhorar"[^>]*>/g)) assert.match(m[0], /data-so-nota hidden/, m[0]);
+  assert.ok(!/nota do teu CV/i.test(html.match(/<meta name="description"[^>]*>/)[0]));
 });
