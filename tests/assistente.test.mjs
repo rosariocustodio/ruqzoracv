@@ -340,3 +340,25 @@ test('um trabalho de um só ano mostra "2019" (e não "2019 – 2019") em todos 
     assert.ok(!/2019 – 2019/.test(txt), m.id);
   }
 });
+
+// Pedido do dono (dez. 2026: "desarrumações"): no desenho, nome com maiúsculas certas e telefones formatados.
+test('nome e telefone arrumados no desenho (o CV guardado não muda)', async () => {
+  const C = await import('../public/cv.js');
+  assert.equal(C.nomeBonito('rosario custodio'), 'Rosario Custodio');
+  assert.equal(C.nomeBonito('ANA DA SILVA DOS SANTOS'), 'Ana da Silva dos Santos');
+  assert.equal(C.nomeBonito('Ana McDonald'), 'Ana McDonald');
+  assert.equal(C.nomeBonito('maria-josé'), 'Maria-José');
+  assert.equal(C.telefoneBonito('852085974'), '+258 85 208 5974');
+  assert.equal(C.telefoneBonito('+258 84 449 0705'), '+258 84 449 0705');
+  assert.equal(C.telefoneBonito('87 449 0705 / 843613273'), '+258 87 449 0705 / +258 84 361 3273');
+  assert.equal(C.telefoneBonito('923456789'), '+244 923 456 789');
+  assert.equal(C.telefoneBonito('12345'), '12345');
+  const cv = compilarCV({ ...respostasNovas(), nome: 'rosario custodio', telefone: '852085974', email: 'rosario@gmail.com', area: 'vendas' });
+  for (const m of C.MODELOS) {
+    const h = C.htmlCV(cv, { modelo: m.id });
+    assert.ok(/Rosario|ROSARIO/.test(h) && !/rosario custodio/.test(h.replace(/rosario@/g, '')), m.id);
+    assert.ok(h.includes('+258 85 208 5974'), m.id + ' telefone');
+    assert.ok(!h.includes('@<wbr>'), m.id + ' e-mail partido');
+  }
+  assert.equal(cv.pessoal.nome, 'rosario custodio', 'o CV guardado fica como a pessoa escreveu');
+});

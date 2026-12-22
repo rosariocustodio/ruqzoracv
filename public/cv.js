@@ -138,9 +138,72 @@ function contactos(p) {
   ].filter(([, v]) => tem(v));
 }
 
-/** Escapa o valor e, nos e-mails e endereços, só deixa mudar de linha depois do "@" ou de "/". */
+/**
+ * Escapa o valor. O e-mail fica INTEIRO numa linha (pedido do dono, dez. 2026: "rosario@ / gmail.com" partido
+ * parecia desarrumado): `.cv-email` não parte e `encaixarEmails` encolhe-lhe a letra se não couber.
+ * Noutros endereços só deixa mudar de linha depois de "/".
+ */
 function valorContacto(v) {
-  return esc(v).replace(/@/g, '@<wbr>').replace(/\//g, '/<wbr>');
+  if (/^\S+@\S+\.\S+$/.test(String(v).trim())) return `<span class="cv-email">${esc(String(v).trim())}</span>`;
+  return esc(v).replace(/\//g, '/<wbr>');
+}
+
+/** E-mails que não cabem na largura: letra mais pequena (até 70 %); se nem assim couber, pode partir no "@". */
+function encaixarEmails(el) {
+  for (const e of el.querySelectorAll('.cv-email')) {
+    e.style.fontSize = '';
+    e.style.whiteSpace = '';
+    const pai = e.parentElement;
+    if (!pai || !e.offsetWidth) continue;
+    const cs = getComputedStyle(pai);
+    const livre = pai.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const largura = e.scrollWidth;
+    if (largura <= livre + 0.5) continue;
+    const r = livre / largura;
+    if (r >= 0.7) e.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(e).fontSize) * r * 0.98 * 10) / 10}px`;
+    else e.style.whiteSpace = 'normal';
+  }
+}
+
+const PARTICULAS = new Set(['de', 'da', 'das', 'do', 'dos', 'e', 'van', 'von']);
+/**
+ * Nome com maiúsculas certas ("rosario custodio" → "Rosario Custodio"; "ANA DA SILVA" → "Ana da Silva").
+ * Só mexe em palavras escritas todas em minúsculas ou todas em maiúsculas; "McDonald" fica como está.
+ */
+export function nomeBonito(nome) {
+  if (!tem(nome)) return nome;
+  return String(nome).trim().replace(/\s+/g, ' ').split(' ').map((w, i) => {
+    const baixo = w.toLocaleLowerCase('pt');
+    if (w !== baixo && w !== w.toLocaleUpperCase('pt')) return w; // já tem maiúsculas e minúsculas
+    if (i > 0 && PARTICULAS.has(baixo)) return baixo;
+    return baixo.replace(/(^|[-'’])(\p{L})/gu, (_, a, l) => a + l.toLocaleUpperCase('pt'));
+  }).join(' ');
+}
+
+/** Um número: "852085974" → "+258 85 208 5974" (Moçambique), "923456789" → "+244 923 456 789" (Angola). */
+function umTelefone(t) {
+  const d = t.replace(/[\s.\-()]/g, '');
+  let m = d.match(/^(?:\+?258|00258)?(8[2-7]\d{7})$/);
+  if (m) return `+258 ${m[1].slice(0, 2)} ${m[1].slice(2, 5)} ${m[1].slice(5)}`;
+  m = d.match(/^(?:\+?244|00244)?(9\d{8})$/);
+  if (m) return `+244 ${m[1].slice(0, 3)} ${m[1].slice(3, 6)} ${m[1].slice(6)}`;
+  return t.trim();
+}
+/** Telefones bem escritos, mesmo vários na mesma linha ("84 449 0705 / 843613273"). Outros valores ficam iguais. */
+export function telefoneBonito(v) {
+  if (!tem(v) || /@/.test(v)) return v;
+  return String(v).split(/(\s*[\/,;|]\s*|\s+ou\s+)/).map((x, i) => (i % 2 ? x : umTelefone(x))).join('');
+}
+
+/** Só no desenho (o CV guardado não muda): nome com maiúsculas certas e telefones formatados. */
+export function arrumarDados(cv) {
+  if (!cv) return cv;
+  const p = cv.pessoal || {};
+  return {
+    ...cv,
+    pessoal: { ...p, nome: nomeBonito(p.nome), telefone: telefoneBonito(p.telefone) },
+    referencias: (cv.referencias || []).map((r) => ({ ...r, nome: nomeBonito(r.nome), contacto: telefoneBonito(r.contacto) })),
+  };
 }
 
 function modeloModerno(cv, cor) {
@@ -933,7 +996,7 @@ export function conducaoNosDados(cv) {
 }
 
 export function htmlCV(cv, { modelo = 'moderno', cor = CORES[0] } = {}) {
-  cv = conducaoNosDados(cv);
+  cv = arrumarDados(conducaoNosDados(cv));
   switch (modelo) {
     case 'classico': return modeloClassico(cv);
     case 'executivo': return modeloExecutivo(cv, cor);
@@ -982,6 +1045,7 @@ function cartaTradicional(cv, c, { data }) {
 }
 
 export function htmlCarta(cv, carta, { cor = CORES[0], data = '', modelo = '', aCombinar = false } = {}) {
+  cv = arrumarDados(cv);
   const p = cv.pessoal || {};
   const c = carta || {};
   if (!aCombinar) return cartaTradicional(cv, c, { data });
@@ -1068,6 +1132,7 @@ function medir(el, escala, respiro) {
   el.style.minHeight = '';
   el.style.height = '';
   el.querySelectorAll('[style*="margin-top"]').forEach((b) => { b.style.marginTop = ''; });
+  encaixarEmails(el);
   empurrarBlocos(el);
   barraNaSegundaPagina(el);
   return alturaConteudo(el);
@@ -1108,8 +1173,9 @@ function procurar(lo, hi, cabe) {
 }
 
 const LETRA_MIN = 0.8;   // pode encolher a letra até 80 %
-const LETRA_MAX = 1.22;  // e aumentar até 122 %
-const RESPIRO_MAX_1 = 3.6; // espaço entre secções numa página
+const LETRA_MAX = 1.12;  // e aumentar até 112 % (mais parecia cartaz)
+const RESPIRO_MAX_1 = 2.0; // espaço entre secções numa página (pedido do dono, dez. 2026: com 3,6 os buracos
+                           // entre secções pareciam artificiais; numa folha de verdade sobra papel em baixo)
 const RESPIRO_MAX_N = 1.6; // em várias páginas (para não ficar esticado)
 
 /**

@@ -780,7 +780,6 @@ export function criarAssistente(ctx) {
 
   const artigoNome = () => (A().R.genero === 'Feminino' ? 'da' : A().R.genero === 'Masculino' ? 'do' : '');
   let temporizadores = [];
-  let indiceSlide = 0; // o estilo à vista na vista em grande
 
   // 0) Modo "melhorar": o que lemos no CV, numa só página, para confirmar de uma vez.
   function htmlConfirmar() {
@@ -850,109 +849,31 @@ export function criarAssistente(ctx) {
   }
 
   // 3) Escolher o estilo: todos numa grelha (2 por linha no telemóvel, 4 no computador), com o CV da pessoa
-  //    em cada um; ao tocar, abre em grande, a deslizar para os outros, com "Escolher este estilo".
+  //    em cada um. Pedido do dono (dez. 2026): UM toque escolhe (antes abria um carrossel e era preciso
+  //    escolher outra vez, sem setas no computador); no CV em grande há "Mudar de estilo".
   function htmlEscolher(ids) {
     const nomes = Object.fromEntries(MODELOS.map((m) => [m.id, m]));
-    const selo = A().R.foco === 'ats' ? 'Recomendado para os sistemas' : 'Recomendado para a tua área';
     return `
       <div class="assist-fim escolher">
         <p class="estilos-pronto">${ic('check')}${primeiroNome() ? `${primeiroNome()}, o teu CV está pronto!` : 'O teu CV está pronto!'}</p>${htmlNotaSubiu()}
         <h2>Escolhe o estilo do teu CV</h2>
         <p class="estilos-frase">${esc(fraseEstilos(A().R))}</p>
         <div class="estilos-todos">
-          <p class="estilos-dica">${ic('olho')}<span><span class="so-toque">Toca</span><span class="so-rato">Clica</span> num estilo para o veres em grande</span></p>
+          <p class="estilos-dica">${ic('olho')}<span><span class="so-toque">Toca</span><span class="so-rato">Clica</span> num estilo para o escolher. Podes mudar depois.</span></p>
           <div class="estilos-grelha">
             ${ids.map((id, i) => `
-              <button type="button" class="estilo-cartao ${i === 0 ? 'rec' : ''}" data-ver-estilo="${i}" aria-label="Ver o estilo ${esc(nomes[id]?.nome || id)}">
+              <button type="button" class="estilo-cartao ${i === 0 ? 'rec' : ''}" data-ver-estilo="${i}" aria-label="Escolher o estilo ${esc(nomes[id]?.nome || id)}">
                 ${i === 0 ? `<span class="selo-rec">Recomendado</span>` : nomes[id]?.ats ? '<span class="selo-ats">Lido pelos sistemas</span>' : ''}
                 <span class="estilo-papel"><span class="previa" data-estilo="${id}"></span></span>
                 <strong class="estilo-nome">${esc(nomes[id]?.nome || id)}</strong>
               </button>`).join('')}
           </div>
         </div>
-        <div class="estilo-ampliado" hidden>
-          <button type="button" class="btn btn-suave btn-peq" data-ver-todos>${ic('voltar')}Ver todos os estilos</button>
-          <div class="carrossel" id="carrossel">
-            ${ids.map((id, i) => `
-              <div class="slide" data-slide="${i}">
-                <div class="slide-topo"><strong>${esc(nomes[id]?.nome || id)}</strong>${i === 0 ? `<span class="selo-rec">${selo}</span>` : `<span class="slide-desc">${esc(nomes[id]?.descricao || '')}</span>`}</div>
-                <div class="slide-papel"><div class="previa" data-estilo-grande="${id}"></div></div>
-              </div>`).join('')}
-          </div>
-          <div class="pontos">${ids.map((_, i) => `<button type="button" data-ponto-estilo="${i}" aria-label="Estilo ${i + 1}" class="${i === 0 ? 'ativo' : ''}"></button>`).join('')}</div>
-          <button class="btn btn-grande btn-bloco" data-escolher-estilo>Escolher este estilo${ic('seta')}</button>
-        </div>
       </div>`;
   }
 
   function desenharEstilos(raiz) {
     for (const alvo of raiz.querySelectorAll('[data-estilo]')) ctx.mostrarPreviaEstilo?.(alvo, alvo.dataset.estilo);
-  }
-
-  /** Desenha em grande o estilo i e, aos poucos, os outros (só quando a pessoa abre a vista em grande). */
-  let filaGrande = [];
-  function desenharGrande(i) {
-    filaGrande.forEach(clearTimeout);
-    filaGrande = [];
-    const slides = [...caixa.querySelectorAll('[data-estilo-grande]')];
-    const ordem = [i, ...slides.map((_, k) => k).filter((k) => k !== i).sort((a, b) => Math.abs(a - i) - Math.abs(b - i))];
-    ordem.forEach((k, n) => {
-      filaGrande.push(setTimeout(() => {
-        const alvo = slides[k];
-        if (!alvo?.isConnected || alvo.dataset.feito) return;
-        alvo.dataset.feito = '1';
-        ctx.mostrarPreviaEstilo?.(alvo, alvo.dataset.estiloGrande);
-      }, n === 0 ? 0 : 250 + n * 180));
-    });
-  }
-
-  const ampliadoAberto = () => Boolean(caixa?.querySelector('.estilo-ampliado:not([hidden])'));
-  function abrirEstilo(i) {
-    const esc_ = caixa.querySelector('.escolher');
-    if (!esc_) return;
-    esc_.querySelector('.estilos-todos').hidden = true;
-    esc_.querySelector('.estilo-ampliado').hidden = false;
-    esc_.classList.add('em-grande');
-    const c = caixa.querySelector('#carrossel');
-    const alvo = c.querySelectorAll('.slide')[i];
-    c.scrollTo({ left: alvo.offsetLeft - (c.clientWidth - alvo.offsetWidth) / 2, behavior: 'instant' });
-    marcarSlide(i);
-    desenharGrande(i);
-    try { history.pushState({ cvcerto: 'estilo-grande' }, '', location.hash || '#criar'); } catch { /* sem histórico */ }
-    caixa.scrollIntoView({ behavior: 'instant', block: 'start' });
-  }
-  function fecharEstilo() {
-    const esc_ = caixa?.querySelector('.escolher');
-    if (!esc_) return;
-    filaGrande.forEach(clearTimeout);
-    esc_.querySelector('.estilo-ampliado').hidden = true;
-    esc_.querySelector('.estilos-todos').hidden = false;
-    esc_.classList.remove('em-grande');
-    const cartao = esc_.querySelector(`[data-ver-estilo="${indiceSlide}"]`);
-    (cartao || caixa).scrollIntoView({ behavior: 'instant', block: 'center' });
-  }
-  function marcarSlide(i) {
-    indiceSlide = i;
-    caixa.querySelectorAll('.estilo-ampliado .pontos button').forEach((p, k) => p.classList.toggle('ativo', k === i));
-  }
-
-  function ligarCarrossel() {
-    const c = caixa.querySelector('#carrossel');
-    if (!c) return;
-    indiceSlide = 0;
-    c.addEventListener('scroll', () => {
-      const slides = [...c.querySelectorAll('.slide')];
-      const centro = c.scrollLeft + c.clientWidth / 2;
-      let melhor = 0;
-      slides.forEach((sl, i) => { if (Math.abs(sl.offsetLeft + sl.offsetWidth / 2 - centro) < Math.abs(slides[melhor].offsetLeft + slides[melhor].offsetWidth / 2 - centro)) melhor = i; });
-      if (melhor !== indiceSlide) marcarSlide(melhor);
-    }, { passive: true });
-    const irPara = (i) => {
-      const slides = [...c.querySelectorAll('.slide')];
-      const alvo = slides[Math.max(0, Math.min(slides.length - 1, i))];
-      if (alvo) c.scrollTo({ left: alvo.offsetLeft - (c.clientWidth - alvo.offsetWidth) / 2, behavior: 'smooth' });
-    };
-    caixa.querySelectorAll('[data-ponto-estilo]').forEach((b) => b.addEventListener('click', () => irPara(Number(b.dataset.pontoEstilo))));
   }
 
   // Foto e cores numa só linha por baixo do CV (pedido do dono, dez. 2026: nada de cartão com 2 botões
@@ -1035,7 +956,6 @@ export function criarAssistente(ctx) {
         const ids = modelosParaEscolher(A().R);
         if (fase === 'escolher') {
           caixa.innerHTML = htmlEscolher(ids) + voltarBtn;
-          ligarCarrossel();
           requestAnimationFrame(() => desenharEstilos(caixa));
           return;
         }
@@ -1079,7 +999,6 @@ export function criarAssistente(ctx) {
             ctx.guardar();
             const fora = caixa.querySelector('.medir-fora');
             caixa.replaceChildren(...fora.childNodes);
-            ligarCarrossel();
             caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
             requestAnimationFrame(() => desenharEstilos(caixa));
           });
@@ -1252,15 +1171,9 @@ export function criarAssistente(ctx) {
       ctx.guardar();
       return desenhar();
     }
-    if (b.dataset.verEstilo !== undefined) return abrirEstilo(Number(b.dataset.verEstilo));
-    if (b.hasAttribute('data-ver-todos')) {
-      if (history.state?.cvcerto === 'estilo-grande') history.back(); // o popstate fecha
-      else fecharEstilo();
-      return;
-    }
-    if (b.hasAttribute('data-escolher-estilo')) {
+    if (b.dataset.verEstilo !== undefined) {
       const ids = modelosParaEscolher(A().R);
-      ctx.escolherModelo?.(ids[indiceSlide] || ids[0]);
+      ctx.escolherModelo?.(ids[Number(b.dataset.verEstilo)] || ids[0]);
       A().fase = 'revelado';
       ctx.guardar();
       desenhar();
@@ -1314,7 +1227,6 @@ export function criarAssistente(ctx) {
 
   /** Botão "voltar" do telemóvel: volta uma pergunta (só se já estávamos nas perguntas). */
   function aoVoltarNoTelemovel() {
-    if (ampliadoAberto()) { fecharEstilo(); return true; }
     if (!A()?.ativo || !caixa?.isConnected) return false;
     if (A().pos <= 0 && !(melhorar() && A().etapa !== 'confirmar')) return false;
     voltar();
