@@ -610,7 +610,7 @@ function modeloTelha(cv, cor) {
       ${blocoPerfil(cv)}
       ${exps.length ? `<h2 class="cv-h">Experiência profissional</h2>${exps.map((e) => `
       <div class="cv-q cv-item tl-exp">
-        <div class="tl-quando">${[e.inicio, e.fim].filter(tem).map(esc).join(' –<br>')}</div>
+        <div class="tl-quando">${periodo(e.inicio, e.fim).replace(' – ', ' –<br>')}</div>
         <div class="tl-oque"><strong>${esc(e.cargo || e.empresa)}</strong>${tem(e.cargo) && tem(e.empresa) ? `<div class="cv-sub">${esc(e.empresa)}</div>` : ''}
         ${(e.tarefas || []).filter(tem).length ? `<ul>${e.tarefas.filter(tem).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>
       </div>`).join('')}` : ''}

@@ -328,3 +328,15 @@ test('nota escondida: sem "Já tens um CV?"; com a nota ligada a pergunta volta 
   for (const m of html.matchAll(/<a[^>]*href="#melhorar"[^>]*>/g)) assert.match(m[0], /data-so-nota hidden/, m[0]);
   assert.ok(!/nota do teu CV/i.test(html.match(/<meta name="description"[^>]*>/)[0]));
 });
+
+// Bug visto pelo dono no CV do Lucas (dez. 2026): no Telha e Linho aparecia "2019 – 2019"; um só ano mostra "2019".
+test('um trabalho de um só ano mostra "2019" (e não "2019 – 2019") em todos os modelos', async () => {
+  const C = await import('../public/cv.js');
+  const R = { ...respostasNovas(), nome: 'Ana Teste', area: 'vendas', temExp: 'Sim',
+    exps: [{ cargo: 'Vendedora', empresa: 'Loja X', inicio: '2019', fim: '2019', atual: 'Não', tarefas: ['Atender clientes'], mais: 'Não' }] };
+  const cv = compilarCV(R);
+  for (const m of C.MODELOS) {
+    const txt = C.htmlCV(cv, { modelo: m.id }).replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+    assert.ok(!/2019 – 2019/.test(txt), m.id);
+  }
+});
