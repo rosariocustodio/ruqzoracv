@@ -504,7 +504,8 @@ function problemaDe(passo, R) {
 }
 
 // ---------------------------------------------------------------- respostas → CV
-const minuscula = (t) => (t && !/^[A-ZÀ-Ý]{2}/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+// cargo no meio da frase: "Assistente Financeira" → "assistente financeira" (siglas como "TI" ou "RH" ficam)
+const minuscula = (t) => (t ? t.replace(/\p{L}+/gu, (w) => (/^\p{Lu}{2,}$/u.test(w) ? w : w[0].toLocaleLowerCase('pt') + w.slice(1))) : t);
 function juntar(lista) {
   return lista.length <= 1 ? lista.join('') : `${lista.slice(0, -1).join(', ')} e ${lista.at(-1)}`;
 }

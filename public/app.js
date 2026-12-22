@@ -2,7 +2,7 @@
 // O CV vive SÓ no localStorage do cliente. O servidor só vê o texto quando a IA é usada.
 import { iniciarPixel, pixel } from './pixel.js';
 import { iniciarClarity } from './clarity.js';
-import { esc, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, precisaLetraCarta, A4_L, A4_A, carregarScript } from './cv.js';
+import { esc, iniciais, htmlCV, htmlCarta, paginar, descarregarPDF, cvVazio, CORES, MODELOS, carregarLetraCarta, letraCartaPronta, precisaLetraCarta, A4_L, A4_A, carregarScript } from './cv.js';
 import { criarAssistente, compilarCV, respostasNovas, modeloRecomendado, definirPais, sequencia, calcularFaltam, notaAtiva, CIDADES_MZ, CIDADES_AO } from './assistente.js';
 import { ic } from './icones.js';
 import { lerCV, analisar, textoDoPdf } from './importar.js';
@@ -814,12 +814,34 @@ function htmlFaixaPago() {
 }
 
 /**
- * Na pré-visualização antes de pagar, quem ainda não decidiu sobre a foto vê o CV com a silhueta
- * "A tua foto aqui" (para ver como fica bonito com foto). Nunca vai para o PDF.
+ * Na pré-visualização antes de pagar, quem ainda não decidiu sobre a foto vê o lugar da foto com uma
+ * marca DISCRETA: círculo branco com as iniciais (pedido do dono, dez. 2026, com imagem: a silhueta cinzenta
+ * "A tua foto aqui" parecia um molde por preencher). Sem nome, fica a silhueta. Nunca vai para o PDF.
  */
+const fotoIniciaisCache = {};
+function fotoIniciais(nome) {
+  const ini = iniciais(nome);
+  if (!ini) return '';
+  if (fotoIniciaisCache[ini]) return fotoIniciaisCache[ini];
+  try {
+    const c = document.createElement('canvas');
+    c.width = c.height = 360;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 360, 360);
+    g.fillStyle = '#1f2d36';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `700 ${ini.length > 1 ? 112 : 140}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    if ('letterSpacing' in g) g.letterSpacing = '6px';
+    g.fillText(ini, 183, 188);
+    fotoIniciaisCache[ini] = c.toDataURL('image/png');
+  } catch { return ''; }
+  return fotoIniciaisCache[ini];
+}
 function cvComSilhueta() {
   if (pago() || E.cv.pessoal.foto || E.semFoto) return E.cv;
-  return { ...E.cv, pessoal: { ...E.cv.pessoal, foto: '/img/silhueta-foto.png' } };
+  return { ...E.cv, pessoal: { ...E.cv.pessoal, foto: fotoIniciais(E.cv.pessoal.nome) || '/img/silhueta-foto.png' } };
 }
 
 const modoAssistente = () => !pago() && E.origem === 'criar' && Boolean(E.assist?.ativo);

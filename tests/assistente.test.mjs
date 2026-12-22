@@ -362,3 +362,18 @@ test('nome e telefone arrumados no desenho (o CV guardado não muda)', async () 
   }
   assert.equal(cv.pessoal.nome, 'rosario custodio', 'o CV guardado fica como a pessoa escreveu');
 });
+
+// Pedido do dono (dez. 2026, com imagem): sem foto, a pré-visualização mostra um círculo discreto com as iniciais.
+test('iniciais para o lugar da foto', async () => {
+  const { iniciais } = await import('../public/cv.js');
+  assert.equal(iniciais('Marta Exemplo Sitoe'), 'MS');
+  assert.equal(iniciais('ana da silva'), 'AS');
+  assert.equal(iniciais('Élio'), 'É');
+  assert.equal(iniciais('  '), '');
+});
+
+// Visto ao testar (dez. 2026): "Tenho experiência como assistente Financeira" — o cargo fica todo em minúsculas.
+test('perfil: cargo em minúsculas no meio da frase, siglas ficam', () => {
+  const cv = compilarCV({ ...respostasNovas(), temExp: 'Sim', exps: [{ cargo: 'Assistente Financeira', empresa: 'X', inicio: '2022', atual: 'Sim', tarefas: [], mais: 'Sim' }, { cargo: 'Técnico de TI', empresa: 'Y', inicio: '2019', fim: '2021', tarefas: [], mais: 'Não' }] });
+  assert.match(cv.perfil, /como assistente financeira e técnico de TI, desde 2019\./);
+});

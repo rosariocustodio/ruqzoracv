@@ -180,6 +180,14 @@ export function nomeBonito(nome) {
   }).join(' ');
 }
 
+/** Iniciais do nome ("Marta Exemplo Sitoe" → "MS"; "ana da silva" → "AS"): primeiro e último nome. */
+export function iniciais(nome) {
+  const w = String(nome || '').trim().split(/\s+/).filter((x) => x && !PARTICULAS.has(x.toLocaleLowerCase('pt')) && /\p{L}/u.test(x));
+  if (!w.length) return '';
+  const l = (x) => x.match(/\p{L}/u)[0].toLocaleUpperCase('pt');
+  return w.length === 1 ? l(w[0]) : l(w[0]) + l(w[w.length - 1]);
+}
+
 /** Um número: "852085974" → "+258 85 208 5974" (Moçambique), "923456789" → "+244 923 456 789" (Angola). */
 function umTelefone(t) {
   const d = t.replace(/[\s.\-()]/g, '');
