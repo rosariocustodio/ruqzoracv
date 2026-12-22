@@ -947,7 +947,12 @@ try {
           const a = li.getBoundingClientRect().top - topo; const b = a + li.offsetHeight;
           return Math.floor(a / C.A4_A) !== Math.floor((b - 1) / C.A4_A);
         }).length;
-        saida.push({ modelo, paginas: r.paginas, cabe: r.cabe, cortadas, exps: el.querySelectorAll('li').length > 0 && el.textContent.includes('Supervisor de Investigação') });
+        // pedido do dono: a barra lateral não pode ficar vazia — cursos/referências podem ir para lá, mas só uma vez
+        const visiveis = (txt) => el.innerText.split(txt).length - 1;
+        const lado = el.querySelector('.cv-coluna[data-barra]');
+        const ladoP2 = lado ? [...lado.children].some((x) => x.offsetHeight && x.getBoundingClientRect().top - topo >= C.A4_A) : null;
+        saida.push({ modelo, paginas: r.paginas, cabe: r.cabe, cortadas, exps: el.querySelectorAll('li').length > 0 && el.textContent.includes('Supervisor de Investigação'),
+          ref: visiveis('Paulo Mabunda'), templates: el.querySelectorAll('template').length, temBarra: Boolean(lado), ladoP2 });
       }
       return saida;
     }, texto);
@@ -955,6 +960,9 @@ try {
       assert.ok(r.cabe && r.paginas === 2, `${r.modelo}: ${r.paginas} páginas`);
       assert.equal(r.cortadas, 0, `${r.modelo}: tarefa cortada entre páginas`);
       assert.ok(r.exps, `${r.modelo}: falta o trabalho mais antigo`);
+      assert.equal(r.ref, 1, `${r.modelo}: a referência aparece ${r.ref} vezes`);
+      assert.equal(r.templates, 0, `${r.modelo}: ficou um <template>`);
+      if (r.temBarra) assert.ok(r.ladoP2, `${r.modelo}: a barra lateral da 2.ª página ficou vazia`);
     }
     await c.close();
   });

@@ -1966,3 +1966,7 @@ body:has(#ecra-inicio[hidden]) .rodape { display: none; }
 .v2.claro .heroi .exemplo figcaption, .v2.claro .heroi .so-toque { color: #64748b; }
 .v2.claro .heroi .pontos i { background: #cbd5e1; }
 .v2.claro .heroi .pontos i.ativo { background: #2563eb; }
+
+/* Cursos e referências passados para a barra lateral num CV comprido (equilibrarColunas) */
+.cv-lado-extra small, .cv-lado-ref small { display: block; font-size: .88em; opacity: .78; margin-top: 1px; }
+.cv-lado-ref strong { display: block; font-weight: 600; }

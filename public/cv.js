@@ -69,13 +69,26 @@ const extraSimples = (x) => !tem(x.entidade) && !tem(x.detalhes);
 function blocoExtras(cv, titulo = 'Formação complementar') {
   const itens = (cv.extras || []).filter((x) => tem(x.titulo));
   if (!itens.length) return '';
-  return `<h2 class="cv-h">${tituloExtras(cv, titulo)}</h2>` + itens.map((x) => extraSimples(x) ? `
+  const lado = `<h3 class="cv-h">${tituloExtras(cv, titulo)}</h3>` + itens.map((x) => `<div class="cv-q cv-comp cv-lado-extra">${esc(x.titulo)}${tem(x.ano) ? ` (${esc(x.ano)})` : ''}${tem(x.entidade) ? `<small>${esc(x.entidade)}</small>` : ''}</div>`).join('');
+  return paraMover('extras', `<h2 class="cv-h">${tituloExtras(cv, titulo)}</h2>` + itens.map((x) => extraSimples(x) ? `
     <div class="cv-q cv-item cv-extra cv-extra-simples"><ul><li>${esc(x.titulo)}${tem(x.ano) ? ` (${esc(x.ano)})` : ''}</li></ul></div>` : `
     <div class="cv-q cv-item cv-extra">
       <div class="cv-linha"><strong>${esc(x.titulo)}</strong><span class="cv-data">${esc(x.ano)}</span></div>
       ${tem(x.entidade) ? `<div class="cv-sub">${esc(x.entidade)}</div>` : ''}
       ${tem(x.detalhes) ? `<p>${esc(x.detalhes)}</p>` : ''}
-    </div>`).join('');
+    </div>`).join(''), lado);
+}
+
+/**
+ * Cursos e referências: ficam na coluna principal, mas levam uma versão para a barra lateral (num <template>,
+ * fora da página). Num CV comprido, `equilibrarColunas` passa-os para a barra — pedido do dono (dez. 2026):
+ * "a parte lateral fica vazia".
+ */
+const paraMover = (grupo, html, lado) => html.replace(/<(h2|div)( class=")/g, `<$1 data-mover="${grupo}"$2`)
+  + `<template data-lado="${grupo}">${lado}</template>`;
+
+function refsLado(refs, titulo) {
+  return `<h3 class="cv-h">${titulo}</h3>` + refs.map((r) => `<div class="cv-q cv-comp cv-lado-ref"><strong>${esc(r.nome)}</strong>${tem(r.cargo) || tem(r.empresa) ? `<small>${[r.cargo, r.empresa].filter(tem).map(esc).join(' · ')}</small>` : ''}${tem(r.contacto) ? `<small>${valorContacto(r.contacto)}</small>` : ''}</div>`).join('');
 }
 
 function blocoPerfil(cv) {
@@ -106,12 +119,12 @@ function linhaDados(p) {
 function blocoReferencias(cv, titulo = 'Referências') {
   const refs = (cv.referencias || []).filter((r) => tem(r.nome));
   if (refs.length) {
-    return `<h2 class="cv-h">${titulo}</h2>` + refs.map((r) => `
+    return paraMover('refs', `<h2 class="cv-h">${titulo}</h2>` + refs.map((r) => `
       <div class="cv-q cv-item cv-ref">
         <strong>${esc(r.nome)}</strong>
         ${tem(r.cargo) || tem(r.empresa) ? `<div class="cv-sub">${[r.cargo, r.empresa].filter(tem).map(esc).join(' · ')}</div>` : ''}
         ${tem(r.contacto) ? `<div>${valorContacto(r.contacto)}</div>` : ''}
-      </div>`).join('');
+      </div>`).join(''), refsLado(refs, titulo));
   }
   return cv.referenciasDisponiveis ? `<h2 class="cv-h">${titulo}</h2><div class="cv-q"><p>Disponíveis mediante solicitação.</p></div>` : '';
 }
@@ -521,7 +534,7 @@ function modeloTerracota(cv, cor) {
 function blocoReferenciasLinha(cv, titulo = 'Referências') {
   const refs = (cv.referencias || []).filter((r) => tem(r.nome));
   if (refs.length) {
-    return `<h2 class="cv-h">${titulo}</h2>` + refs.map((r) => `<div class="cv-q cv-ref-linha">${[r.nome, r.cargo, r.empresa].filter(tem).map(esc).join(', ')}${tem(r.contacto) ? ` · ${valorContacto(r.contacto)}` : ''}</div>`).join('');
+    return paraMover('refs', `<h2 class="cv-h">${titulo}</h2>` + refs.map((r) => `<div class="cv-q cv-ref-linha">${[r.nome, r.cargo, r.empresa].filter(tem).map(esc).join(', ')}${tem(r.contacto) ? ` · ${valorContacto(r.contacto)}` : ''}</div>`).join(''), refsLado(refs, titulo));
   }
   return cv.referenciasDisponiveis ? `<h2 class="cv-h">${titulo}</h2><div class="cv-q"><p>Disponíveis mediante solicitação.</p></div>` : '';
 }
@@ -1056,7 +1069,31 @@ function medir(el, escala, respiro) {
   el.style.height = '';
   el.querySelectorAll('[style*="margin-top"]').forEach((b) => { b.style.marginTop = ''; });
   empurrarBlocos(el);
+  barraNaSegundaPagina(el);
   return alturaConteudo(el);
+}
+
+/**
+ * Pedido do dono (dez. 2026: "a parte lateral fica vazia"): num CV de 2+ páginas em que a barra lateral
+ * acaba na 1.ª, as últimas secções da barra (ex.: cursos, referências) passam para o topo da 2.ª página,
+ * desde que a 1.ª continue bem preenchida (≥ 60 %) e a coluna principal vá mais abaixo (nunca cria páginas).
+ */
+function barraNaSegundaPagina(el) {
+  const lado = el.querySelector('.cv-coluna[data-barra]');
+  if (!lado) return;
+  const princ = [...el.querySelectorAll('.cv-coluna')].find((c) => c !== lado);
+  if (!princ) return;
+  const fimLado = fundoColuna(lado), fimPrinc = fundoColuna(princ);
+  if (fimLado >= A4_A - MARGEM || fimPrinc < A4_A + 200) return;
+  const titulos = [...lado.children].filter((x) => x.classList.contains('cv-h') && !x.hidden && x.offsetHeight);
+  let escolhido = null;
+  for (let i = titulos.length - 1; i > 0; i--) {
+    const t = titulos[i];
+    if (t.offsetTop < 0.6 * A4_A) break;
+    if (A4_A + MARGEM + (fimLado - t.offsetTop) > fimPrinc) break;
+    escolhido = t;
+  }
+  if (escolhido) escolhido.style.marginTop = `${A4_A + MARGEM - escolhido.offsetTop + (parseFloat(getComputedStyle(escolhido).marginTop) || 0)}px`;
 }
 
 /** Procura o maior valor em [lo, hi] para o qual cabe(valor) é verdade (cabe(lo) já é verdade). */
@@ -1118,7 +1155,22 @@ function equilibrarColunas(el) {
       if (Math.abs(a2 - b2) < Math.abs(a - b) && Math.max(a2, b2) <= Math.max(a, b)) { escolha[g] = 'principal'; a = a2; b = b2; }
       else { lado.forEach((x) => { x.hidden = false; }); princ.forEach((x) => { x.hidden = true; }); }
     }
+    // CV comprido: cursos e depois referências passam para a barra lateral, se as colunas ficarem mais equilibradas
+    for (const g of ['extras', 'refs']) {
+      const tpl = el.querySelector(`template[data-lado="${g}"]`);
+      const princ = [...el.querySelectorAll(`[data-mover="${g}"]`)];
+      if (!tpl || !princ.length || b <= a) continue;
+      const novos = [...tpl.content.cloneNode(true).children];
+      novos.forEach((x) => colLado.appendChild(x));
+      princ.forEach((x) => { x.hidden = true; });
+      const [a2, b2] = medida();
+      if (Math.abs(a2 - b2) < Math.abs(a - b) && Math.max(a2, b2) <= Math.max(a, b)) {
+        escolha[g] = 'lado'; a = a2; b = b2; princ.forEach((x) => x.remove());
+      } else { novos.forEach((x) => x.remove()); princ.forEach((x) => { x.hidden = false; }); }
+    }
   }
+  el.querySelectorAll('template[data-lado]').forEach((x) => x.remove());
+  if (colLado) colLado.dataset.barra = '1';
   for (const g of grupos) {
     const fica = escolha[g] || 'lado';
     el.querySelectorAll(`[data-troca][data-grupo="${g}"]`).forEach((x) => { if (x.dataset.troca !== fica) x.remove(); });
