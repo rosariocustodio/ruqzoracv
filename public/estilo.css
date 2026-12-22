@@ -1971,3 +1971,15 @@ body:has(#ecra-inicio[hidden]) .rodape { display: none; }
 .cv-lado-extra small, .cv-lado-ref small { display: block; font-size: .88em; opacity: .78; margin-top: 1px; }
 .cv-lado-ref strong { display: block; font-weight: 600; }
 .cv-email { white-space: nowrap; }
+
+/* ---------- Fase 2 (dez. 2026, pedido do dono: "não parece folha de verdade") ----------
+   O CV escolhido sem caixas à volta: a folha ocupa quase toda a largura, com sombra de papel;
+   só fica o botão "Ver em grande". Nos estilos, a folha ocupa o cartão todo (miniaturas maiores). */
+.revelado .previa-caixa { background: none; padding: 0; border-radius: 0; box-shadow: none; margin: 6px -8px 0; }
+.revelado .previa-cabeca { justify-content: flex-end; margin: 0 8px 10px; }
+.revelado .previa-cabeca > span { display: none; }
+.revelado #previa-final { border-radius: 3px; box-shadow: 0 1px 2px rgba(15, 23, 42, .1), 0 18px 40px -18px rgba(15, 23, 42, .45); overflow: hidden; }
+.estilos-grelha { gap: 10px; }
+.estilos-grelha .estilo-cartao { padding: 6px 6px 9px; gap: 7px; }
+.estilos-grelha .estilo-papel { background: none; padding: 0; border-radius: 3px; box-shadow: 0 1px 2px rgba(15, 23, 42, .12), 0 6px 14px -8px rgba(15, 23, 42, .35); overflow: hidden; }
+.estilos-grelha .estilo-nome { padding: 0 4px; }

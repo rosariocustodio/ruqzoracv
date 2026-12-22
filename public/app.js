@@ -396,10 +396,12 @@ function gravarMarcaDeAgua(canvas, paginas) {
   const ctx = canvas.getContext('2d');
   const k = canvas.width / A4_L;
   ctx.save();
-  ctx.font = `800 ${Math.max(10, Math.round(84 * k))}px Helvetica, Arial, sans-serif`;
+  // Fase 2 (dez. 2026): letra menos pesada e um pouco mais clara — continua a estragar a captura de ecrã
+  ctx.font = `700 ${Math.max(10, Math.round(78 * k))}px Helvetica, Arial, sans-serif`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(6 * k)}px`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(140, 140, 140, 0.2)';
+  ctx.fillStyle = 'rgba(140, 140, 140, 0.17)';
   for (let pag = 0; pag < paginas; pag++) {
     for (const [fx, fy] of POSICOES_AMOSTRA) {
       ctx.save();
@@ -431,7 +433,7 @@ function gravarMarcaDeAgua(canvas, paginas) {
 
 /** Marca "AMOSTRA" (sem a biblioteca de imagem): as mesmas palavras, por cima do CV. */
 function marcaDeAgua() {
-  const palavras = POSICOES_AMOSTRA.map(([x, y]) => `<text x="${Math.round(x * 794)}" y="${Math.round(y * 1123)}" transform="rotate(-33 ${Math.round(x * 794)} ${Math.round(y * 1123)})" text-anchor="middle" dominant-baseline="middle" fill="rgba(140,140,140,.2)" font-family="Helvetica, Arial, sans-serif" font-size="84" font-weight="800">AMOSTRA</text>`).join('');
+  const palavras = POSICOES_AMOSTRA.map(([x, y]) => `<text x="${Math.round(x * 794)}" y="${Math.round(y * 1123)}" transform="rotate(-33 ${Math.round(x * 794)} ${Math.round(y * 1123)})" text-anchor="middle" dominant-baseline="middle" fill="rgba(140,140,140,.17)" font-family="Helvetica, Arial, sans-serif" font-size="78" font-weight="700" letter-spacing="6">AMOSTRA</text>`).join('');
   return `<svg class="marca-agua" aria-hidden="true" viewBox="0 0 794 1123" preserveAspectRatio="none">${palavras}</svg>`;
 }
 
