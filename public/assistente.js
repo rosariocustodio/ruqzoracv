@@ -80,6 +80,20 @@ const ATIVIDADES_ESCOLA = ['Projetos escolares', 'Associação de estudantes', '
 const ATIVIDADES_SUPERIOR = ['Projetos académicos', 'Associação de estudantes', 'Explicações a colegas'];
 const NIVEIS_SUPERIORES = ['Bacharelato', 'Licenciatura', 'Mestrado', 'Doutoramento'];
 const aEstudar = (R) => R.anoForm === 'Ainda estou a estudar';
+
+/**
+ * Pedido do dono (dez. 2026, "7.ª classe no Instituto Superior"): aviso quando a escola não combina com o
+ * nível. Só avisa (a pessoa pode confirmar e continuar); devolve a frase do aviso ou ''.
+ */
+export function avisoEscola(nivel, escola) {
+  const e = String(escola || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (!e || !nivel) return '';
+  const superior = /\b(universidade|faculdade|instituto superior|escola superior|academia|isctem|ispu|ucm|uem|up)\b/.test(e);
+  const basica = /\b(escola primaria|primaria completa|epc|ep1|ep2|escola basica|escola secundaria|secundaria|esg)\b/.test(e);
+  if (/^(7|10|12)\.ª classe$/.test(nivel) && superior) return `A ${nivel} faz-se numa escola primária ou secundária. Confirma o nome da escola (ou o nível que escolheste).`;
+  if (NIVEIS_SUPERIORES.includes(nivel) && basica) return `O ${nivel === 'Licenciatura' ? 'curso de Licenciatura' : nivel} faz-se numa universidade ou instituto superior. Confirma o nome da escola (ou o nível que escolheste).`;
+  return '';
+}
 /** Opções de atividades: quem estuda vê primeiro as dos estudos; o ensino superior vê "Projetos académicos". */
 export function opcoesAtividades(R) {
   const estudos = NIVEIS_SUPERIORES.includes(R.nivel) ? ATIVIDADES_SUPERIOR : R.nivel ? ATIVIDADES_ESCOLA : [];
@@ -305,7 +319,7 @@ const P = {
     outro: (R) => !NIVEIS[R.nivel]?.seccao, saltar: 'Saltar',
     get: (R) => R.curso, set: (R, v) => { R.curso = v; },
   },
-  escola: { tipo: 'texto', pergunta: () => 'Em que escola ou instituição estudaste?', ph: 'ex.: Escola Secundária da Polana', saltar: 'Saltar', get: (R) => R.escola, set: (R, v) => { R.escola = v; } },
+  escola: { tipo: 'texto', pergunta: () => 'Em que escola ou instituição estudaste?', ph: 'ex.: Escola Secundária da Polana', saltar: 'Saltar', confirmar: (t, R) => avisoEscola(R.nivel, t), get: (R) => R.escola, set: (R, v) => { R.escola = v; } },
   anoForm: { tipo: 'opcoes', outro: true, pergunta: () => 'Em que ano terminaste?', opcoes: () => ['Ainda estou a estudar', ...anos()], saltar: 'Saltar', get: (R) => R.anoForm, set: (R, v) => { R.anoForm = v; } },
   temExp: { tipo: 'opcoes', pergunta: () => 'Já trabalhaste antes?', ajuda: 'Contam também estágios, biscates e negócio próprio. Se nunca trabalhaste, não faz mal: damos destaque à tua formação e às tuas atividades.', opcoes: () => ['Sim', 'Não'], get: (R) => R.temExp, set: (R, v) => { R.temExp = v; } },
   cargo: {
@@ -344,7 +358,7 @@ const P = {
   },
   mais: { tipo: 'opcoes', pergunta: () => 'Tens outro trabalho para acrescentar?', opcoes: () => ['Sim', 'Não'], get: (R, i) => exp(R, i).mais, set: (R, v, i) => { exp(R, i).mais = v; if (v === 'Sim') exp(R, i + 1); } },
   competencias: {
-    tipo: 'multi', outro: true, max: 10, pergunta: () => 'O que sabes fazer bem?', ajuda: 'Escolhe até 10. Os sistemas automáticos das empresas procuram estas palavras no CV.',
+    tipo: 'multi', outro: true, max: 10, minSugerido: 4, pergunta: () => 'O que sabes fazer bem?', ajuda: 'Escolhe pelo menos 4 (até 10). Os sistemas automáticos das empresas procuram estas palavras no CV.',
     opcoes: (R) => {
       const areas = new Set([R.area, ...experiencias(R).map((e) => areaDoCargo(e.cargo, R))]);
       return [...new Set([...[...areas].flatMap((a) => AREAS[a]?.competencias || []), ...COMPETENCIAS_GERAIS])];
@@ -732,6 +746,7 @@ export function criarAssistente(ctx) {
       </div>
       ${def.outro ? `<div class="op-texto"><input type="text" id="assist-texto" maxlength="140" placeholder="${esc(def.phOutro || 'Acrescentar outra')}"><button class="btn btn-sec" data-adicionar>Adicionar</button></div>` : ''}
       ${def.avisoPoucas && sel.join(' ').trim().length < 20 ? `<p class="aviso-suave">${ic('alerta')}<span>Acrescenta um pouco mais para o teu CV ficar mais forte.</span></p>` : ''}
+      ${def.minSugerido && sel.length && sel.length < def.minSugerido ? `<p class="aviso-suave aviso-poucas-comp">${ic('alerta')}<span>Com ${sel.length === 1 ? '1 só' : sel.length}, o CV fica pobre. Escolhe pelo menos ${def.minSugerido} do que sabes fazer mesmo.</span></p>` : ''}
       <p class="contagem">${sel.length ? `${sel.length} selecionado${sel.length === 1 ? '' : 's'}` : 'Nenhum selecionado'}${def.max ? ` · máximo ${def.max}` : ''}</p>
       <button class="btn btn-bloco btn-grande" data-continuar-multi ${sel.length ? '' : 'disabled'}>Continuar${ic('seta')}</button>`;
   }
@@ -781,6 +796,7 @@ export function criarAssistente(ctx) {
 
   const artigoNome = () => (A().R.genero === 'Feminino' ? 'da' : A().R.genero === 'Masculino' ? 'do' : '');
   let temporizadores = [];
+  let confirmado = ''; // texto já avisado (ex.: escola que não combina com o nível)
 
   // 0) Modo "melhorar": o que lemos no CV, numa só página, para confirmar de uma vez.
   function htmlConfirmar() {
@@ -1116,6 +1132,15 @@ export function criarAssistente(ctx) {
       if (!t) return ctx.toast('Escreve a tua resposta ou escolhe uma opção.', 'erro');
       const problema = def.valida?.(t, A().R);
       if (problema) return ctx.toast(problema, 'erro');
+      // aviso que não bloqueia: à 1.ª vez mostra-o; carregar outra vez com o mesmo texto continua
+      const aviso = def.confirmar?.(t, A().R);
+      if (aviso && confirmado !== t) {
+        confirmado = t;
+        caixa.querySelector('.aviso-confirmar')?.remove();
+        caixa.querySelector('.op-texto')?.insertAdjacentHTML('afterend', `<p class="aviso-suave aviso-confirmar">${ic('alerta')}<span>${esc(aviso)} Se estiver certo, carrega outra vez na seta.</span></p>`);
+        return;
+      }
+      confirmado = '';
       return aplicar(t);
     }
     if (b.hasAttribute('data-saltar')) {

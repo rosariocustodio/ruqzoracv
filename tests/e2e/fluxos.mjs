@@ -460,10 +460,18 @@ try {
     await escolher('Vendedor');
     await escolher('12.ª classe');
     await escolher('Letras');
-    await pg.click('[data-saltar]'); // escola
+    // Fase 3 (dez. 2026): escola que não combina com o nível → aviso; carregar outra vez continua
+    await pg.fill('#assist-texto', 'Universidade Eduardo Mondlane');
+    await pg.click('[data-continuar-texto]');
+    await pg.waitForSelector('.aviso-confirmar');
+    assert.match(await pg.textContent('.aviso-confirmar'), /12\.ª classe faz-se numa escola/);
+    assert.match(await pergunta(), /Em que escola/, 'não avança à primeira');
+    await pg.click('[data-continuar-texto]');
     await escolher('2023');
     await escolher('Não'); // nunca trabalhou
     await pg.click('[data-alternar="Vendas"]');
+    await pg.waitForSelector('.aviso-poucas-comp');
+    assert.match(await pg.textContent('.aviso-poucas-comp'), /pelo menos 4/, 'aviso com poucas competências');
     await pg.click('[data-continuar-multi]');
     await pg.click('[data-alternar="Pontualidade"]');
     await pg.click('[data-continuar-multi]');

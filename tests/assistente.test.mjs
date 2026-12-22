@@ -377,3 +377,16 @@ test('perfil: cargo em minúsculas no meio da frase, siglas ficam', () => {
   const cv = compilarCV({ ...respostasNovas(), temExp: 'Sim', exps: [{ cargo: 'Assistente Financeira', empresa: 'X', inicio: '2022', atual: 'Sim', tarefas: [], mais: 'Sim' }, { cargo: 'Técnico de TI', empresa: 'Y', inicio: '2019', fim: '2021', tarefas: [], mais: 'Não' }] });
   assert.match(cv.perfil, /como assistente financeira e técnico de TI, desde 2019\./);
 });
+
+// Fase 3 (pedido do dono, dez. 2026): aviso quando a escola não combina com o nível; mais competências.
+test('aviso: escola que não combina com o nível (só avisa)', async () => {
+  const { avisoEscola } = await import('../public/assistente.js');
+  assert.match(avisoEscola('7.ª classe', 'Instituto Superior Mutasa'), /escola primária ou secundária/);
+  assert.match(avisoEscola('12.ª classe', 'Universidade Eduardo Mondlane'), /Confirma/);
+  assert.match(avisoEscola('Licenciatura', 'Escola Primária Completa de Mutasa'), /universidade/);
+  assert.equal(avisoEscola('12.ª classe', 'Escola Secundária da Polana'), '');
+  assert.equal(avisoEscola('Licenciatura', 'Universidade Pedagógica'), '');
+  assert.equal(avisoEscola('Curso técnico médio', 'Instituto Industrial de Maputo'), '');
+  assert.equal(avisoEscola('', 'Universidade X'), '');
+  assert.equal(PERGUNTAS.competencias.minSugerido, 4);
+});
